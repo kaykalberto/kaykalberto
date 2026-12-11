@@ -404,6 +404,17 @@ main{padding:22px 0 90px}
 .kpi-caixa .caixa-parts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:9px}
 .kpi-caixa .caixa-parts span{font-size:9.5px;letter-spacing:.08em}
 .kpi-caixa .caixa-parts b{font-size:14.5px;margin-top:1px;color:var(--bk-text)}
+
+/* caixa do brique em destaque, primeiro bloco */
+.caixa-hero{background:linear-gradient(165deg,#151515 0%,#0D0D0D 100%);border:1px solid var(--bk-neon);border-radius:20px;padding:16px 18px 16px;margin-bottom:16px;box-shadow:0 0 0 1px rgba(57,255,20,.07),0 12px 34px rgba(0,0,0,.5)}
+.caixa-hero-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.caixa-hero-top>span{font-size:10.5px;letter-spacing:.13em;text-transform:uppercase;color:var(--bk-muted);font-weight:700}
+.caixa-hero>b{display:block;font-size:clamp(34px,9.4vw,48px);line-height:1.04;letter-spacing:-.035em;font-weight:700;color:var(--bk-neon);margin:4px 0 14px;font-variant-numeric:tabular-nums}
+.caixa-hero .caixa-parts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.caixa-hero .caixa-parts>div{background:var(--bk-surface-2);border:1px solid var(--bk-line);border-radius:13px;padding:10px 12px}
+.caixa-hero .caixa-parts span{display:block;font-size:9.5px;letter-spacing:.09em;text-transform:uppercase;color:var(--bk-muted);font-weight:600}
+.caixa-hero .caixa-parts b{display:block;font-size:17px;margin-top:2px;font-variant-numeric:tabular-nums}
+.caixa-hero .caixa-toggle{margin:0;padding:6px 11px;font-size:11.5px;min-height:32px}
 .caixa-toggle{display:inline-flex;align-items:center;gap:7px;margin:-2px 0 16px;background:transparent;border:1px solid var(--bk-line);color:var(--bk-muted);border-radius:11px;padding:8px 13px;font-size:12.5px;font-weight:600;cursor:pointer;min-height:38px}
 .caixa-toggle:hover{color:var(--bk-neon);border-color:var(--bk-neon)}
 .caixa-toggle .chev{display:inline-block;transition:transform .18s}
@@ -768,6 +779,10 @@ window.__BRIK_DB = null;
       return auth.signOut().then(function () { location.reload(); });
     },
     resetar: function (email) { return auth.sendPasswordResetEmail(email); },
+    publicar: function (id, doc) {
+      iniciar();
+      return db.collection('vitrine').doc(id).set(doc);
+    },
     entrar: function (email, senha) { return auth.signInWithEmailAndPassword(email, senha); },
     email: function () { return auth && auth.currentUser ? auth.currentUser.email : ''; }
   };
@@ -800,24 +815,25 @@ window.__BRIK_DB = null;
       </div>
     </div>
 
+    <div class="caixa-hero">
+      <div class="caixa-hero-top">
+        <span>Caixa do brique</span>
+        <button class="caixa-toggle" type="button" id="caixa-editar" aria-expanded="false" aria-controls="bloco-caixa"><span class="chev">▾</span> Editar</button>
+      </div>
+      <b id="k-caixa-brique">R$ 0,00</b>
+      <div class="caixa-parts">
+        <div><span>Em dinheiro</span><b id="k-caixa-dinheiro">R$ 0,00</b></div>
+        <div><span>No Pix</span><b id="k-caixa-pix">R$ 0,00</b></div>
+      </div>
+    </div>
+
     <div class="kpis">
       <div class="kpi"><span>Em estoque</span><b id="k-est-n">0</b><small id="k-est-c">custo R$ 0,00</small></div>
       <div class="kpi is-neon"><span>Lucro futuro do estoque</span><b id="k-prev">R$ 0,00</b><small>se vender tudo que está aqui</small></div>
       <div class="kpi"><span>Faturamento bruto</span><b id="k-fat">R$ 0,00</b><small id="k-fat-n">0 produtos vendidos</small></div>
       <div class="kpi is-neon"><span>Faturamento bruto futuro</span><b id="k-fat-fut">R$ 0,00</b><small id="k-fat-fut-sub">previsão · não é dinheiro em caixa</small></div>
       <div class="kpi"><span>Lucro realizado</span><b id="k-lucro">R$ 0,00</b><small id="k-vend-n">0 vendidos ou trocados</small></div>
-      <div class="kpi kpi-caixa">
-        <span>Caixa do brique</span>
-        <b id="k-caixa-brique">R$ 0,00</b>
-        <div class="caixa-parts">
-          <div><span>Em estoque</span><b id="k-caixa-estoque">R$ 0,00</b></div>
-          <div><span>Em dinheiro</span><b id="k-caixa-dinheiro">R$ 0,00</b></div>
-          <div><span>No Pix</span><b id="k-caixa-pix">R$ 0,00</b></div>
-        </div>
-      </div>
     </div>
-
-    <button class="caixa-toggle" type="button" id="caixa-editar" aria-expanded="false" aria-controls="bloco-caixa"><span class="chev">▾</span> Editar caixa</button>
 
     <div class="bloco" id="bloco-caixa" hidden>
       <div class="bloco-top">
@@ -825,7 +841,6 @@ window.__BRIK_DB = null;
         <button class="btn ghost mini" type="button" id="caixa-fechar">Fechar</button>
       </div>
       <div class="form">
-        <div class="field"><label for="cfg-caixa-estoque">Valor em estoque (R$)</label><input id="cfg-caixa-estoque" inputmode="decimal" placeholder="0,00"></div>
         <div class="field"><label for="cfg-caixa-dinheiro">Valor em dinheiro (R$)</label><input id="cfg-caixa-dinheiro" inputmode="decimal" placeholder="0,00"></div>
         <div class="field"><label for="cfg-caixa-pix">Valor no Pix (R$)</label><input id="cfg-caixa-pix" inputmode="decimal" placeholder="0,00"></div>
       </div>
@@ -1668,8 +1683,7 @@ window.__brikStart = function () {
     $('#k-lucro').textContent = brl(lucroReal);
     $('#k-vend-n').textContent = saiu.length + (saiu.length === 1 ? ' item vendido ou trocado' : ' itens vendidos ou trocados');
     var cxEst = num(db.cfg.caixaEstoque), cxDin = num(db.cfg.caixaDinheiro), cxPix = num(db.cfg.caixaPix);
-  $('#k-caixa-brique').textContent = brl(cxEst + cxDin + cxPix);
-  $('#k-caixa-estoque').textContent = brl(cxEst);
+  $('#k-caixa-brique').textContent = brl(cxDin + cxPix);
   $('#k-caixa-dinheiro').textContent = brl(cxDin);
   $('#k-caixa-pix').textContent = brl(cxPix);
 
@@ -1825,10 +1839,15 @@ window.__brikStart = function () {
     return f;
   }
 
-  function linkDoAparelho(i, foto) {
-    var base = { n: i.nome, p: brl(i.venda), d: descricaoItem(i) };
-    if (foto) base.f = [foto];
-    return baseLink() + '?d=' + b64url(JSON.stringify(base));
+  function idCurto() {
+    var a = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+    var s = '';
+    for (var i = 0; i < 12; i++) s += a.charAt(Math.floor(Math.random() * a.length));
+    return s;
+  }
+
+  function linkDoAparelho(i, id) {
+    return baseLink() + '?id=' + id;
   }
 
   function fotoLink(src, maxW, q) {
@@ -1851,13 +1870,24 @@ window.__brikStart = function () {
     var falta = faltandoFicha(i);
     if (falta.length) { toast('Falta: ' + falta.join(', ') + '.'); return; }
     var src = (i.fotos && i.fotos[0]) || '';
-    if (!src) { abrirLinkModal(i, linkDoAparelho(i)); return; }
-    var tentativas = [[480, 0.55], [400, 0.5], [320, 0.45], [240, 0.4]];
+    var tentativas = [[800, 0.62], [640, 0.55], [480, 0.5], [360, 0.45]];
+    function publicar(foto) {
+      var id = idCurto();
+      var doc = { n: i.nome, p: brl(i.venda), d: descricaoItem(i), em: Date.now() };
+      if (foto) doc.f = [foto];
+      var url = linkDoAparelho(i, id);
+      if (!window.BRIK || !window.BRIK.publicar) { abrirLinkModal(i, url); return; }
+      window.BRIK.publicar(id, doc).then(function () {
+        abrirLinkModal(i, url);
+      }).catch(function () {
+        toast('Não consegui publicar o link. Confira a internet.');
+      });
+    }
+    if (!src) { publicar(null); return; }
     (function tentar(k) {
       fotoLink(src, tentativas[k][0], tentativas[k][1]).then(function (f) {
-        var url = linkDoAparelho(i, f);
-        if (url.length <= LINK_LIMITE || k === tentativas.length - 1) abrirLinkModal(i, url);
-        else tentar(k + 1);
+        if (f && f.length > 700000 && k < tentativas.length - 1) { tentar(k + 1); return; }
+        publicar(f);
       });
     })(0);
   }
@@ -2758,7 +2788,6 @@ $('#emp-fechar').addEventListener('click', function () { limparEmp(); });
   });
 
   $('#caixa-brique-salvar').addEventListener('click', function () {
-  db.cfg.caixaEstoque = num($('#cfg-caixa-estoque').value);
   db.cfg.caixaDinheiro = num($('#cfg-caixa-dinheiro').value);
   db.cfg.caixaPix = num($('#cfg-caixa-pix').value);
   salvar(); renderItens(); preencherCfg();
@@ -3007,7 +3036,6 @@ $('#caixa-fechar').addEventListener('click', fecharCaixa);
     $('#cfg-cidade').value = db.cfg.cidade || '';
     $('#cfg-atraso').value = num(db.cfg.atrasoValorDia) ? String(db.cfg.atrasoValorDia).replace('.', ',') : '';
     migrarCaixa();
-  $('#cfg-caixa-estoque').value = num(db.cfg.caixaEstoque) ? String(db.cfg.caixaEstoque).replace('.', ',') : '';
   $('#cfg-caixa-dinheiro').value = num(db.cfg.caixaDinheiro) ? String(db.cfg.caixaDinheiro).replace('.', ',') : '';
   $('#cfg-caixa-pix').value = num(db.cfg.caixaPix) ? String(db.cfg.caixaPix).replace('.', ',') : '';
     $('#cfg-caixa-emp').value = num(db.cfg.caixaEmprestimo) ? String(db.cfg.caixaEmprestimo).replace('.', ',') : '';

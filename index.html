@@ -3,13 +3,18 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Painel do Brik</title>
+<title>Brik</title>
 <meta name="description" content="Painel do Brik: controle do brique e dos empréstimos.">
 <meta name="theme-color" content="#0A0A0A">
 <meta property="og:title" content="Brik">
+<meta property="og:site_name" content="Brik">
 <meta property="og:description" content="Painel do brique e dos empréstimos.">
 <meta property="og:type" content="website">
-<meta property="og:image" content="brik-painel-icon.png">
+<meta property="og:image" content="https://sites.jota.ai/gys2a4zfv2/public/brik/painel/brik-painel-icon.png">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Brik">
+<meta name="twitter:description" content="Painel do brique e dos empréstimos.">
+<meta name="twitter:image" content="https://sites.jota.ai/gys2a4zfv2/public/brik/painel/brik-painel-icon.png">
 <link rel="icon" type="image/png" sizes="512x512" href="brik-painel-icon.png">
 <link rel="apple-touch-icon" sizes="180x180" href="brik-painel-icon.png">
 <link rel="apple-touch-icon" sizes="512x512" href="brik-painel-icon.png">
@@ -2205,7 +2210,6 @@ window.__brikStart = function () {
     if (!(itemCusto(i) > 0)) f.push('custo');
     if (!(num(i.venda) > 0)) f.push('preço de venda');
     if (!i.status) f.push('situação');
-    if (!(i.fotos && i.fotos.length)) f.push('1 foto');
     return f;
   }
 

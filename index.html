@@ -362,6 +362,9 @@ td.num, th.num { text-align: right; white-space: nowrap; }
 
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
 
+.cat-lista{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.cat-item{padding:14px 10px;border-radius:12px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);color:inherit;font:inherit;font-weight:600;text-align:left}
+.cat-item:active{background:rgba(57,255,20,.15)}
 </style>
 <style>
 :root{
@@ -937,7 +940,15 @@ window.__BRIK_DB = null;
       <div id="receber-lista"></div>
     </div>
 
-    <button class="btn primary" type="button" id="item-novo">+ Cadastrar celular</button>
+    <button class="btn primary" type="button" id="item-novo">+ Cadastrar produto</button>
+
+    <div class="bloco" id="bloco-categoria" hidden>
+      <div class="bloco-top">
+        <h2>Categoria do produto</h2>
+        <button class="btn ghost mini" type="button" id="cat-fechar">Fechar</button>
+      </div>
+      <div class="cat-lista" id="cat-lista"></div>
+    </div>
 
     <div class="bloco" id="bloco-item" hidden>
       <div class="bloco-top">
@@ -951,6 +962,8 @@ window.__BRIK_DB = null;
       </div>
       <div class="form" id="form-item">
         <input type="hidden" id="item-id">
+        <input type="hidden" id="item-categoria">
+        <div class="field w2" id="wrap-nome-simples" hidden><label for="item-nome-simples">Produto</label><input id="item-nome-simples" placeholder="Nome do produto"></div>
 
         <div class="sub" data-sub="aparelho">
           <div class="field w2"><label for="item-modelo">Modelo</label>
@@ -2539,6 +2552,8 @@ function abrirFormItem() {
 
   function limparItem() {
     $('#item-id').value = '';
+    $('#item-categoria').value = '';
+    $('#item-nome-simples').value = '';
     $('#item-modelo').value = '';
     $('#item-nome').value = '';
     verNome();
@@ -2565,6 +2580,7 @@ function abrirFormItem() {
     fotosTemp = [];
     renderFotos();
     verCond();
+    aplicarCategoria();
     subItem('aparelho');
     $('#item-salvar').textContent = 'Adicionar';
     $('#item-cancelar').hidden = true;
@@ -2580,6 +2596,9 @@ function abrirFormItem() {
     abrirFormItem();
     $('#item-story').hidden = true;
     $('#item-id').value = i.id;
+    $('#item-categoria').value = i.categoria || 'Celulares iPhone';
+    $('#item-nome-simples').value = ehCelular(i.categoria || 'Celulares iPhone') ? '' : (i.nome || '');
+    aplicarCategoria();
     var sel = $('#item-modelo'), achou = false;
     for (var k = 0; k < sel.options.length; k++) { if (sel.options[k].value === (i.nome || '')) { achou = true; break; } }
     if (achou) { sel.value = i.nome; $('#item-nome').value = ''; }
@@ -3060,6 +3079,59 @@ function abrirFormItem() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
+  /* ── CATEGORIA ── */
+  var CATEGORIAS = ['Celulares iPhone','Celulares Android','Perfumes','Bebidas','Plaquinhas','Motos','Carros','TV','Videogame','Notebook','PC','Móveis','Acessórios'];
+
+  function ehCelular(c) { return c === 'Celulares iPhone' || c === 'Celulares Android'; }
+
+  function montarCategorias() {
+    var box = $('#cat-lista'); if (!box) return;
+    box.innerHTML = CATEGORIAS.map(function (c) {
+      return '<button class="cat-item" type="button" data-cat="' + c + '">' + c + '</button>';
+    }).join('');
+    var bs = box.querySelectorAll('.cat-item');
+    for (var k = 0; k < bs.length; k++) {
+      bs[k].addEventListener('click', function () { escolherCategoria(this.getAttribute('data-cat')); });
+    }
+  }
+
+  function abrirCategoria() {
+    var b = $('#bloco-categoria'); if (b) b.hidden = false;
+    var n = $('#item-novo'); if (n) n.hidden = true;
+    var f = $('#bloco-item'); if (f) f.hidden = true;
+    if (b) b.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  function fecharCategoria() {
+    var b = $('#bloco-categoria'); if (b) b.hidden = true;
+    var n = $('#item-novo'); if (n) n.hidden = false;
+  }
+
+  function escolherCategoria(c) {
+    $('#item-categoria').value = c;
+    fecharCategoria();
+    abrirFormItem();
+    aplicarCategoria();
+    var f = $('#bloco-item'); if (f) f.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  function esconderCampo(id, ocultar) {
+    var el = $(id); if (!el) return;
+    var f = el.closest ? el.closest('.field') : null;
+    if (f) f.hidden = ocultar;
+  }
+
+  function aplicarCategoria() {
+    var cat = $('#item-categoria').value || '';
+    var simples = cat ? !ehCelular(cat) : false;
+    var st = $('#subtabs-item'); if (st) st.hidden = simples;
+    var est = document.querySelector('.sub[data-sub="estado"]'); if (est) est.hidden = simples;
+    ['#item-modelo','#item-gb','#item-bateria','#item-qtd','#item-custoadd','#item-custoadd-desc','#item-status','#item-imei','#item-imei-consultar','#item-imei-sit','#item-imei-data','#item-imei-obs'].forEach(function (k) { esconderCampo(k, simples); });
+    var wn = $('#wrap-nome'); if (wn) wn.hidden = simples || $('#item-modelo').value !== '__outro';
+    var ws = $('#wrap-nome-simples'); if (ws) ws.hidden = !simples;
+    if (simples) subItem('aparelho');
+  }
+
   /* ── eventos ── */
   $$('.tab').forEach(function (b) {
     b.addEventListener('click', function () { irPara(b.getAttribute('data-view')); });
@@ -3067,25 +3139,28 @@ function abrirFormItem() {
 
   $('#item-salvar').addEventListener('click', function () {
     var id = $('#item-id').value;
-    var modelo = $('#item-modelo').value;
-    var nome = modelo === '__outro' ? $('#item-nome').value.trim() : modelo;
-    var qtd = Math.round(num($('#item-qtd').value)) || 1;
-    if (!nome) { toast('Escolha o modelo do produto.'); subItem('aparelho'); return; }
+    var cat = $('#item-categoria').value || 'Celulares iPhone';
+    var simples = !ehCelular(cat);
+    var modelo = simples ? '' : $('#item-modelo').value;
+    var nome = simples ? $('#item-nome-simples').value.trim() : (modelo === '__outro' ? $('#item-nome').value.trim() : modelo);
+    var qtd = simples ? 1 : (Math.round(num($('#item-qtd').value)) || 1);
+    if (!nome) { toast(simples ? 'Digite o nome do produto.' : 'Escolha o modelo do produto.'); subItem('aparelho'); return; }
     if (qtd < 1) { toast('A quantidade precisa ser 1 ou mais.'); subItem('aparelho'); return; }
     var dados = {
       nome: nome,
-      gb: $('#item-gb').value,
-      bateria: $('#item-bateria').value.trim(),
+      categoria: cat,
+      gb: simples ? '' : $('#item-gb').value,
+      bateria: simples ? '' : $('#item-bateria').value.trim(),
       qtd: qtd,
       custo: num($('#item-custo').value),
       custoadd: num($('#item-custoadd').value),
       custoaddDesc: $('#item-custoadd-desc').value.trim(),
       venda: num($('#item-venda').value),
       status: $('#item-status').value,
-      imei: imeiDigitos($('#item-imei').value),
-      imeiSit: $('#item-imei-sit').value,
-      imeiData: $('#item-imei-data').value,
-      imeiObs: $('#item-imei-obs').value.trim(),
+      imei: simples ? '' : imeiDigitos($('#item-imei').value),
+      imeiSit: simples ? 'nao' : $('#item-imei-sit').value,
+      imeiData: simples ? '' : $('#item-imei-data').value,
+      imeiObs: simples ? '' : $('#item-imei-obs').value.trim(),
       trocado: $('#item-trocado').value,
       trocadoDesc: $('#item-trocado-desc').value.trim(),
       quebrado: $('#item-quebrado').value,
@@ -3120,7 +3195,9 @@ function abrirFormItem() {
     }
   });
   $('#item-cancelar').addEventListener('click', limparItem);
-  $('#item-novo').addEventListener('click', function () { abrirFormItem(); $('#bloco-item').scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+  $('#item-novo').addEventListener('click', function () { abrirCategoria(); });
+  $('#cat-fechar').addEventListener('click', function () { fecharCategoria(); });
+  montarCategorias();
   $('#item-fechar').addEventListener('click', function () { limparItem(); });
 $('#emp-novo').addEventListener('click', function () { abrirFormEmp(); $('#bloco-emp').scrollIntoView({ behavior: 'smooth', block: 'start' }); });
 $('#emp-fechar').addEventListener('click', function () { limparEmp(); });

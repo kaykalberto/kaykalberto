@@ -704,6 +704,25 @@ body.pin-lock{overflow:hidden}
   #bloco-item[hidden], #bloco-emp[hidden], #bloco-caixa[hidden] { display: none; }
   .bloco-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
   .bloco-top h2 { margin: 0; }
+
+/* ── card do produto: ações ── */
+.acts-item{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.acts-par{display:flex;gap:8px}
+.acts-par>.btn{flex:1 1 0;min-width:0}
+.btn.vender{min-height:44px;font-size:13px;letter-spacing:.14em;font-weight:800;background:linear-gradient(135deg,rgba(57,255,20,.20),rgba(57,255,20,.05));border:1px solid var(--bk-neon);color:var(--bk-neon);box-shadow:0 0 0 1px rgba(57,255,20,.10),0 8px 22px rgba(57,255,20,.10);transition:transform .12s ease,box-shadow .2s ease,background .2s ease}
+.btn.vender:hover{background:linear-gradient(135deg,rgba(57,255,20,.28),rgba(57,255,20,.10))}
+.btn.vender:active{transform:scale(.95)}
+.btn.vender.is-press{animation:venderPulse .42s ease}
+@keyframes venderPulse{0%{transform:scale(1)}30%{transform:scale(.93);box-shadow:0 0 0 3px rgba(57,255,20,.45),0 0 26px rgba(57,255,20,.45)}100%{transform:scale(1)}}
+.share-bloco{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:var(--bk-bg);border:1px solid var(--bk-line);border-radius:12px;padding:8px 10px}
+.share-tit{font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--bk-muted);font-weight:700;white-space:nowrap}
+.share-btns{display:flex;gap:6px;flex-wrap:wrap;flex:1 1 auto;min-width:0}
+.share-btns>.btn{flex:1 1 auto}
+.share-bloco .falta{flex-basis:100%;margin-top:0}
+
+/* ── caixa para empréstimos no formato do caixa do brique ── */
+.caixa-hero>small{display:block;color:var(--bk-muted);font-size:12px;margin-top:10px}
+#bloco-caixa-emp[hidden]{display:none}
 </style>
 </head>
 <body>
@@ -1282,15 +1301,30 @@ window.__BRIK_DB = null;
       <div class="kpi"><span>Juros médio</span><b id="k-emp-juros">0%</b><small id="k-emp-juros-n">0 empréstimos</small></div>
     </div>
 
-    <div class="caixa">
-      <div class="caixa-info">
+    <div class="caixa-hero">
+      <div class="caixa-hero-top">
         <span>Caixa para empréstimos</span>
-        <b id="k-caixa-emp">R$ 0,00</b>
-        <small id="k-caixa-emp-sub">0 em aberto na rua</small>
+        <button class="caixa-toggle" type="button" id="caixa-emp-editar" aria-expanded="false" aria-controls="bloco-caixa-emp"><span class="chev">▾</span> Editar</button>
       </div>
-      <div class="caixa-edit">
-        <input id="cfg-caixa-emp" inputmode="decimal" placeholder="0,00" aria-label="Valor em caixa para empréstimos">
-        <button class="btn primary mini" type="button" id="caixa-emp-salvar">Salvar</button>
+      <b id="k-caixa-emp">R$ 0,00</b>
+      <div class="caixa-parts">
+        <div><span>Em dinheiro</span><b id="k-caixa-emp-dinheiro">R$ 0,00</b></div>
+        <div><span>No Pix</span><b id="k-caixa-emp-pix">R$ 0,00</b></div>
+      </div>
+      <small id="k-caixa-emp-sub">R$ 0,00 emprestado na rua</small>
+    </div>
+
+    <div class="bloco" id="bloco-caixa-emp" hidden>
+      <div class="bloco-top">
+        <h2>Editar caixa</h2>
+        <button class="btn ghost mini" type="button" id="caixa-emp-fechar">Fechar</button>
+      </div>
+      <div class="form">
+        <div class="field"><label for="cfg-caixa-emp-dinheiro">Valor em dinheiro (R$)</label><input id="cfg-caixa-emp-dinheiro" inputmode="decimal" placeholder="0,00"></div>
+        <div class="field"><label for="cfg-caixa-emp-pix">Valor no Pix (R$)</label><input id="cfg-caixa-emp-pix" inputmode="decimal" placeholder="0,00"></div>
+      </div>
+      <div class="form-actions">
+        <button class="btn primary" type="button" id="caixa-emp-salvar">Salvar</button>
       </div>
     </div>
 
@@ -1441,7 +1475,7 @@ window.__BRIK_DB = null;
     <span>Brik</span>
   </button>
   <button class="tab" data-view="emprestimos" role="tab" aria-selected="false" aria-label="Empréstimos">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="6" width="19" height="12" rx="2.5"/><circle cx="12" cy="12" r="2.6"/><path d="M6 9.5v5M18 9.5v5"/></svg>
+    <svg viewBox="0 0 24 24" aria-hidden="true" style="stroke-width:2.2"><path d="M12 2v20"/><path d="M16.8 6.4c0-1.9-2.1-3.1-4.8-3.1S7.2 4.5 7.2 6.4c0 1.9 2.1 2.7 4.8 3.3s4.8 1.5 4.8 3.4-2.1 3.1-4.8 3.1-4.8-1.2-4.8-3.1"/></svg>
   </button>
   <button class="tab" data-view="juros" role="tab" aria-selected="false" aria-label="Calculadora">
     <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="2.5" width="15" height="19" rx="2.5"/><path d="M8 6.5h8"/><path d="M8.5 11h.01M12 11h.01M15.5 11h.01M8.5 14.5h.01M12 14.5h.01M15.5 14.5h.01M8.5 18h.01M12 18h.01M15.5 18h.01"/></svg>
@@ -1639,7 +1673,7 @@ window.__brikStart = function () {
     el.style.fontFamily = 'inherit'; el.style.fontSize = 'inherit';
   });
 
-  var db = { itens: [], emprestimos: [], tacs: {}, cfg: { chave: '', nome: '', cidade: '', atrasoValorDia: 0, caixaBrique: 0, caixaEmprestimo: 0 } };
+  var db = { itens: [], emprestimos: [], tacs: {}, cfg: { chave: '', nome: '', cidade: '', atrasoValorDia: 0, caixaBrique: 0, caixaEmprestimo: 0, caixaEmpDinheiro: null, caixaEmpPix: null } };
   var filtroItens = 'todos';
   var filtroEmp = 'abertos';
   var filtroGarantia = false;
@@ -1778,7 +1812,7 @@ window.__brikStart = function () {
     db.emprestimos = Array.isArray(d.emprestimos) ? d.emprestimos : [];
     db.tacs = (d.tacs && typeof d.tacs === 'object') ? d.tacs : {};
     db.fiados = Array.isArray(d.fiados) ? d.fiados : [];
-    db.cfg = Object.assign({ chave: '', nome: '', cidade: '', atrasoValorDia: 0, caixaBrique: 0, caixaEmprestimo: 0 }, d.cfg || {});
+    db.cfg = Object.assign({ chave: '', nome: '', cidade: '', atrasoValorDia: 0, caixaBrique: 0, caixaEmprestimo: 0, caixaEmpDinheiro: null, caixaEmpPix: null }, d.cfg || {});
     migrar();
   }
   function carregar() {
@@ -2049,16 +2083,23 @@ window.__brikStart = function () {
         '<div class="cell"><span>' + (i.status === 'estoque' ? 'Lucro futuro' : 'Lucro') + '</span><b class="' + (lucro >= 0 ? 'pos' : 'neg') + '">' + brl(lucro) + '</b>' +
           '<small>' + margemTxt(itemMargem(i)) + '% de margem</small>' +
           (itemQtd(i) > 1 ? '<small>' + itemQtd(i) + ' un</small>' : '') + '</div>' +
-        '<div class="acts">' +
-          (i.status === 'estoque' ? '<button class="btn primary mini" data-acao="vender-item">VENDIDO</button>' : '') +
-          '<button class="btn ghost mini" data-acao="story-share">Compartilhar no story</button>' +
-          '<button class="btn primary mini" data-acao="zap-item">Compartilhar WhatsApp</button>' +
-          (falta.length
-            ? '<button class="btn ghost mini" data-acao="link-item" disabled>Gerar link</button>' +
-              '<small class="falta">Falta: ' + esc(falta.join(', ')) + '</small>'
-            : '<button class="btn primary mini" data-acao="link-item">Gerar link</button>') +
-          '<button class="btn ghost mini" data-acao="editar-item">Editar</button>' +
-          '<button class="btn danger mini" data-acao="apagar-item">Apagar</button>' +
+        '<div class="acts acts-item">' +
+          (i.status === 'estoque' ? '<button class="btn vender" data-acao="vender-item">VENDIDO</button>' : '') +
+          '<div class="share-bloco">' +
+            '<span class="share-tit">Compartilhar</span>' +
+            '<div class="share-btns">' +
+              '<button class="btn ghost mini" data-acao="zap-item">WhatsApp</button>' +
+              '<button class="btn ghost mini" data-acao="story-share">Instagram</button>' +
+              (falta.length
+                ? '<button class="btn ghost mini" data-acao="link-item" disabled>Gerar link</button>'
+                : '<button class="btn primary mini" data-acao="link-item">Gerar link</button>') +
+            '</div>' +
+            (falta.length ? '<small class="falta">Falta: ' + esc(falta.join(', ')) + '</small>' : '') +
+          '</div>' +
+          '<div class="acts-par">' +
+            '<button class="btn ghost mini" data-acao="editar-item">Editar</button>' +
+            '<button class="btn danger mini" data-acao="apagar-item">Apagar</button>' +
+          '</div>' +
         '</div>' +
       '</div>';
     }).join('');
@@ -2570,6 +2611,9 @@ window.__brikStart = function () {
   if (db.cfg.caixaEstoque == null && db.cfg.caixaDinheiro == null && db.cfg.caixaPix == null && num(db.cfg.caixaBrique)) {
     db.cfg.caixaDinheiro = num(db.cfg.caixaBrique);
   }
+  if (db.cfg.caixaEmpDinheiro == null && db.cfg.caixaEmpPix == null && num(db.cfg.caixaEmprestimo)) {
+    db.cfg.caixaEmpDinheiro = num(db.cfg.caixaEmprestimo);
+  }
 }
 function abrirCaixa() {
   var b = $('#bloco-caixa'); if (b) b.hidden = false;
@@ -2578,6 +2622,14 @@ function abrirCaixa() {
 function fecharCaixa() {
   var b = $('#bloco-caixa'); if (b) b.hidden = true;
   var t = $('#caixa-editar'); if (t) { t.classList.remove('is-open'); t.setAttribute('aria-expanded', 'false'); }
+}
+function abrirCaixaEmp() {
+  var b = $('#bloco-caixa-emp'); if (b) b.hidden = false;
+  var t = $('#caixa-emp-editar'); if (t) { t.classList.add('is-open'); t.setAttribute('aria-expanded', 'true'); }
+}
+function fecharCaixaEmp() {
+  var b = $('#bloco-caixa-emp'); if (b) b.hidden = true;
+  var t = $('#caixa-emp-editar'); if (t) { t.classList.remove('is-open'); t.setAttribute('aria-expanded', 'false'); }
 }
 function abrirFormEmp() {
   var b = $('#bloco-emp'); if (b) b.hidden = false;
@@ -2874,6 +2926,7 @@ function abrirFormItem() {
   }
 
   function renderEmp() {
+    migrarCaixa();
     var todos = db.emprestimos.slice();
     var abertos = todos.filter(function (e) { return !e.pago; });
     var pagos = todos.filter(function (e) { return e.pago; });
@@ -2899,7 +2952,10 @@ function abrirFormItem() {
     var jurosFut = aReceber - naRua;
     $('#k-capital').textContent = brl(naRua);
     $('#k-capital-sub').textContent = 'principal · ' + brl(jurosFut) + ' de juros';
-    $('#k-caixa-emp').textContent = brl(db.cfg.caixaEmprestimo);
+    var cxEmpDin = num(db.cfg.caixaEmpDinheiro), cxEmpPix = num(db.cfg.caixaEmpPix);
+    $('#k-caixa-emp').textContent = brl(cxEmpDin + cxEmpPix);
+    $('#k-caixa-emp-dinheiro').textContent = brl(cxEmpDin);
+    $('#k-caixa-emp-pix').textContent = brl(cxEmpPix);
     $('#k-caixa-emp-sub').textContent = brl(naRua) + ' emprestado na rua';
 
     var amanha = abertos.filter(function (e) { return dias(e.vencimento) === 1; });
@@ -3340,11 +3396,19 @@ $('#caixa-editar').addEventListener('click', function () {
 $('#caixa-fechar').addEventListener('click', fecharCaixa);
 
   $('#caixa-emp-salvar').addEventListener('click', function () {
-    db.cfg.caixaEmprestimo = num($('#cfg-caixa-emp').value);
-    salvar(); renderEmp();
-    $('#cfg-caixa-emp').value = db.cfg.caixaEmprestimo ? String(db.cfg.caixaEmprestimo).replace('.', ',') : '';
+    db.cfg.caixaEmpDinheiro = num($('#cfg-caixa-emp-dinheiro').value);
+    db.cfg.caixaEmpPix = num($('#cfg-caixa-emp-pix').value);
+    db.cfg.caixaEmprestimo = db.cfg.caixaEmpDinheiro + db.cfg.caixaEmpPix;
+    salvar(); renderEmp(); preencherCfg();
     toast('Caixa para empréstimos salvo.');
   });
+
+  $('#caixa-emp-editar').addEventListener('click', function () {
+    var b = $('#bloco-caixa-emp');
+    if (b && b.hidden) { abrirCaixaEmp(); b.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+    else fecharCaixaEmp();
+  });
+  $('#caixa-emp-fechar').addEventListener('click', fecharCaixaEmp);
 
   $('#story-share').addEventListener('click', compartilharStory);
   $('#story-abrir').addEventListener('click', abrirImagemStory);
@@ -3375,7 +3439,12 @@ $('#caixa-fechar').addEventListener('click', fecharCaixa);
     var id = b.closest('.item').getAttribute('data-id');
     var acao = b.getAttribute('data-acao');
     if (acao === 'editar-item') editarItem(id);
-    if (acao === 'vender-item') { abrirVenda(id); return; }
+    if (acao === 'vender-item') {
+      b.classList.add('is-press');
+      setTimeout(function () { b.classList.remove('is-press'); }, 430);
+      setTimeout(function () { abrirVenda(id); }, 170);
+      return;
+    }
     if (acao === 'story-share') {
       var its = db.itens.filter(function (x) { return x.id === id; })[0];
       if (its) abrirStory(its, 'compartilhar');
@@ -3562,7 +3631,7 @@ $('#caixa-fechar').addEventListener('click', fecharCaixa);
       db.emprestimos = Array.isArray(d.emprestimos) ? d.emprestimos : [];
       db.tacs = (d.tacs && typeof d.tacs === 'object') ? d.tacs : {};
     db.fiados = Array.isArray(d.fiados) ? d.fiados : [];
-      db.cfg = Object.assign({ chave: '', nome: '', cidade: '', atrasoValorDia: 0, caixaBrique: 0, caixaEmprestimo: 0 }, d.cfg || {});
+      db.cfg = Object.assign({ chave: '', nome: '', cidade: '', atrasoValorDia: 0, caixaBrique: 0, caixaEmprestimo: 0, caixaEmpDinheiro: null, caixaEmpPix: null }, d.cfg || {});
       migrar();
       salvar(); renderItens(); renderEmp(); renderAtraso(); renderImei(); preencherCfg();
       toast('Dados restaurados.');
@@ -3577,7 +3646,8 @@ $('#caixa-fechar').addEventListener('click', fecharCaixa);
     migrarCaixa();
   $('#cfg-caixa-dinheiro').value = num(db.cfg.caixaDinheiro) ? String(db.cfg.caixaDinheiro).replace('.', ',') : '';
   $('#cfg-caixa-pix').value = num(db.cfg.caixaPix) ? String(db.cfg.caixaPix).replace('.', ',') : '';
-    $('#cfg-caixa-emp').value = num(db.cfg.caixaEmprestimo) ? String(db.cfg.caixaEmprestimo).replace('.', ',') : '';
+    $('#cfg-caixa-emp-dinheiro').value = num(db.cfg.caixaEmpDinheiro) ? String(db.cfg.caixaEmpDinheiro).replace('.', ',') : '';
+    $('#cfg-caixa-emp-pix').value = num(db.cfg.caixaEmpPix) ? String(db.cfg.caixaEmpPix).replace('.', ',') : '';
   }
 
 /* ── ajustes: página que desliza por cima ── */

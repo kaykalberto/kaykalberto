@@ -424,6 +424,17 @@ main{padding:22px 0 90px}
 .kpi-caixa .caixa-parts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:9px}
 .kpi-caixa .caixa-parts span{font-size:9.5px;letter-spacing:.08em}
 .kpi-caixa .caixa-parts b{font-size:14.5px;margin-top:1px;color:var(--bk-text)}
+.kpis-2{grid-template-columns:1fr 1fr;gap:10px}
+.kpis-2 .kpi{padding:13px 13px 14px}
+.kpis-2 .kpi .kpi-tit{font-size:10px;letter-spacing:.1em}
+.kpis-2 .kpi b{font-size:clamp(18px,4.6vw,23px)}
+.kpis-2 .kpi small{font-size:11px;line-height:1.3}
+
+/* em estoque: largura toda, no formato do caixa porém menor */
+.estoque-hero{background:var(--bk-surface);border:1px solid var(--bk-line);border-radius:18px;padding:13px 16px 14px;margin-bottom:12px}
+.estoque-hero>span{display:block;font-size:10.5px;letter-spacing:.13em;text-transform:uppercase;color:var(--bk-muted);font-weight:700}
+.estoque-hero>b{display:block;font-size:clamp(26px,6.8vw,34px);line-height:1.06;letter-spacing:-.03em;font-weight:700;margin:3px 0 1px;font-variant-numeric:tabular-nums}
+.estoque-hero>small{display:block;color:var(--bk-muted);font-size:12px}
 
 /* caixa do brique em destaque, primeiro bloco */
 .caixa-hero{background:linear-gradient(165deg,#151515 0%,#0D0D0D 100%);border:1px solid var(--bk-neon);border-radius:20px;padding:16px 18px 16px;margin-bottom:16px;box-shadow:0 0 0 1px rgba(57,255,20,.07),0 12px 34px rgba(0,0,0,.5)}
@@ -934,12 +945,20 @@ window.__BRIK_DB = null;
       </div>
     </div>
 
-    <div class="kpis">
-      <div class="kpi"><span>Em estoque</span><b id="k-est-c">R$ 0,00</b><small id="k-est-n">0 produtos</small></div>
-      <div class="kpi is-neon"><span class="kpi-tit">Lucro projetado</span><b id="k-prev">R$ 0,00</b><small id="k-margem">margem média 0%</small></div>
-      <div class="kpi"><span>Faturamento bruto</span><b id="k-fat">R$ 0,00</b><small id="k-fat-n">0 produtos vendidos</small></div>
-      <div class="kpi is-neon"><span class="kpi-tit">Faturamento bruto projetado</span><b id="k-fat-fut">R$ 0,00</b></div>
-      <div class="kpi"><span>Lucro realizado</span><b id="k-lucro">R$ 0,00</b><small id="k-vend-n">0 vendidos ou trocados</small></div>
+    <div class="estoque-hero">
+      <span>Em estoque</span>
+      <b id="k-est-c">R$ 0,00</b>
+      <small id="k-est-n">0 produtos</small>
+    </div>
+
+    <div class="kpis kpis-2">
+      <div class="kpi is-neon"><span class="kpi-tit">Lucro previsto</span><b id="k-prev">R$ 0,00</b><small id="k-margem">margem média 0%</small></div>
+      <div class="kpi is-neon"><span class="kpi-tit">Faturamento previsto</span><b id="k-fat-fut">R$ 0,00</b></div>
+    </div>
+
+    <div class="kpis kpis-2">
+      <div class="kpi"><span class="kpi-tit">Lucro total realizado</span><b id="k-lucro">R$ 0,00</b><small>todas as vendas já realizadas</small></div>
+      <div class="kpi"><span class="kpi-tit">Faturamento total realizado</span><b id="k-fat">R$ 0,00</b><small>todas as vendas já realizadas</small></div>
     </div>
 
     <div class="bloco" id="bloco-caixa" hidden>
@@ -1977,9 +1996,7 @@ window.__brikStart = function () {
     var margemMedia = estoque.length ? estoque.reduce(function (s, i) { return s + itemMargem(i); }, 0) / estoque.length : 0;
     $('#k-margem').textContent = 'margem média ' + margemTxt(margemMedia) + '%';
     $('#k-fat').textContent = brl(faturamento);
-    $('#k-fat-n').textContent = unSaiu + (unSaiu === 1 ? ' produto vendido' : ' produtos vendidos');
     $('#k-lucro').textContent = brl(lucroReal);
-    $('#k-vend-n').textContent = saiu.length + (saiu.length === 1 ? ' item vendido ou trocado' : ' itens vendidos ou trocados');
     var cxEst = num(db.cfg.caixaEstoque), cxDin = num(db.cfg.caixaDinheiro), cxPix = num(db.cfg.caixaPix);
   $('#k-caixa-brique').textContent = brl(cxDin + cxPix);
   $('#k-caixa-dinheiro').textContent = brl(cxDin);

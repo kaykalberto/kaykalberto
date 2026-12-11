@@ -851,6 +851,12 @@ window.__BRIK_DB = null;
   window.BRIK = {
     iniciar: iniciar,
     carregar: carregar,
+    pronto: function () {
+      iniciar();
+      var u = auth && auth.currentUser;
+      if (!u) return Promise.resolve();
+      return u.getIdToken().catch(function () {});
+    },
     atualizarUso: atualizarUso,
     hash: hash,
     salvar: function (estado) {
@@ -3766,12 +3772,25 @@ $('#caixa-fechar').addEventListener('click', fecharCaixa);
       travar(false);
       if (window.BRIK) window.BRIK.atualizarUso();
     }
-    var prazo = setTimeout(abrir, 12000);
-    window.BRIK.carregar().then(function (d) {
+    var prazo = setTimeout(function () {
+      if (window.__BRIK_DB) { abrir(); return; }
+      show('Não consegui carregar os dados do painel. Confira a internet e recarregue a página.');
+    }, 20000);
+    function esperar(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+    function tentar(restam) {
+      return window.BRIK.carregar().then(function (d) {
+        if (d && Array.isArray(d.itens) && d.itens.length) return d;
+        if (restam > 0) return esperar(700).then(function () { return tentar(restam - 1); });
+        return d;
+      }).catch(function () {
+        if (restam > 0) return esperar(700).then(function () { return tentar(restam - 1); });
+        return null;
+      });
+    }
+    window.BRIK.pronto().then(function () {
+      return tentar(1);
+    }).then(function (d) {
       window.__BRIK_DB = d;
-    }).catch(function () {
-      window.__BRIK_DB = null;
-    }).then(function () {
       clearTimeout(prazo);
       abrir();
     });
@@ -3841,9 +3860,8 @@ $('#caixa-fechar').addEventListener('click', fecharCaixa);
 
     travar(true);
   try {
-    var dg = ['fb=' + (typeof firebase), 'auth=' + (typeof (window.firebase && firebase.auth))];
-    try { window.BRIK.iniciar(); dg.push('ini=ok'); } catch (e) { dg.push('ini=' + (e && e.message)); }
-    document.title = 'Brik | ' + dg.join(' ; ');
+    try { window.BRIK.iniciar(); } catch (e) {}
+    document.title = 'Painel do Brik';
   } catch (e) {}
   if (typeof firebase === 'undefined') show('O painel não carregou o banco. Confira a internet e recarregue a página.');
   try { window.BRIK.onAuth(function (user) {

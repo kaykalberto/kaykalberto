@@ -1775,7 +1775,7 @@ window.__brikStart = function () {
       toast('Sem espaço para preparar o envio. Apague fotos de produtos antigos.');
       return;
     }
-    var w = window.open('enviar.html', '_blank');
+    var w = window.open(baseLink().replace(/aparelho\/index\.html$/, 'enviar.html'), '_blank');
     if (!w) { toast('Libere a janela nova no Safari e toque de novo.'); return; }
     toast('Abrindo o envio com as fotos…');
   }
@@ -1825,15 +1825,41 @@ window.__brikStart = function () {
     return f;
   }
 
-  function linkDoAparelho(i) {
+  function linkDoAparelho(i, foto) {
     var base = { n: i.nome, p: brl(i.venda), d: descricaoItem(i) };
+    if (foto) base.f = [foto];
     return baseLink() + '?d=' + b64url(JSON.stringify(base));
+  }
+
+  function fotoLink(src, maxW, q) {
+    return new Promise(function (resolve) {
+      var img = new Image();
+      img.onload = function () {
+        var w = img.width, h = img.height;
+        if (w > maxW) { h = Math.round(h * maxW / w); w = maxW; }
+        var c = document.createElement('canvas');
+        c.width = w; c.height = h;
+        c.getContext('2d').drawImage(img, 0, 0, w, h);
+        try { resolve(c.toDataURL('image/jpeg', q)); } catch (e) { resolve(null); }
+      };
+      img.onerror = function () { resolve(null); };
+      img.src = src;
+    });
   }
 
   function gerarLink(i) {
     var falta = faltandoFicha(i);
     if (falta.length) { toast('Falta: ' + falta.join(', ') + '.'); return; }
-    abrirLinkModal(i, linkDoAparelho(i));
+    var src = (i.fotos && i.fotos[0]) || '';
+    if (!src) { abrirLinkModal(i, linkDoAparelho(i)); return; }
+    var tentativas = [[480, 0.55], [400, 0.5], [320, 0.45], [240, 0.4]];
+    (function tentar(k) {
+      fotoLink(src, tentativas[k][0], tentativas[k][1]).then(function (f) {
+        var url = linkDoAparelho(i, f);
+        if (url.length <= LINK_LIMITE || k === tentativas.length - 1) abrirLinkModal(i, url);
+        else tentar(k + 1);
+      });
+    })(0);
   }
 
   function copiarTexto(txt, ok) {

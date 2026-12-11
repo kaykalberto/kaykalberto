@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Enviar · Brik</title>
+<meta name="theme-color" content="#0A0A0A">
+<link rel="icon" href="brik-brand.png">
+<style>
+:root{--bg:#0A0A0A;--card:#121212;--line:#262626;--text:#F2F2F2;--muted:#9C9C9C;--neon:#39FF14;--ink:#0A0A0A}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased;padding:0 0 calc(24px + env(safe-area-inset-bottom))}
+.wrap{max-width:560px;margin:0 auto;padding:0 20px}
+header{display:flex;align-items:center;gap:10px;padding:18px 0 14px}
+header img{width:44px;height:auto;border-radius:8px;display:block}
+header span{font-size:12.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:700}
+h1{font-size:20px;margin:6px 0 4px;font-weight:800;line-height:1.25}
+p.sub{color:var(--muted);font-size:13.5px;margin:0 0 16px;line-height:1.5}
+.gal{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;margin:0 -20px 16px;padding:0 20px}
+.gal::-webkit-scrollbar{display:none}
+.gal img{flex:0 0 78%;width:78%;aspect-ratio:4/5;object-fit:cover;border-radius:16px;scroll-snap-align:center;background:var(--card);display:block}
+.txt{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px;white-space:pre-wrap;line-height:1.55;font-size:14.5px;color:#DADADA;margin:0 0 16px}
+button{width:100%;min-height:54px;border:0;border-radius:14px;font-size:16px;font-weight:800;font-family:inherit;margin:0 0 10px;cursor:pointer}
+.b1{background:var(--neon);color:var(--ink)}
+.b2{background:#111;color:var(--neon);border:1px solid var(--neon)}
+.b3{background:transparent;color:var(--muted);font-weight:600;font-size:14px;min-height:44px}
+.erro{padding:60px 0;text-align:center;color:var(--muted);line-height:1.6}
+.erro b{display:block;color:var(--text);font-size:18px;margin-bottom:8px}
+.dica{font-size:12.5px;color:var(--muted);line-height:1.5;margin:6px 0 0;min-height:18px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header><img src="brik-brand.png" alt="Brik"><span>Brik e Empr&eacute;stimos K1</span></header>
+  <main id="app"></main>
+</div>
+<script>
+(function(){
+  var app = document.getElementById('app');
+  function esc(t){ return String(t==null?'':t).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+  function dataUrlToFile(src, nome){
+    var p = String(src).split(',');
+    var mime = (p[0].match(/:(.*?);/) || [])[1] || 'image/jpeg';
+    var bin = atob(p[1] || '');
+    var arr = new Uint8Array(bin.length);
+    for (var k = 0; k < bin.length; k++) arr[k] = bin.charCodeAt(k);
+    return new File([arr], nome, { type: mime });
+  }
+  var pacote = null;
+  try { pacote = JSON.parse(localStorage.getItem('brik-envio-v1') || 'null'); } catch (e) { pacote = null; }
+  if (!pacote || !pacote.texto) {
+    app.innerHTML = '<div class="erro"><b>Nada para enviar</b>Volte ao painel e toque em Compartilhar de novo.</div>';
+    return;
+  }
+  var nome = pacote.nome || 'Produto';
+  var texto = pacote.texto || '';
+  var fotos = (pacote.fotos || []).filter(function(x){ return typeof x === 'string' && x.indexOf('data:image') === 0; });
+  var html = '<h1>' + esc(nome) + '</h1><p class="sub">Confira as fotos e mande no WhatsApp.</p>';
+  if (fotos.length) {
+    html += '<div class="gal">';
+    fotos.forEach(function(s, k){ html += '<img src="' + s + '" alt="Foto ' + (k+1) + '">'; });
+    html += '</div>';
+  }
+  html += '<div class="txt">' + esc(texto) + '</div>';
+  html += '<button class="b1" id="zap">Mandar no WhatsApp</button>';
+  html += '<button class="b2" id="copiar">Copiar texto</button>';
+  if (fotos.length) html += '<button class="b3" id="baixar">Salvar as fotos no celular</button>';
+  html += '<p class="dica" id="dica"></p>';
+  app.innerHTML = html;
+  var dica = document.getElementById('dica');
+  function abrirZap(){
+    var w = window.open('https://wa.me/?text=' + encodeURIComponent(texto), '_blank');
+    if (!w) dica.textContent = 'Libere a janela nova no Safari e toque de novo.';
+  }
+  document.getElementById('zap').addEventListener('click', function(){
+    var files = [];
+    try { files = fotos.map(function(s, k){ return dataUrlToFile(s, 'brik-' + (k+1) + '.jpg'); }); } catch (e) { files = []; }
+    if (files.length && navigator.canShare && navigator.canShare({ files: files })) {
+      dica.textContent = 'Abrindo o compartilhamento...';
+      navigator.share({ files: files, text: texto }).then(function(){
+        dica.textContent = 'Pronto.';
+      }, function(err){
+        if (err && err.name === 'AbortError') { dica.textContent = ''; return; }
+        dica.textContent = 'Nao deu para anexar. Copie o texto e mande as fotos da galeria.';
+        abrirZap();
+      });
+    } else {
+      dica.textContent = 'Seu navegador nao anexa as fotos. Copie o texto e mande as fotos da galeria.';
+      abrirZap();
+    }
+  });
+  document.getElementById('copiar').addEventListener('click', function(){
+    function fallback(){
+      var ta = document.createElement('textarea');
+      ta.value = texto; ta.setAttribute('readonly','');
+      ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0;';
+      document.body.appendChild(ta); ta.select(); ta.setSelectionRange(0, texto.length);
+      var deu = false;
+      try { deu = document.execCommand('copy'); } catch (e) { deu = false; }
+      document.body.removeChild(ta);
+      dica.textContent = deu ? 'Texto copiado.' : 'Toque e segure no texto para copiar.';
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(texto).then(function(){ dica.textContent = 'Texto copiado.'; }, fallback);
+    } else { fallback(); }
+  });
+  var baixar = document.getElementById('baixar');
+  if (baixar) baixar.addEventListener('click', function(){
+    fotos.forEach(function(s, k){
+      var a = document.createElement('a');
+      a.href = s; a.download = 'brik-' + (k+1) + '.jpg';
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    });
+    dica.textContent = 'Se abriu a foto, toque e segure para salvar.';
+  });
+})();
+</script>
+</body>
+</html>

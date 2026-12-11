@@ -866,7 +866,11 @@ window.__BRIK_DB = null;
       iniciar();
       return db.collection('vitrine').doc(id).set(doc);
     },
-    entrar: function (email, senha) { return auth.signInWithEmailAndPassword(email, senha); },
+    entrar: function (email, senha) {
+      iniciar();
+      if (!auth) throw { code: 'sem-auth' };
+      return auth.signInWithEmailAndPassword(email, senha);
+    },
     email: function () { return auth && auth.currentUser ? auth.currentUser.email : ''; }
   };
 })();
@@ -3547,6 +3551,7 @@ $('#caixa-fechar').addEventListener('click', fecharCaixa);
       else if (c === 'auth/network-request-failed') show('Sem internet. Confira a conexão.');
       else if (c === 'auth/unauthorized-domain') show('Este endereço não está liberado no login do painel.');
       else if (c === 'sdk') show('O painel não carregou o banco. Recarregue a página.');
+      else if (c === 'sem-auth') show('O login do painel não iniciou. Recarregue a página.');
       else show('Não consegui entrar' + (c ? ' (' + c + ')' : '') + '. Tente de novo.');
     });
   });
@@ -3749,6 +3754,11 @@ $('#caixa-fechar').addEventListener('click', fecharCaixa);
   });
 
   travar(true);
+  try {
+    var dg = ['fb=' + (typeof firebase), 'auth=' + (typeof (window.firebase && firebase.auth))];
+    try { window.BRIK.iniciar(); dg.push('ini=ok'); } catch (e) { dg.push('ini=' + (e && e.message)); }
+    document.title = 'Brik | ' + dg.join(' ; ');
+  } catch (e) {}
   if (typeof firebase === 'undefined') show('O painel não carregou o banco. Confira a internet e recarregue a página.');
   try { window.BRIK.onAuth(function (user) {
     if (user) {

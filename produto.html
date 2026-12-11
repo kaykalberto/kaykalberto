@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Produto · Brik</title>
+<meta name="description" content="Produto à venda na Brik e Empréstimos K1.">
+<meta property="og:title" content="Produto · Brik">
+<meta property="og:description" content="Produto à venda na Brik e Empréstimos K1.">
+<meta property="og:type" content="product">
+<meta property="og:image" content="brik-painel-icon.png">
+<meta name="theme-color" content="#0A0A0A">
+<link rel="icon" href="brik-brand.png">
+<style>
+:root{
+  --bg:#0A0A0A;
+  --card:#121212;
+  --line:#262626;
+  --text:#F2F2F2;
+  --muted:#9C9C9C;
+  --neon:#39FF14;
+  --neon-ink:#0A0A0A;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:var(--bg);
+  color:var(--text);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  -webkit-font-smoothing:antialiased;
+  padding-bottom:calc(96px + env(safe-area-inset-bottom));
+}
+.wrap{max-width:560px;margin:0 auto;padding:0 20px}
+header.top{display:flex;align-items:center;gap:10px;padding:18px 0 14px}
+header.top img{width:44px;height:auto;display:block;border-radius:8px}
+header.top span{font-size:12.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:700}
+.gal{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:none;margin:0 -20px;padding:0 20px}
+.gal::-webkit-scrollbar{display:none}
+.gal img{flex:0 0 100%;width:100%;aspect-ratio:4/5;object-fit:cover;border-radius:18px;scroll-snap-align:center;background:var(--card);display:block}
+.dots{display:flex;gap:6px;justify-content:center;margin:12px 0 0}
+.dots i{width:6px;height:6px;border-radius:50%;background:#3A3A3A;display:block;transition:background .2s,width .2s}
+.dots i.on{background:var(--neon);width:18px;border-radius:3px}
+h1{font-size:23px;line-height:1.25;margin:20px 0 6px;font-weight:800;letter-spacing:-.01em}
+.preco{font-size:34px;font-weight:800;color:var(--neon);letter-spacing:-.02em;margin:0 0 4px}
+.preco small{display:block;font-size:12.5px;font-weight:600;color:var(--muted);letter-spacing:0;margin-top:4px}
+.desc{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 18px;margin:18px 0 0;white-space:pre-wrap;line-height:1.6;font-size:15px;color:#DADADA}
+.selo{display:inline-flex;align-items:center;gap:7px;margin:16px 0 0;font-size:12.5px;color:var(--muted)}
+.selo b{color:var(--neon);font-weight:700}
+.cta{
+  position:fixed;left:0;right:0;bottom:0;z-index:20;
+  padding:12px 20px calc(12px + env(safe-area-inset-bottom));
+  background:linear-gradient(to top,rgba(10,10,10,.98) 55%,rgba(10,10,10,0));
+}
+.cta a{
+  display:flex;align-items:center;justify-content:center;gap:9px;
+  max-width:520px;margin:0 auto;min-height:54px;
+  background:var(--neon);color:var(--neon-ink);text-decoration:none;
+  font-size:16.5px;font-weight:800;border-radius:14px;
+}
+.cta a:active{transform:scale(.99)}
+.erro{padding:60px 0;text-align:center;color:var(--muted);line-height:1.6}
+.erro b{display:block;color:var(--text);font-size:18px;margin-bottom:8px}
+.carregando{padding:70px 0;text-align:center;color:var(--muted);font-size:14px}
+.sk{background:var(--card);border-radius:18px;animation:pul 1.2s ease-in-out infinite}
+@keyframes pul{0%,100%{opacity:.5}50%{opacity:1}}
+@media (min-width:640px){
+  .gal img{aspect-ratio:1/1}
+  h1{font-size:26px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <img src="brik-brand.png" alt="Brik">
+    <span>Brik e Empréstimos K1</span>
+  </header>
+  <main id="app">
+    <div class="carregando">Carregando o produto…</div>
+  </main>
+</div>
+
+<div class="cta" id="cta" hidden>
+  <a id="falar" href="#" target="_blank" rel="noopener">Falar com o Kayk</a>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+(function () {
+  'use strict';
+
+  var FONE = '5594981776862';
+  var CFG = {
+    "apiKey": "AIzaSyBBaeykZP-8xQPS9Z1MBFzXFjIVACcRrno",
+    "authDomain": "brik-app-91c6a.firebaseapp.com",
+    "projectId": "brik-app-91c6a",
+    "storageBucket": "brik-app-91c6a.firebasestorage.app",
+    "messagingSenderId": "846453883027",
+    "appId": "1:846453883027:web:14bfe22852dbb49bd50d66"
+  };
+
+  var app = document.getElementById('app');
+
+  function esc(t) {
+    return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+
+  function b64dec(str) {
+    var s = str.replace(/-/g, '+').replace(/_/g, '/');
+    while (s.length % 4) s += '=';
+    var bin = atob(s);
+    var bytes = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return new TextDecoder('utf-8').decode(bytes);
+  }
+
+  function erro(msg) {
+    app.innerHTML = '<div class="erro"><b>Link incompleto</b>' + esc(msg) + '</div>';
+  }
+
+  function desenhar(dados) {
+    if (!dados || !dados.n) { erro('Peça o link de novo para quem te mandou.'); return; }
+
+    var fotos = (dados.f || []).filter(function (x) {
+      return typeof x === 'string' && x.indexOf('data:image') === 0;
+    });
+    var preco = dados.p || '';
+    var desc = dados.d || '';
+    var html = '';
+
+    if (fotos.length) {
+      html += '<div class="gal" id="gal">';
+      fotos.forEach(function (src, i) {
+        html += '<img src="' + src + '" alt="' + esc(dados.n) + ' — foto ' + (i + 1) + '" loading="' + (i === 0 ? 'eager' : 'lazy') + '">';
+      });
+      html += '</div>';
+      if (fotos.length > 1) {
+        html += '<div class="dots" id="dots">';
+        fotos.forEach(function (_, i) { html += '<i class="' + (i === 0 ? 'on' : '') + '"></i>'; });
+        html += '</div>';
+      }
+    }
+
+    html += '<h1>' + esc(dados.n) + '</h1>';
+    if (preco) html += '<p class="preco">' + esc(preco) + '<small>à vista no Pix</small></p>';
+    if (desc) html += '<div class="desc">' + esc(desc) + '</div>';
+    html += '<p class="selo">Vendido por <b>Brik e Empréstimos K1</b></p>';
+
+    app.innerHTML = html;
+    document.title = dados.n + ' · Brik';
+
+    var md = document.querySelector('meta[name="description"]');
+    if (md) md.setAttribute('content', dados.n + (preco ? ' — ' + preco : '') + ' na Brik e Empréstimos K1.');
+    var ogt = document.querySelector('meta[property="og:title"]');
+    if (ogt) ogt.setAttribute('content', dados.n + ' · Brik');
+    var ogd = document.querySelector('meta[property="og:description"]');
+    if (ogd) ogd.setAttribute('content', (preco ? preco + ' · ' : '') + 'Brik e Empréstimos K1');
+
+    var falar = document.getElementById('falar');
+    var msg = 'Olá! Vi o ' + dados.n + (preco ? ' por ' + preco : '') + ' no link do Brik. Ainda está disponível?';
+    falar.href = 'https://wa.me/' + FONE + '?text=' + encodeURIComponent(msg);
+    document.getElementById('cta').hidden = false;
+
+    var gal = document.getElementById('gal');
+    var dots = document.getElementById('dots');
+    if (gal && dots) {
+      var marcar = function () {
+        var i = Math.round(gal.scrollLeft / (gal.clientWidth + 10));
+        Array.prototype.forEach.call(dots.children, function (d, k) { d.className = (k === i ? 'on' : ''); });
+      };
+      gal.addEventListener('scroll', function () { window.requestAnimationFrame(marcar); }, { passive: true });
+    }
+  }
+
+  var qs = new URLSearchParams(location.search);
+  var id = qs.get('id');
+
+  /* link antigo: ficha inteira no endereço */
+  if (!id) {
+    var h = qs.get('d') || (location.hash || '').replace(/^#/, '');
+    if (h) {
+      try { desenhar(JSON.parse(b64dec(h))); return; } catch (e) { /* segue para o erro */ }
+    }
+    erro('Peça o link de novo para quem te mandou.');
+    return;
+  }
+
+  if (!/^[A-Za-z0-9_-]{4,40}$/.test(id)) { erro('Peça o link de novo para quem te mandou.'); return; }
+
+  try {
+    if (!firebase.apps.length) firebase.initializeApp(CFG);
+    firebase.firestore().collection('vitrine').doc(id).get().then(function (snap) {
+      if (!snap.exists) { erro('Esse produto saiu do ar. Peça o link de novo para quem te mandou.'); return; }
+      desenhar(snap.data());
+    }).catch(function () {
+      erro('Não consegui abrir agora. Confira a internet e recarregue.');
+    });
+  } catch (e) {
+    erro('Não consegui abrir agora. Confira a internet e recarregue.');
+  }
+})();
+</script>
+</body>
+</html>

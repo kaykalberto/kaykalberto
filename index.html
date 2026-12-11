@@ -400,6 +400,7 @@ main{padding:22px 0 90px}
 .kpi b{display:block;font-size:clamp(19px,4.2vw,25px);letter-spacing:-.02em;font-weight:600;margin-top:4px;font-variant-numeric:tabular-nums}
 .kpi small{display:block;color:var(--bk-muted);font-size:12px;margin-top:2px}
 .kpi.is-neon b{color:var(--bk-neon)}
+.kpi .kpi-tit{font-size:11px;letter-spacing:.16em;text-transform:uppercase;font-weight:700;color:var(--bk-text);line-height:1.35}
 .kpi.kpi-caixa{grid-column:span 2}
 .kpi-caixa .caixa-parts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:9px}
 .kpi-caixa .caixa-parts span{font-size:9.5px;letter-spacing:.08em}
@@ -885,9 +886,9 @@ window.__BRIK_DB = null;
 
     <div class="kpis">
       <div class="kpi"><span>Em estoque</span><b id="k-est-n">0</b><small id="k-est-c">custo R$ 0,00</small></div>
-      <div class="kpi is-neon"><span>Lucro futuro do estoque</span><b id="k-prev">R$ 0,00</b><small>se vender tudo que está aqui</small></div>
+      <div class="kpi is-neon"><span class="kpi-tit">Lucro projetado em estoque</span><b id="k-prev">R$ 0,00</b></div>
       <div class="kpi"><span>Faturamento bruto</span><b id="k-fat">R$ 0,00</b><small id="k-fat-n">0 produtos vendidos</small></div>
-      <div class="kpi is-neon"><span>Faturamento bruto futuro</span><b id="k-fat-fut">R$ 0,00</b><small id="k-fat-fut-sub">previsão · não é dinheiro em caixa</small></div>
+      <div class="kpi is-neon"><span class="kpi-tit">Faturamento bruto projetado</span><b id="k-fat-fut">R$ 0,00</b></div>
       <div class="kpi"><span>Lucro realizado</span><b id="k-lucro">R$ 0,00</b><small id="k-vend-n">0 vendidos ou trocados</small></div>
     </div>
 
@@ -1473,7 +1474,6 @@ window.__BRIK_DB = null;
   <div class="story-box">
     <img id="story-img" alt="Prévia da arte do story">
     <div class="story-acts">
-      <button class="btn primary" type="button" id="story-baixar">Baixar imagem</button>
       <button class="btn primary" type="button" id="story-share">Compartilhar no story</button>
       <button class="btn ghost" type="button" id="story-abrir">Abrir a imagem</button>
       <button class="btn ghost" type="button" id="story-fechar">Fechar</button>
@@ -1829,8 +1829,6 @@ window.__brikStart = function () {
     var el = $('#k-fat-fut');
     if (!el) return;
     el.textContent = brl(vendasFut + empFut);
-    var sub = $('#k-fat-fut-sub');
-    if (sub) sub.textContent = 'previsão · ' + brl(vendasFut) + ' de vendas + ' + brl(empFut) + ' de empréstimos';
   }
 
   function renderItens() {
@@ -1901,9 +1899,8 @@ window.__brikStart = function () {
         '<div class="cell"><span>' + (i.status === 'estoque' ? 'Lucro futuro' : 'Lucro') + '</span><b class="' + (lucro >= 0 ? 'pos' : 'neg') + '">' + brl(lucro) + '</b>' +
           (itemQtd(i) > 1 ? '<small>' + itemQtd(i) + ' un</small>' : '') + '</div>' +
         '<div class="acts">' +
-          '<button class="btn ghost mini" data-acao="story-baixar">Baixar imagem</button>' +
           '<button class="btn ghost mini" data-acao="story-share">Compartilhar no story</button>' +
-          '<button class="btn primary mini" data-acao="zap-item">Compartilhar fotos e texto</button>' +
+          '<button class="btn primary mini" data-acao="zap-item">Compartilhar WhatsApp</button>' +
           (falta.length
             ? '<button class="btn ghost mini" data-acao="link-item" disabled>Gerar link</button>' +
               '<small class="falta">Falta: ' + esc(falta.join(', ')) + '</small>'
@@ -1958,7 +1955,7 @@ window.__brikStart = function () {
       toast('Sem espaço para preparar o envio. Apague fotos de produtos antigos.');
       return;
     }
-    var w = window.open(baseLink().replace(/aparelho\/index\.html$/, 'enviar.html'), '_blank');
+    var w = window.open(baseLink().replace(/[^\/]*$/, 'enviar.html'), '_blank');
     if (!w) { toast('Libere a janela nova no Safari e toque de novo.'); return; }
     toast('Abrindo o envio com as fotos…');
   }
@@ -1976,9 +1973,9 @@ window.__brikStart = function () {
   function baseLink() {
     var u = new URL(location.href);
     var m = u.hostname.match(/^f-([a-z0-9]+)\.sites\.jota\.ai$/i);
-    if (m) return 'https://sites.jota.ai/' + m[1] + '/public/brik/aparelho/index.html';
-    if (/\/painel\/[^\/]*$/.test(u.pathname)) return u.origin + u.pathname.replace(/\/painel\/[^\/]*$/, '/aparelho/index.html');
-    var dir = u.pathname.replace(/[^\/]*$/, ''); return u.origin + dir + 'aparelho/index.html';
+    if (m) return 'https://sites.jota.ai/' + m[1] + '/public/brik/produto.html';
+    if (/\/painel\/[^\/]*$/.test(u.pathname)) return u.origin + u.pathname.replace(/\/painel\/[^\/]*$/, '/produto.html');
+    var dir = u.pathname.replace(/[^\/]*$/, ''); return u.origin + dir + 'produto.html';
   }
 
 
@@ -2357,7 +2354,7 @@ window.__brikStart = function () {
     toast('Montando a arte do story...');
     gerarStory(i).then(function (blob) {
       if (!blob) { toast('Não consegui montar a arte. Confira se o produto tem foto.'); return; }
-      mostrarStory(blob, i, 'Arte pronta em 1080x1920. Toque em Baixar imagem ou Compartilhar no story.');
+      mostrarStory(blob, i, 'Arte pronta em 1080x1920. Toque em Compartilhar no story.');
     });
   }
 
@@ -2977,7 +2974,6 @@ $('#caixa-fechar').addEventListener('click', fecharCaixa);
   });
 
   $('#story-share').addEventListener('click', compartilharStory);
-  $('#story-baixar').addEventListener('click', baixarStory);
   $('#story-abrir').addEventListener('click', abrirImagemStory);
   $('#story-fechar').addEventListener('click', fecharStory);
   $('#story-modal').addEventListener('click', function (ev) {
@@ -3006,9 +3002,9 @@ $('#caixa-fechar').addEventListener('click', fecharCaixa);
     var id = b.closest('.item').getAttribute('data-id');
     var acao = b.getAttribute('data-acao');
     if (acao === 'editar-item') editarItem(id);
-    if (acao === 'story-baixar' || acao === 'story-share') {
+    if (acao === 'story-share') {
       var its = db.itens.filter(function (x) { return x.id === id; })[0];
-      if (its) abrirStory(its, acao === 'story-baixar' ? 'baixar' : 'compartilhar');
+      if (its) abrirStory(its, 'compartilhar');
       return;
     }
     if (acao === 'zap-item') {

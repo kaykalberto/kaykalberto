@@ -376,10 +376,11 @@ body{background:var(--bk-bg);color:var(--bk-text);font-size:15px;line-height:1.5
 h1,h2,h3,p{margin:0}
 .shell{max-width:980px;margin:0 auto;padding:0 16px}
 /* barra de abas fixa no rodapé */
-.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:30;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:rgba(10,10,10,.96);backdrop-filter:blur(12px);border-top:1px solid var(--bk-line);padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
+.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:30;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));background:rgba(10,10,10,.96);backdrop-filter:blur(12px);border-top:1px solid var(--bk-line);padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
 .tabbar button{appearance:none;border:0;background:transparent;color:var(--bk-muted);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:6px 2px;border-radius:12px;font-size:10.5px;font-weight:600;letter-spacing:.01em;line-height:1.1;cursor:pointer;min-height:54px}
 .tabbar button svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .tabbar .tab-logo{font-family:var(--font);font-weight:800;font-size:19px;letter-spacing:-.03em;line-height:1;color:inherit;text-transform:none}
+.tabbar .tab-market{display:block;font-size:10.5px;font-weight:600;letter-spacing:.01em;line-height:1.02;text-align:center}
 .tabbar .tab.is-on{background:transparent;color:var(--bk-neon)}
 .tabbar .tab.is-on svg{filter:drop-shadow(0 0 7px rgba(57,255,20,.5))}
 .tabbar button:active{background:rgba(255,255,255,.05)}
@@ -1491,6 +1492,9 @@ window.__BRIK_DB = null;
   <button class="tab" data-view="imei" role="tab" aria-selected="false">
     <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M10.5 5.5h3"/><path d="M11 18.5h2"/></svg>
     <span>IMEI</span>
+  </button>
+  <button class="tabb-market" id="abrir-market" type="button" aria-label="Marketplace">
+    <span class="tab-market">Market<br>place</span>
   </button>
   <button class="tabb-aj" id="abrir-ajustes" type="button" aria-label="Abrir ajustes" aria-haspopup="dialog">
     <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.1"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1.03 1.56V21a2 2 0 1 1-4 0v-.09A1.7 1.7 0 0 0 8.9 19.3a1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.7 15a1.7 1.7 0 0 0-1.56-1.03H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.7 8.9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.7a1.7 1.7 0 0 0 1.03-1.56V3a2 2 0 1 1 4 0v.09A1.7 1.7 0 0 0 15 4.7a1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.3 9v.09A1.7 1.7 0 0 0 20.86 10H21a2 2 0 1 1 0 4h-.09A1.7 1.7 0 0 0 19.4 15z"/></svg>
@@ -3795,6 +3799,24 @@ $('#caixa-fechar').addEventListener('click', fecharCaixa);
     aj.setAttribute('aria-hidden', 'false');
     document.body.classList.add('aj-aberto');
   }
+
+  var abrirMk = document.getElementById('abrir-market');
+  if (abrirMk) abrirMk.addEventListener('click', function () {
+    var web = 'https://www.facebook.com/marketplace';
+    var t0 = Date.now();
+    var saiu = false;
+    var aoSair = function () { saiu = true; };
+    document.addEventListener('visibilitychange', aoSair);
+    window.addEventListener('pagehide', aoSair);
+    try { window.location.href = 'fb://marketplace'; } catch (e) {}
+    setTimeout(function () {
+      document.removeEventListener('visibilitychange', aoSair);
+      window.removeEventListener('pagehide', aoSair);
+      if (saiu || document.hidden) return;
+      if (Date.now() - t0 > 2600) return;
+      window.location.href = web;
+    }, 1100);
+  });
 
   var abrirAj = document.getElementById('abrir-ajustes');
   if (abrirAj) abrirAj.addEventListener('click', ajAbrir);

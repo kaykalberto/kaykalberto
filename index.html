@@ -400,6 +400,14 @@ main{padding:22px 0 90px}
 .kpi b{display:block;font-size:clamp(19px,4.2vw,25px);letter-spacing:-.02em;font-weight:600;margin-top:4px;font-variant-numeric:tabular-nums}
 .kpi small{display:block;color:var(--bk-muted);font-size:12px;margin-top:2px}
 .kpi.is-neon b{color:var(--bk-neon)}
+.kpi.kpi-caixa{grid-column:span 2}
+.kpi-caixa .caixa-parts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:9px}
+.kpi-caixa .caixa-parts span{font-size:9.5px;letter-spacing:.08em}
+.kpi-caixa .caixa-parts b{font-size:14.5px;margin-top:1px;color:var(--bk-text)}
+.caixa-toggle{display:inline-flex;align-items:center;gap:7px;margin:-2px 0 16px;background:transparent;border:1px solid var(--bk-line);color:var(--bk-muted);border-radius:11px;padding:8px 13px;font-size:12.5px;font-weight:600;cursor:pointer;min-height:38px}
+.caixa-toggle:hover{color:var(--bk-neon);border-color:var(--bk-neon)}
+.caixa-toggle .chev{display:inline-block;transition:transform .18s}
+.caixa-toggle.is-open .chev{transform:rotate(180deg)}
 
 /* aviso */
 .alert{display:flex;align-items:center;gap:10px;border:1px solid var(--bk-neon);background:var(--bk-neon-soft);border-radius:14px;padding:12px 14px;margin-bottom:16px;font-size:13.5px}
@@ -585,8 +593,8 @@ body.pin-lock{overflow:hidden}
 .brik-sair:hover{color:var(--bk-text);border-color:var(--bk-neon)}
 
   /* ── formulário recolhido ── */
-  #item-novo { width: 100%; justify-content: center; margin: 0 0 16px; }
-  #bloco-item[hidden] { display: none; }
+  #item-novo, #emp-novo { width: 100%; justify-content: center; margin: 0 0 16px; }
+  #bloco-item[hidden], #bloco-emp[hidden], #bloco-caixa[hidden] { display: none; }
   .bloco-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
   .bloco-top h2 { margin: 0; }
 </style>
@@ -664,8 +672,8 @@ window.__BRIK_DB = null;
     if (bar) { bar.style.width = pct.toFixed(1) + '%'; bar.style.background = pct >= 85 ? '#FF5C5C' : (pct >= 70 ? '#FFC53D' : '#39FF14'); }
     if (txt) txt.textContent = 'Fotos no banco: ' + fmt(bytesFotos) + ' de 1 GB grátis (' + pct.toFixed(pct < 1 ? 2 : 0) + '%).';
     if (al) {
-      if (pct >= 85) { al.hidden = false; al.textContent = 'O espaço está quase no fim. Apague as fotos de aparelhos já vendidos para liberar lugar.'; }
-      else if (pct >= 70) { al.hidden = false; al.textContent = 'Já passou de 70% do espaço grátis. Vale apagar as fotos dos aparelhos que já saíram.'; }
+      if (pct >= 85) { al.hidden = false; al.textContent = 'O espaço está quase no fim. Apague as fotos de produtos já vendidos para liberar lugar.'; }
+      else if (pct >= 70) { al.hidden = false; al.textContent = 'Já passou de 70% do espaço grátis. Vale apagar as fotos dos produtos que já saíram.'; }
       else { al.hidden = true; }
     }
   }
@@ -788,27 +796,41 @@ window.__BRIK_DB = null;
     <div class="head">
       <div>
         <h1>Brique</h1>
-        <p>Estoque, vendas e o lucro de cada aparelho.</p>
+        <p>Estoque, vendas e o lucro de cada produto.</p>
       </div>
     </div>
 
     <div class="kpis">
       <div class="kpi"><span>Em estoque</span><b id="k-est-n">0</b><small id="k-est-c">custo R$ 0,00</small></div>
       <div class="kpi is-neon"><span>Lucro futuro do estoque</span><b id="k-prev">R$ 0,00</b><small>se vender tudo que está aqui</small></div>
-      <div class="kpi"><span>Faturamento bruto</span><b id="k-fat">R$ 0,00</b><small id="k-fat-n">0 aparelhos vendidos</small></div>
+      <div class="kpi"><span>Faturamento bruto</span><b id="k-fat">R$ 0,00</b><small id="k-fat-n">0 produtos vendidos</small></div>
       <div class="kpi is-neon"><span>Faturamento bruto futuro</span><b id="k-fat-fut">R$ 0,00</b><small id="k-fat-fut-sub">previsão · não é dinheiro em caixa</small></div>
       <div class="kpi"><span>Lucro realizado</span><b id="k-lucro">R$ 0,00</b><small id="k-vend-n">0 vendidos ou trocados</small></div>
-    </div>
-
-    <div class="caixa">
-      <div class="caixa-info">
+      <div class="kpi kpi-caixa">
         <span>Caixa do brique</span>
         <b id="k-caixa-brique">R$ 0,00</b>
-        <small id="k-caixa-brique-sub">dinheiro disponível para comprar aparelho</small>
+        <div class="caixa-parts">
+          <div><span>Em estoque</span><b id="k-caixa-estoque">R$ 0,00</b></div>
+          <div><span>Em dinheiro</span><b id="k-caixa-dinheiro">R$ 0,00</b></div>
+          <div><span>No Pix</span><b id="k-caixa-pix">R$ 0,00</b></div>
+        </div>
       </div>
-      <div class="caixa-edit">
-        <input id="cfg-caixa-brique" inputmode="decimal" placeholder="0,00" aria-label="Valor em caixa do brique">
-        <button class="btn primary mini" type="button" id="caixa-brique-salvar">Salvar</button>
+    </div>
+
+    <button class="caixa-toggle" type="button" id="caixa-editar" aria-expanded="false" aria-controls="bloco-caixa"><span class="chev">▾</span> Editar caixa</button>
+
+    <div class="bloco" id="bloco-caixa" hidden>
+      <div class="bloco-top">
+        <h2>Editar caixa</h2>
+        <button class="btn ghost mini" type="button" id="caixa-fechar">Fechar</button>
+      </div>
+      <div class="form">
+        <div class="field"><label for="cfg-caixa-estoque">Valor em estoque (R$)</label><input id="cfg-caixa-estoque" inputmode="decimal" placeholder="0,00"></div>
+        <div class="field"><label for="cfg-caixa-dinheiro">Valor em dinheiro (R$)</label><input id="cfg-caixa-dinheiro" inputmode="decimal" placeholder="0,00"></div>
+        <div class="field"><label for="cfg-caixa-pix">Valor no Pix (R$)</label><input id="cfg-caixa-pix" inputmode="decimal" placeholder="0,00"></div>
+      </div>
+      <div class="form-actions">
+        <button class="btn primary" type="button" id="caixa-brique-salvar">Salvar</button>
       </div>
     </div>
 
@@ -816,11 +838,11 @@ window.__BRIK_DB = null;
 
     <div class="bloco" id="bloco-item" hidden>
       <div class="bloco-top">
-        <h2 id="form-item-titulo">Novo aparelho</h2>
+        <h2 id="form-item-titulo">Novo produto</h2>
         <button class="btn ghost mini" type="button" id="item-fechar">Fechar</button>
       </div>
       <div class="subtabs" id="subtabs-item">
-        <button class="subtab is-on" type="button" data-sub="aparelho">Aparelho</button>
+        <button class="subtab is-on" type="button" data-sub="aparelho">Produto</button>
         <button class="subtab" type="button" data-sub="estado">Estado</button>
         <button class="subtab" type="button" data-sub="fotos">Fotos <span id="fotos-n">0</span></button>
       </div>
@@ -980,7 +1002,7 @@ window.__BRIK_DB = null;
               <option value="50">50</option>
             </select>
           </div>
-          <div class="field"><label for="item-custo">Custo do aparelho (R$)</label><input id="item-custo" inputmode="decimal" placeholder="0,00" required></div>
+          <div class="field"><label for="item-custo">Custo do produto (R$)</label><input id="item-custo" inputmode="decimal" placeholder="0,00" required></div>
           <div class="field"><label for="item-custoadd">Custo adicional (R$)</label><input id="item-custoadd" inputmode="decimal" placeholder="0,00"></div>
           <div class="field w2"><label for="item-custoadd-desc">Descrição do custo adicional</label><input id="item-custoadd-desc" placeholder="Tela, bateria, peça, mão de obra..."></div>
           <div class="field"><label for="item-venda">Venda (R$)</label><input id="item-venda" inputmode="decimal" placeholder="0,00" required></div>
@@ -1033,9 +1055,9 @@ window.__BRIK_DB = null;
         </div>
 
         <div class="sub" data-sub="fotos" hidden>
-          <div class="field w2"><label for="item-fotos">Fotos do aparelho</label><input type="file" id="item-fotos" accept="image/*" multiple></div>
+          <div class="field w2"><label for="item-fotos">Fotos do produto</label><input type="file" id="item-fotos" accept="image/*" multiple></div>
           <div class="fotos" id="item-fotos-lista"></div>
-          <p class="nota">Até 6 fotos por aparelho. Elas sobem comprimidas para o banco do Brik.</p>
+          <p class="nota">Até 6 fotos por produto. Elas sobem comprimidas para o banco do Brik.</p>
         </div>
 
         <div class="form-actions">
@@ -1048,7 +1070,7 @@ window.__BRIK_DB = null;
     </div>
 
     <div class="list-head">
-      <h2>Aparelhos</h2>
+      <h2>Produtos</h2>
       <div class="chips" id="filtro-itens">
         <button class="chip is-on" data-f="todos">Todos</button>
         <button class="chip" data-f="estoque">Em estoque</button>
@@ -1088,8 +1110,13 @@ window.__BRIK_DB = null;
 
     <div id="aviso-vencimento"></div>
 
-    <div class="bloco">
-      <h2 id="form-emp-titulo">Novo empréstimo</h2>
+    <button class="btn primary" type="button" id="emp-novo">+ Novo empréstimo</button>
+
+    <div class="bloco" id="bloco-emp" hidden>
+      <div class="bloco-top">
+        <h2 id="form-emp-titulo">Novo empréstimo</h2>
+        <button class="btn ghost mini" type="button" id="emp-fechar">Fechar</button>
+      </div>
       <div class="form" id="form-emp">
         <input type="hidden" id="emp-id">
         <div class="field w2"><label for="emp-cliente">Cliente</label><input id="emp-cliente" placeholder="Nome de quem pegou" required></div>
@@ -1168,7 +1195,7 @@ window.__BRIK_DB = null;
     <div class="head">
       <div>
         <h1>IMEI</h1>
-        <p>Confira a procedência do aparelho antes de comprar.</p>
+        <p>Confira a procedência do produto antes de comprar.</p>
       </div>
     </div>
 
@@ -1189,8 +1216,8 @@ window.__BRIK_DB = null;
     <div class="bloco">
       <h2>Registrar o resultado</h2>
       <div class="form">
-        <div class="field w2"><label for="imei-item">Aparelho do estoque</label>
-          <select id="imei-item"><option value="">— escolha o aparelho —</option></select>
+        <div class="field w2"><label for="imei-item">Produto do estoque</label>
+          <select id="imei-item"><option value="">— escolha o produto —</option></select>
         </div>
         <div class="field"><label for="imei-sit">Situação</label>
           <select id="imei-sit">
@@ -1202,7 +1229,7 @@ window.__BRIK_DB = null;
         </div>
         <div class="field"><label for="imei-data">Data da consulta</label><input type="date" id="imei-data"></div>
         <div class="field w2"><label for="imei-obs">Observação</label><input id="imei-obs" placeholder="Ex.: conferido no site, sem impedimento"></div>
-        <div class="form-actions"><button class="btn primary" type="button" id="imei-salvar">Salvar no aparelho</button></div>
+        <div class="form-actions"><button class="btn primary" type="button" id="imei-salvar">Salvar no produto</button></div>
       </div>
     </div>
 
@@ -1553,7 +1580,7 @@ window.__brikStart = function () {
   function renderImei() {
     var sel = $('#imei-item');
     var atual = sel.value;
-    var ops = ['<option value="">— escolha o aparelho —</option>'];
+    var ops = ['<option value="">— escolha o produto —</option>'];
     db.itens.slice().sort(function (a, b) { return (b.criado || 0) - (a.criado || 0); }).forEach(function (i) {
       var rot = i.nome + (i.gb ? ' ' + i.gb : '') + (i.status === 'estoque' ? '' : ' · ' + (i.status === 'trocado' ? 'trocado' : 'vendido'));
       ops.push('<option value="' + i.id + '">' + esc(rot) + '</option>');
@@ -1564,7 +1591,7 @@ window.__brikStart = function () {
     var com = db.itens.filter(function (i) { return i.imei; });
     var box = $('#lista-imei');
     if (!com.length) {
-      box.innerHTML = '<div class="empty"><b>Nenhum IMEI registrado</b>Confira um aparelho e salve o resultado aqui.</div>';
+      box.innerHTML = '<div class="empty"><b>Nenhum IMEI registrado</b>Confira um produto e salve o resultado aqui.</div>';
       return;
     }
     box.innerHTML = com.map(function (i) {
@@ -1634,14 +1661,17 @@ window.__brikStart = function () {
     var unSaiu = saiu.reduce(function (s, i) { return s + itemQtd(i); }, 0);
 
     $('#k-est-n').textContent = String(unEstoque);
-    $('#k-est-c').textContent = (unEstoque === 1 ? 'aparelho' : 'aparelhos') + ' · custo ' + brl(custoEstoque);
+    $('#k-est-c').textContent = (unEstoque === 1 ? 'produto' : 'produtos') + ' · custo ' + brl(custoEstoque);
     $('#k-prev').textContent = brl(lucroPrev);
     $('#k-fat').textContent = brl(faturamento);
-    $('#k-fat-n').textContent = unSaiu + (unSaiu === 1 ? ' aparelho vendido' : ' aparelhos vendidos');
+    $('#k-fat-n').textContent = unSaiu + (unSaiu === 1 ? ' produto vendido' : ' produtos vendidos');
     $('#k-lucro').textContent = brl(lucroReal);
     $('#k-vend-n').textContent = saiu.length + (saiu.length === 1 ? ' item vendido ou trocado' : ' itens vendidos ou trocados');
-    $('#k-caixa-brique').textContent = brl(db.cfg.caixaBrique);
-    $('#k-caixa-brique-sub').textContent = 'estoque parado: ' + brl(custoEstoque);
+    var cxEst = num(db.cfg.caixaEstoque), cxDin = num(db.cfg.caixaDinheiro), cxPix = num(db.cfg.caixaPix);
+  $('#k-caixa-brique').textContent = brl(cxEst + cxDin + cxPix);
+  $('#k-caixa-estoque').textContent = brl(cxEst);
+  $('#k-caixa-dinheiro').textContent = brl(cxDin);
+  $('#k-caixa-pix').textContent = brl(cxPix);
 
     var lista = itens.filter(function (i) {
       if (filtroItens === 'estoque') return i.status === 'estoque';
@@ -1651,7 +1681,7 @@ window.__brikStart = function () {
 
     var box = $('#lista-itens');
     if (!lista.length) {
-      box.innerHTML = '<div class="empty"><b>Nada aqui ainda</b>Cadastre o primeiro aparelho no formulário acima.</div>';
+      box.innerHTML = '<div class="empty"><b>Nada aqui ainda</b>Cadastre o primeiro produto no formulário acima.</div>';
       return;
     }
     box.innerHTML = lista.map(function (i) {
@@ -1735,14 +1765,14 @@ window.__brikStart = function () {
 
   function enviarItem(i) {
     var pacote = {
-      nome: i.nome || 'Aparelho',
+      nome: i.nome || 'Produto',
       texto: msgItem(i),
       fotos: (i.fotos || []).slice(0, 6)
     };
     try {
       localStorage.setItem('brik-envio-v1', JSON.stringify(pacote));
     } catch (e) {
-      toast('Sem espaço para preparar o envio. Apague fotos de aparelhos antigos.');
+      toast('Sem espaço para preparar o envio. Apague fotos de produtos antigos.');
       return;
     }
     var w = window.open('enviar.html', '_blank');
@@ -1833,7 +1863,7 @@ window.__brikStart = function () {
     d.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.85);display:flex;align-items:center;justify-content:center;padding:18px;';
     d.innerHTML =
       '<div style="width:100%;max-width:430px;background:#0A0A0A;border:1px solid #39FF14;border-radius:16px;padding:18px;color:#EDEDED;font:15px/1.45 -apple-system,system-ui,sans-serif;box-sizing:border-box">' +
-        '<div style="font-weight:800;color:#39FF14;letter-spacing:.6px;font-size:13px">LINK DO APARELHO</div>' +
+        '<div style="font-weight:800;color:#39FF14;letter-spacing:.6px;font-size:13px">LINK DO PRODUTO</div>' +
         '<div style="font-size:13px;color:#9A9A9A;margin:2px 0 12px">' + esc(i.nome) + ' · ' + brl(i.venda) + '</div>' +
         '<input id="lk-url" readonly value="' + esc(url) + '" style="width:100%;box-sizing:border-box;background:#111;border:1px solid #2A2A2A;border-radius:10px;color:#39FF14;padding:10px;font:12px ui-monospace,monospace">' +
         '<div style="display:flex;gap:8px;margin-top:12px">' +
@@ -2101,7 +2131,7 @@ window.__brikStart = function () {
     }
     toast('Montando a arte do story...');
     gerarStory(i).then(function (blob) {
-      if (!blob) { toast('Não consegui montar a arte. Confira se o aparelho tem foto.'); return; }
+      if (!blob) { toast('Não consegui montar a arte. Confira se o produto tem foto.'); return; }
       mostrarStory(blob, i, 'Arte pronta em 1080x1920. Toque em Baixar imagem ou Compartilhar no story.');
     });
   }
@@ -2162,7 +2192,29 @@ window.__brikStart = function () {
     });
   }
 
-  function abrirFormItem() {
+  function migrarCaixa() {
+  if (db.cfg.caixaEstoque == null && db.cfg.caixaDinheiro == null && db.cfg.caixaPix == null && num(db.cfg.caixaBrique)) {
+    db.cfg.caixaDinheiro = num(db.cfg.caixaBrique);
+  }
+}
+function abrirCaixa() {
+  var b = $('#bloco-caixa'); if (b) b.hidden = false;
+  var t = $('#caixa-editar'); if (t) { t.classList.add('is-open'); t.setAttribute('aria-expanded', 'true'); }
+}
+function fecharCaixa() {
+  var b = $('#bloco-caixa'); if (b) b.hidden = true;
+  var t = $('#caixa-editar'); if (t) { t.classList.remove('is-open'); t.setAttribute('aria-expanded', 'false'); }
+}
+function abrirFormEmp() {
+  var b = $('#bloco-emp'); if (b) b.hidden = false;
+  var n = $('#emp-novo'); if (n) n.hidden = true;
+}
+function fecharFormEmp() {
+  var b = $('#bloco-emp'); if (b) b.hidden = true;
+  var n = $('#emp-novo'); if (n) n.hidden = false;
+}
+
+function abrirFormItem() {
     var b = $('#bloco-item'); if (b) b.hidden = false;
     var n = $('#item-novo'); if (n) n.hidden = true;
   }
@@ -2202,7 +2254,7 @@ window.__brikStart = function () {
     subItem('aparelho');
     $('#item-salvar').textContent = 'Adicionar';
     $('#item-cancelar').hidden = true;
-    $('#form-item-titulo').textContent = 'Novo aparelho';
+    $('#form-item-titulo').textContent = 'Novo produto';
     $('#item-hint').textContent = '';
     $('#item-story').hidden = true;
     fecharFormItem();
@@ -2379,6 +2431,7 @@ window.__brikStart = function () {
   }
 
   function limparEmp() {
+  fecharFormEmp();
     $('#emp-id').value = '';
     $('#emp-cliente').value = '';
     $('#emp-fone').value = '';
@@ -2398,6 +2451,7 @@ window.__brikStart = function () {
   }
 
   function editarEmp(id) {
+  abrirFormEmp();
     var e = db.emprestimos.filter(function (x) { return x.id === id; })[0];
     if (!e) return;
     $('#emp-id').value = e.id;
@@ -2549,7 +2603,7 @@ window.__brikStart = function () {
     var modelo = $('#item-modelo').value;
     var nome = modelo === '__outro' ? $('#item-nome').value.trim() : modelo;
     var qtd = Math.round(num($('#item-qtd').value)) || 1;
-    if (!nome) { toast('Escolha o modelo do aparelho.'); subItem('aparelho'); return; }
+    if (!nome) { toast('Escolha o modelo do produto.'); subItem('aparelho'); return; }
     if (qtd < 1) { toast('A quantidade precisa ser 1 ou mais.'); subItem('aparelho'); return; }
     var dados = {
       nome: nome,
@@ -2578,11 +2632,11 @@ window.__brikStart = function () {
     if (id) {
       var i = db.itens.filter(function (x) { return x.id === id; })[0];
       if (i) Object.assign(i, dados);
-      toast('Aparelho atualizado.');
+      toast('Produto atualizado.');
     } else {
       dados.id = uid(); dados.criado = Date.now();
       db.itens.push(dados);
-      toast('Aparelho cadastrado.');
+      toast('Produto cadastrado.');
     }
     if (dados.imei) aprenderTac(dados.imei, nome);
     if (!salvar()) return;
@@ -2601,6 +2655,8 @@ window.__brikStart = function () {
   $('#item-cancelar').addEventListener('click', limparItem);
   $('#item-novo').addEventListener('click', function () { abrirFormItem(); $('#bloco-item').scrollIntoView({ behavior: 'smooth', block: 'start' }); });
   $('#item-fechar').addEventListener('click', function () { limparItem(); });
+$('#emp-novo').addEventListener('click', function () { abrirFormEmp(); $('#bloco-emp').scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+$('#emp-fechar').addEventListener('click', function () { limparEmp(); });
   $('#item-imei-consultar').addEventListener('click', function () { consultarImei($('#item-imei')); });
   $('#item-imei').addEventListener('input', function () { this.value = imeiDigitos(this.value); });
 
@@ -2618,9 +2674,9 @@ window.__brikStart = function () {
   });
   $('#imei-salvar').addEventListener('click', function () {
     var id = $('#imei-item').value;
-    if (!id) { toast('Escolha o aparelho da lista.'); return; }
+    if (!id) { toast('Escolha o produto da lista.'); return; }
     var i = db.itens.filter(function (x) { return x.id === id; })[0];
-    if (!i) { toast('Aparelho não encontrado.'); return; }
+    if (!i) { toast('Produto não encontrado.'); return; }
     var d = imeiDigitos($('#imei-num').value);
     if (d && d.length !== 15) { toast('O IMEI tem 15 dígitos. Você digitou ' + d.length + '.'); return; }
     if (d) i.imei = d;
@@ -2660,7 +2716,7 @@ window.__brikStart = function () {
     this.value = '';
     if (!files.length) return;
     var espaco = 6 - fotosTemp.length;
-    if (espaco <= 0) { toast('Máximo de 6 fotos por aparelho.'); return; }
+    if (espaco <= 0) { toast('Máximo de 6 fotos por produto.'); return; }
     files = files.slice(0, espaco);
     Promise.all(files.map(comprimir)).then(function (arr) {
       arr.forEach(function (src) { if (src) fotosTemp.push(src); });
@@ -2676,11 +2732,19 @@ window.__brikStart = function () {
   });
 
   $('#caixa-brique-salvar').addEventListener('click', function () {
-    db.cfg.caixaBrique = num($('#cfg-caixa-brique').value);
-    salvar(); renderItens();
-    $('#cfg-caixa-brique').value = db.cfg.caixaBrique ? String(db.cfg.caixaBrique).replace('.', ',') : '';
-    toast('Caixa do brique salvo.');
-  });
+  db.cfg.caixaEstoque = num($('#cfg-caixa-estoque').value);
+  db.cfg.caixaDinheiro = num($('#cfg-caixa-dinheiro').value);
+  db.cfg.caixaPix = num($('#cfg-caixa-pix').value);
+  salvar(); renderItens(); preencherCfg();
+  toast('Caixa do brique salvo.');
+});
+
+$('#caixa-editar').addEventListener('click', function () {
+  var b = $('#bloco-caixa');
+  if (b && b.hidden) { abrirCaixa(); b.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+  else fecharCaixa();
+});
+$('#caixa-fechar').addEventListener('click', fecharCaixa);
 
   $('#caixa-emp-salvar').addEventListener('click', function () {
     db.cfg.caixaEmprestimo = num($('#cfg-caixa-emp').value);
@@ -2916,7 +2980,10 @@ window.__brikStart = function () {
     $('#cfg-nome').value = db.cfg.nome || '';
     $('#cfg-cidade').value = db.cfg.cidade || '';
     $('#cfg-atraso').value = num(db.cfg.atrasoValorDia) ? String(db.cfg.atrasoValorDia).replace('.', ',') : '';
-    $('#cfg-caixa-brique').value = num(db.cfg.caixaBrique) ? String(db.cfg.caixaBrique).replace('.', ',') : '';
+    migrarCaixa();
+  $('#cfg-caixa-estoque').value = num(db.cfg.caixaEstoque) ? String(db.cfg.caixaEstoque).replace('.', ',') : '';
+  $('#cfg-caixa-dinheiro').value = num(db.cfg.caixaDinheiro) ? String(db.cfg.caixaDinheiro).replace('.', ',') : '';
+  $('#cfg-caixa-pix').value = num(db.cfg.caixaPix) ? String(db.cfg.caixaPix).replace('.', ',') : '';
     $('#cfg-caixa-emp').value = num(db.cfg.caixaEmprestimo) ? String(db.cfg.caixaEmprestimo).replace('.', ',') : '';
   }
 

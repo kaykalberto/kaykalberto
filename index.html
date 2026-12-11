@@ -731,8 +731,9 @@ window.__BRIK_DB = null;
   "messagingSenderId": "846453883027",
   "appId": "1:846453883027:web:14bfe22852dbb49bd50d66"
 };
-  var app, db, auth, timer = null;
+  var app, db, auth, timer = null, ultimoEstado = null;
   var conhecidas = {};
+  var lidas = {};
   var bytesFotos = 0;
   var LIMITE = 1024 * 1024 * 1024;
 
@@ -789,11 +790,17 @@ window.__BRIK_DB = null;
       var mapa = {};
       function lote(lista) {
         if (!lista.length) return Promise.resolve();
-        var parte = lista.splice(0, 40);
-        return db.getAll.apply(db, parte).then(function (docs) {
-          docs.forEach(function (x) { if (x.exists) { var v = x.data(); mapa[x.id] = v.d; bytesFotos += (v.b || bytesDe(v.d || '')); } });
-          return lote(lista);
-        });
+        var parte = lista.splice(0, 8);
+        return Promise.all(parte.map(function (ref) {
+          return ref.get().then(function (x) {
+            if (x.exists) {
+              var v = x.data();
+              mapa[x.id] = v.d;
+              lidas[x.id] = true;
+              bytesFotos += (v.b || bytesDe(v.d || ''));
+            }
+          }).catch(function () { /* segue sem esta foto */ });
+        })).then(function () { return lote(lista); });
       }
       return lote(refs.slice()).then(function () {
         itens.forEach(function (it) {
@@ -811,7 +818,7 @@ window.__BRIK_DB = null;
     if (!auth || !auth.currentUser) return;
     var itens = (estado.itens || []).map(function (it) {
       var c = {};
-      for (var k in it) { if (k !== 'fotos') c[k] = it[k]; }
+      for (var k in it) { if (k !== 'fotos' && k !== 'semFotos') c[k] = it[k]; }
       c.fotosIds = (it.fotos || []).map(hash);
       return c;
     });
@@ -821,7 +828,7 @@ window.__BRIK_DB = null;
     var novas = [];
     Object.keys(atuais).forEach(function (h) { if (!conhecidas[h]) { conhecidas[h] = true; novas.push([h, atuais[h]]); } });
     var fora = [];
-    Object.keys(conhecidas).forEach(function (h) { if (!atuais[h]) fora.push(h); });
+    Object.keys(conhecidas).forEach(function (h) { if (!atuais[h] && lidas[h]) fora.push(h); });
 
     var principal = {
       itens: itens,
@@ -848,6 +855,16 @@ window.__BRIK_DB = null;
     });
   }
 
+  /* se a página sair antes do envio, manda agora o que ficou pendente */
+  function enviarPendente() {
+    if (!timer || !ultimoEstado) return;
+    clearTimeout(timer); timer = null; gravar(ultimoEstado);
+  }
+  window.addEventListener('pagehide', enviarPendente);
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'hidden') enviarPendente();
+  });
+
   window.BRIK = {
     iniciar: iniciar,
     carregar: carregar,
@@ -860,8 +877,9 @@ window.__BRIK_DB = null;
     atualizarUso: atualizarUso,
     hash: hash,
     salvar: function (estado) {
+      ultimoEstado = estado;
       clearTimeout(timer);
-      timer = setTimeout(function () { gravar(estado); }, 800);
+      timer = setTimeout(function () { timer = null; gravar(ultimoEstado); }, 120);
     },
     onAuth: function (cb) {
       iniciar();

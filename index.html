@@ -912,7 +912,7 @@ window.__BRIK_DB = null;
 
     <div class="kpis">
       <div class="kpi"><span>Em estoque</span><b id="k-est-c">R$ 0,00</b><small id="k-est-n">0 produtos</small></div>
-      <div class="kpi is-neon"><span class="kpi-tit">Lucro projetado</span><b id="k-prev">R$ 0,00</b></div>
+      <div class="kpi is-neon"><span class="kpi-tit">Lucro projetado</span><b id="k-prev">R$ 0,00</b><small id="k-margem">margem média 0%</small></div>
       <div class="kpi"><span>Faturamento bruto</span><b id="k-fat">R$ 0,00</b><small id="k-fat-n">0 produtos vendidos</small></div>
       <div class="kpi is-neon"><span class="kpi-tit">Faturamento bruto projetado</span><b id="k-fat-fut">R$ 0,00</b></div>
       <div class="kpi"><span>Lucro realizado</span><b id="k-lucro">R$ 0,00</b><small id="k-vend-n">0 vendidos ou trocados</small></div>
@@ -1236,6 +1236,7 @@ window.__BRIK_DB = null;
       <div class="kpi"><span>Capital na rua</span><b id="k-capital">R$ 0,00</b><small id="k-capital-sub">principal, sem juros</small></div>
       <div class="kpi"><span>Já recebido</span><b id="k-recebido">R$ 0,00</b><small id="k-pagos">0 pagos</small></div>
       <div class="kpi"><span>Atrasado</span><b id="k-atraso">R$ 0,00</b><small id="k-atrasados">0 vencidos</small></div>
+      <div class="kpi"><span>Juros médio</span><b id="k-emp-juros">0%</b><small id="k-emp-juros-n">0 empréstimos</small></div>
     </div>
 
     <div class="caixa">
@@ -1903,6 +1904,8 @@ window.__brikStart = function () {
   function itemLucro(i) { return num(i.venda) - itemCusto(i); }
   function itemTotal(i) { return itemCusto(i) * itemQtd(i); }
   function itemLucroTotal(i) { return itemLucro(i) * itemQtd(i); }
+  function itemMargem(i) { var c = itemCusto(i); return c > 0 ? (num(i.venda) - c) / c * 100 : 0; }
+  function margemTxt(n) { return (Math.round((Number(n) || 0) * 10) / 10).toLocaleString('pt-BR', { maximumFractionDigits: 1 }); }
 
   function confirmar(botao, fn) {
     if (!botao) { fn(); return; }
@@ -1947,6 +1950,8 @@ window.__brikStart = function () {
     $('#k-est-n').textContent = unEstoque + (unEstoque === 1 ? ' produto' : ' produtos');
     $('#k-est-c').textContent = brl(custoEstoque);
     $('#k-prev').textContent = brl(lucroPrev);
+    var margemMedia = estoque.length ? estoque.reduce(function (s, i) { return s + itemMargem(i); }, 0) / estoque.length : 0;
+    $('#k-margem').textContent = 'margem média ' + margemTxt(margemMedia) + '%';
     $('#k-fat').textContent = brl(faturamento);
     $('#k-fat-n').textContent = unSaiu + (unSaiu === 1 ? ' produto vendido' : ' produtos vendidos');
     $('#k-lucro').textContent = brl(lucroReal);
@@ -2001,6 +2006,7 @@ window.__brikStart = function () {
           (num(i.custoadd) > 0 ? '<small>+' + brl(i.custoadd) + (i.custoaddDesc ? ' · ' + esc(i.custoaddDesc) : ' adicional') + '</small>' : '') + '</div>' +
         '<div class="cell"><span>Venda</span><b>' + brl(i.venda) + '</b></div>' +
         '<div class="cell"><span>' + (i.status === 'estoque' ? 'Lucro futuro' : 'Lucro') + '</span><b class="' + (lucro >= 0 ? 'pos' : 'neg') + '">' + brl(lucro) + '</b>' +
+          '<small>' + margemTxt(itemMargem(i)) + '% de margem</small>' +
           (itemQtd(i) > 1 ? '<small>' + itemQtd(i) + ' un</small>' : '') + '</div>' +
         '<div class="acts">' +
           (i.status === 'estoque' ? '<button class="btn primary mini" data-acao="vender-item">VENDIDO</button>' : '') +
@@ -2844,6 +2850,9 @@ function abrirFormItem() {
     $('#k-atrasados').textContent = atrasados.length + (atrasados.length === 1 ? ' vencido' : ' vencidos') +
       (jurosAtr > 0 ? ' · ' + brl(jurosAtr) + ' de juros' : '');
     $('#k-atraso').className = atraso > 0 ? 'v-late' : '';
+    var jurosMedio = todos.length ? todos.reduce(function (s, e) { return s + pctEmp(e); }, 0) / todos.length : 0;
+    $('#k-emp-juros').textContent = pctTxt(jurosMedio) + '%';
+    $('#k-emp-juros-n').textContent = todos.length + (todos.length === 1 ? ' empréstimo' : ' empréstimos');
 
     var naRua = abertos.reduce(function (s, e) { return s + num(e.valor); }, 0);
     var jurosFut = aReceber - naRua;

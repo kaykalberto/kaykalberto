@@ -4032,7 +4032,7 @@ $('#caixa-fechar').addEventListener('click', fecharCaixa);
     travar(true);
   try {
     try { window.BRIK.iniciar(); } catch (e) {}
-    document.title = 'Painel do Brik';
+    document.title = 'Brik';
   } catch (e) {}
   if (typeof firebase === 'undefined') show('O painel não carregou o banco. Confira a internet e recarregue a página.');
   try { window.BRIK.onAuth(function (user) {

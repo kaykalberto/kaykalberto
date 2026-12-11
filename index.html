@@ -1765,7 +1765,7 @@ window.__brikStart = function () {
     var m = u.hostname.match(/^f-([a-z0-9]+)\.sites\.jota\.ai$/i);
     if (m) return 'https://sites.jota.ai/' + m[1] + '/public/brik/aparelho/index.html';
     if (/\/painel\/[^\/]*$/.test(u.pathname)) return u.origin + u.pathname.replace(/\/painel\/[^\/]*$/, '/aparelho/index.html');
-    return u.origin + '/aparelho/index.html';
+    var dir = u.pathname.replace(/[^\/]*$/, ''); return u.origin + dir + 'aparelho/index.html';
   }
 
 

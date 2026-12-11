@@ -380,6 +380,14 @@ h1,h2,h3,p{margin:0}
 .tabbar .tab.is-on svg{filter:drop-shadow(0 0 7px rgba(57,255,20,.5))}
 .tabbar button:active{background:rgba(255,255,255,.05)}
 body{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+.top-sair{appearance:none;border:1px solid var(--bk-line);background:transparent;color:var(--bk-muted);font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;padding:7px 13px;border-radius:999px;cursor:pointer;min-height:34px}
+.top-sair:active{background:rgba(255,255,255,.06)}
+.sair-modal{position:fixed;inset:0;z-index:90;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(0,0,0,.72);backdrop-filter:blur(4px)}
+.sair-modal[hidden]{display:none}
+.sair-box{width:100%;max-width:340px;background:var(--bk-surface);border:1px solid var(--bk-line);border-radius:18px;padding:20px}
+.sair-box h3{font-size:17px;font-weight:700;margin-bottom:6px}
+.sair-box p{font-size:13.5px;color:var(--bk-muted);margin-bottom:16px}
+.sair-acts{display:flex;gap:10px;justify-content:flex-end}
 
 /* topo */
 .top{position:sticky;top:0;z-index:20;background:rgba(10,10,10,.94);backdrop-filter:blur(10px);border-bottom:1px solid var(--bk-line)}
@@ -867,7 +875,7 @@ window.__BRIK_DB = null;
 
 <header class="top">
   <div class="top-in">
-    <div class="brand"><img class="brand-logo" src="brik-brand.png" alt="Brik" width="60" height="28"><span>painel</span></div>
+    <div class="brand"><img class="brand-logo" src="brik-brand.png" alt="Brik" width="60" height="28"><button class="top-sair" type="button" id="topo-sair">Sair</button></div>
     
   </div>
 </header>
@@ -1355,18 +1363,27 @@ window.__BRIK_DB = null;
   </section>
 
 </main>
+
+<div class="sair-modal" id="sair-modal" hidden>
+  <div class="sair-box" role="dialog" aria-modal="true" aria-labelledby="sair-tit">
+    <h3 id="sair-tit">Sair do painel?</h3>
+    <p>Você vai precisar entrar de novo com e-mail e senha.</p>
+    <div class="sair-acts">
+      <button class="btn ghost" type="button" id="sair-cancelar">Cancelar</button>
+      <button class="btn danger" type="button" id="sair-confirmar">Sair</button>
+    </div>
+  </div>
+</div>
 <nav class="tabbar" role="tablist" aria-label="Seções do painel">
   <button class="tab is-on" data-view="brique" role="tab" aria-selected="true">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 8.5 12 3 3 8.5v7L12 21l9-5.5z"/><path d="M3 8.5 12 14l9-5.5"/><path d="M12 14v7"/></svg>
-    <span>Brique</span>
+    <span>Brik</span>
   </button>
-  <button class="tab" data-view="emprestimos" role="tab" aria-selected="false">
+  <button class="tab" data-view="emprestimos" role="tab" aria-selected="false" aria-label="Empréstimos">
     <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="6" width="19" height="12" rx="2.5"/><circle cx="12" cy="12" r="2.6"/><path d="M6 9.5v5M18 9.5v5"/></svg>
-    <span>Empréstimos</span>
   </button>
-  <button class="tab" data-view="juros" role="tab" aria-selected="false">
+  <button class="tab" data-view="juros" role="tab" aria-selected="false" aria-label="Calculadora">
     <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="2.5" width="15" height="19" rx="2.5"/><path d="M8 6.5h8"/><path d="M8.5 11h.01M12 11h.01M15.5 11h.01M8.5 14.5h.01M12 14.5h.01M15.5 14.5h.01M8.5 18h.01M12 18h.01M15.5 18h.01"/></svg>
-    <span>Calculadora</span>
   </button>
   <button class="tab" data-view="imei" role="tab" aria-selected="false">
     <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M10.5 5.5h3"/><path d="M11 18.5h2"/></svg>
@@ -1453,7 +1470,6 @@ window.__BRIK_DB = null;
       <div class="aj-campo"><label for="conta-email">E-mail de acesso</label><input id="conta-email" readonly></div>
       <div class="aj-acts">
         <button class="aj-btn ghost" type="button" id="conta-senha">Trocar senha</button>
-        <button class="aj-btn danger" type="button" id="conta-sair">Sair da conta</button>
       </div>
       <p class="aj-nota">A troca de senha chega por e-mail, no endereço acima. O nome aparece só no painel.</p>
     </div>
@@ -3472,15 +3488,23 @@ $('#caixa-fechar').addEventListener('click', fecharCaixa);
   function iniciarPainel() {
     if (window.__brikIniciado) return;
     window.__brikIniciado = true;
+    var aberto = false;
+    function abrir() {
+      if (aberto) return;
+      aberto = true;
+      try { window.__brikStart(); } catch (e) { show('Deu erro ao abrir o painel. Recarregue a página.'); return; }
+      gate.hidden = true;
+      travar(false);
+      if (window.BRIK) window.BRIK.atualizarUso();
+    }
+    var prazo = setTimeout(abrir, 12000);
     window.BRIK.carregar().then(function (d) {
       window.__BRIK_DB = d;
     }).catch(function () {
       window.__BRIK_DB = null;
     }).then(function () {
-      try { window.__brikStart(); } catch (e) { show('Deu erro ao abrir o painel. Recarregue a página.'); return; }
-      gate.hidden = true;
-      travar(false);
-      if (window.BRIK) window.BRIK.atualizarUso();
+      clearTimeout(prazo);
+      abrir();
     });
   }
 
@@ -3490,9 +3514,30 @@ $('#caixa-fechar').addEventListener('click', fecharCaixa);
     if (!em || !sn) { show('Preencha o e-mail e a senha.'); return; }
     ok.disabled = true;
     show('Entrando...');
-    window.BRIK.entrar(em, sn).then(function () {
-      show('');
+    var fim = false;
+    var relogio = setTimeout(function () {
+      if (fim) return;
+      fim = true;
+      ok.disabled = false;
+      show('O login não respondeu. Confira a internet e toque em Entrar de novo.');
+    }, 15000);
+    var p;
+    try {
+      if (typeof firebase === 'undefined') throw { code: 'sdk' };
+      p = window.BRIK.entrar(em, sn);
+    } catch (e) { p = Promise.reject(e); }
+    Promise.resolve(p).then(function () {
+      if (fim) return;
+      fim = true;
+      clearTimeout(relogio);
+      show('Abrindo o painel...');
+      setTimeout(function () {
+        if (!window.__brikIniciado) { try { iniciarPainel(); } catch (e) {} }
+      }, 2500);
     }).catch(function (e) {
+      if (fim) return;
+      fim = true;
+      clearTimeout(relogio);
       ok.disabled = false;
       var c = (e && e.code) || '';
       if (c === 'auth/wrong-password' || c === 'auth/invalid-credential' || c === 'auth/invalid-login-credentials') show('Senha errada. Se não lembra, toque em "Esqueci minha senha".');
@@ -3500,7 +3545,9 @@ $('#caixa-fechar').addEventListener('click', fecharCaixa);
       else if (c === 'auth/too-many-requests') show('Muitas tentativas. Espere um pouco.');
       else if (c === 'auth/invalid-email') show('E-mail inválido.');
       else if (c === 'auth/network-request-failed') show('Sem internet. Confira a conexão.');
-      else show('Não consegui entrar. Tente de novo.');
+      else if (c === 'auth/unauthorized-domain') show('Este endereço não está liberado no login do painel.');
+      else if (c === 'sdk') show('O painel não carregou o banco. Recarregue a página.');
+      else show('Não consegui entrar' + (c ? ' (' + c + ')' : '') + '. Tente de novo.');
     });
   });
 
@@ -3674,6 +3721,18 @@ $('#caixa-fechar').addEventListener('click', fecharCaixa);
       toast('Não consegui enviar agora. Tente de novo.');
     });
   });
+  (function () {
+    var topoSair = document.getElementById('topo-sair');
+    var sairModal = document.getElementById('sair-modal');
+    if (!topoSair || !sairModal) return;
+    topoSair.addEventListener('click', function () { sairModal.hidden = false; });
+    document.getElementById('sair-cancelar').addEventListener('click', function () { sairModal.hidden = true; });
+    sairModal.addEventListener('click', function (ev) { if (ev.target === sairModal) sairModal.hidden = true; });
+    document.getElementById('sair-confirmar').addEventListener('click', function () {
+      try { window.BRIK.sair(); } catch (e) { location.reload(); }
+    });
+  })();
+
   var contaSair = document.getElementById('conta-sair');
   if (contaSair) contaSair.addEventListener('click', function () {
     try { window.BRIK.sair(); } catch (e) { location.reload(); }
@@ -3690,7 +3749,8 @@ $('#caixa-fechar').addEventListener('click', fecharCaixa);
   });
 
   travar(true);
-  window.BRIK.onAuth(function (user) {
+  if (typeof firebase === 'undefined') show('O painel não carregou o banco. Confira a internet e recarregue a página.');
+  try { window.BRIK.onAuth(function (user) {
     if (user) {
       ok.disabled = true;
       iniciarPainel();
@@ -3700,7 +3760,7 @@ $('#caixa-fechar').addEventListener('click', fecharCaixa);
       ok.disabled = false;
       titulo.textContent = 'Entrar no Brik';
     }
-  });
+  }); } catch (e) { show('O painel não carregou o banco. Recarregue a página.'); }
 })();
 </script>
 </body>

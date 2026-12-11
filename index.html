@@ -415,6 +415,61 @@ main{padding:22px 0 90px}
 .caixa-hero .caixa-parts span{display:block;font-size:9.5px;letter-spacing:.09em;text-transform:uppercase;color:var(--bk-muted);font-weight:600}
 .caixa-hero .caixa-parts b{display:block;font-size:17px;margin-top:2px;font-variant-numeric:tabular-nums}
 .caixa-hero .caixa-toggle{margin:0;padding:6px 11px;font-size:11.5px;min-height:32px}
+
+/* ── ajustes: página que desliza por cima ── */
+.brik-gear{display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;padding:0;border-radius:50%}
+.brik-gear svg{display:block}
+.aj{position:fixed;inset:0;z-index:70;background:var(--bk-bg);transform:translateX(100%);visibility:hidden;transition:transform .34s cubic-bezier(.22,.9,.24,1),visibility .34s;overflow:hidden}
+.aj.is-on{transform:none;visibility:visible}
+.aj-screen{position:absolute;inset:0;background:var(--bk-bg);transform:translateX(100%);transition:transform .3s cubic-bezier(.22,.9,.24,1);overflow-y:auto;-webkit-overflow-scrolling:touch;display:flex;flex-direction:column;will-change:transform}
+.aj-screen.is-on{transform:none}
+#aj-lista{transform:none}
+.aj-top{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:12px;padding:14px 16px;background:rgba(10,10,10,.94);backdrop-filter:blur(10px);border-bottom:1px solid var(--bk-line)}
+.aj-top h2{font-size:17px;font-weight:700;letter-spacing:-.01em}
+.aj-back{appearance:none;border:1px solid var(--bk-line);background:transparent;color:var(--bk-text);width:36px;height:36px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;flex:0 0 auto;padding:0}
+.aj-back:active{background:var(--bk-surface-2)}
+.aj-body{padding:18px 16px calc(28px + env(safe-area-inset-bottom));max-width:640px;width:100%;margin:0 auto}
+.aj-rows{display:flex;flex-direction:column;gap:10px;padding:18px 16px calc(28px + env(safe-area-inset-bottom));max-width:640px;width:100%;margin:0 auto}
+.aj-row{display:flex;align-items:center;gap:14px;width:100%;text-align:left;appearance:none;cursor:pointer;background:var(--bk-surface);border:1px solid var(--bk-line);border-radius:16px;padding:14px 14px;color:var(--bk-text);transition:border-color .18s,background .18s,transform .12s}
+.aj-row:active{transform:scale(.988);background:var(--bk-surface-2)}
+.aj-row:hover{border-color:#333}
+.aj-ico{flex:0 0 auto;width:40px;height:40px;border-radius:12px;display:inline-flex;align-items:center;justify-content:center;background:var(--bk-neon-soft);color:var(--bk-neon);border:1px solid rgba(57,255,20,.18)}
+.aj-ico svg{display:block}
+.aj-txt{flex:1 1 auto;min-width:0}
+.aj-txt b{display:block;font-size:14.5px;font-weight:700;letter-spacing:-.01em}
+.aj-txt span{display:block;font-size:12.5px;color:var(--bk-muted);margin-top:2px;line-height:1.35}
+.aj-chev{flex:0 0 auto;color:#5A5A5A;display:inline-flex}
+.aj-sec{font-size:10.5px;letter-spacing:.13em;text-transform:uppercase;color:var(--bk-muted);font-weight:700;margin:22px 0 10px}
+.aj-sec:first-child{margin-top:0}
+.aj-card{background:var(--bk-surface);border:1px solid var(--bk-line);border-radius:16px;padding:16px}
+.aj-card + .aj-card{margin-top:10px}
+.aj-plano{display:flex;align-items:flex-start;gap:12px;background:var(--bk-surface);border:1px solid var(--bk-line);border-radius:16px;padding:15px 16px;transition:border-color .18s}
+.aj-plano.is-atual{border-color:var(--bk-neon);box-shadow:0 0 0 1px rgba(57,255,20,.16)}
+.aj-plano + .aj-plano{margin-top:10px}
+.aj-plano-info{flex:1 1 auto;min-width:0}
+.aj-plano-info b{display:block;font-size:14.5px;font-weight:700}
+.aj-plano-info em{display:block;font-style:normal;font-size:12.5px;color:var(--bk-muted);margin-top:3px;line-height:1.4}
+.aj-preco{font-size:19px;font-weight:800;color:var(--bk-neon);letter-spacing:-.02em;white-space:nowrap}
+.aj-preco small{display:block;font-size:10.5px;font-weight:600;color:var(--bk-muted);letter-spacing:0;text-align:right;margin-top:1px}
+.aj-selo{display:inline-flex;align-items:center;gap:5px;font-size:10px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--bk-neon);background:var(--bk-neon-soft);border:1px solid rgba(57,255,20,.22);border-radius:999px;padding:3px 8px;margin-top:8px}
+.aj-btn{appearance:none;cursor:pointer;border-radius:12px;font-weight:700;font-size:13.5px;padding:10px 14px;min-height:40px;border:1px solid var(--bk-line);background:transparent;color:var(--bk-text);transition:background .18s,border-color .18s}
+.aj-btn.primary{background:var(--bk-neon);border-color:var(--bk-neon);color:#0A0A0A}
+.aj-btn.primary:active{filter:brightness(.94)}
+.aj-btn.ghost:active{background:var(--bk-surface-2)}
+.aj-btn.danger{color:var(--bk-danger);border-color:rgba(255,92,92,.35)}
+.aj-btn:disabled{opacity:.5;cursor:default}
+.aj-link{display:flex;align-items:center;gap:10px;background:var(--bk-surface-2);border:1px solid var(--bk-line);border-radius:12px;padding:12px 13px;font-size:12.5px;color:var(--bk-text);word-break:break-all;line-height:1.4}
+.aj-acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+.aj-acts .aj-btn{flex:1 1 140px}
+.aj-nota{font-size:12px;color:var(--bk-muted);line-height:1.5;margin-top:10px}
+.aj-campo{margin-bottom:12px}
+.aj-campo label{display:block;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--bk-muted);font-weight:700;margin-bottom:6px}
+.aj-campo input{width:100%;background:var(--bk-surface-2);border:1px solid var(--bk-line);border-radius:12px;color:var(--bk-text);padding:12px 13px;font-size:15px;min-height:46px}
+.aj-campo input:focus{outline:none;border-color:var(--bk-neon)}
+.aj-campo input[readonly]{color:var(--bk-muted)}
+.aj-chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.aj-chip{appearance:none;cursor:pointer;font-size:12px;font-weight:600;color:var(--bk-neon);background:var(--bk-neon-soft);border:1px solid rgba(57,255,20,.22);border-radius:999px;padding:6px 11px}
+body.aj-aberto{overflow:hidden}
 .caixa-toggle{display:inline-flex;align-items:center;gap:7px;margin:-2px 0 16px;background:transparent;border:1px solid var(--bk-line);color:var(--bk-muted);border-radius:11px;padding:8px 13px;font-size:12.5px;font-weight:600;cursor:pointer;min-height:38px}
 .caixa-toggle:hover{color:var(--bk-neon);border-color:var(--bk-neon)}
 .caixa-toggle .chev{display:inline-block;transition:transform .18s}
@@ -541,7 +596,7 @@ textarea:focus{outline:none;border-color:var(--bk-neon)}
 .nota{color:var(--bk-muted);font-size:12.5px;margin-top:10px;max-width:62ch}
 
 /* aviso flutuante */
-.toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,20px);background:var(--bk-neon);color:#0A0A0A;font-weight:600;font-size:13.5px;padding:11px 18px;border-radius:999px;opacity:0;pointer-events:none;transition:.25s;z-index:60;max-width:calc(100% - 32px);text-align:center}
+.toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,20px);background:var(--bk-neon);color:#0A0A0A;font-weight:600;font-size:13.5px;padding:11px 18px;border-radius:999px;opacity:0;pointer-events:none;transition:.25s;z-index:100;max-width:calc(100% - 32px);text-align:center}
 .toast.is-on{opacity:1;transform:translate(-50%,0)}
 
 /* garantia empenhada */
@@ -798,9 +853,10 @@ window.__BRIK_DB = null;
       <button class="tab" data-view="emprestimos" role="tab" aria-selected="false">Empréstimos</button>
       <button class="tab" data-view="juros" role="tab" aria-selected="false">Calculadora</button>
       <button class="tab" data-view="imei" role="tab" aria-selected="false">IMEI</button>
-      <button class="tab" data-view="ajustes" role="tab" aria-selected="false">Ajustes</button>
     </nav>
-    <button class="brik-sair" id="brik-sair" type="button">Sair</button>
+    <button class="brik-sair brik-gear" id="abrir-ajustes" type="button" aria-label="Abrir ajustes" aria-haspopup="dialog">
+      <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.1"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1.03 1.56V21a2 2 0 1 1-4 0v-.09A1.7 1.7 0 0 0 8.9 19.3a1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.7 15a1.7 1.7 0 0 0-1.56-1.03H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.7 8.9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.7a1.7 1.7 0 0 0 1.03-1.56V3a2 2 0 1 1 4 0v.09A1.7 1.7 0 0 0 15 4.7a1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.3 9v.09A1.7 1.7 0 0 0 20.86 10H21a2 2 0 1 1 0 4h-.09A1.7 1.7 0 0 0 19.4 15z"/></svg>
+    </button>
   </div>
 </header>
 
@@ -1252,46 +1308,159 @@ window.__BRIK_DB = null;
     <div id="lista-imei"></div>
   </section>
 
-  <!-- ══ AJUSTES ══ -->
-  <section class="view" id="view-ajustes">
-    <div class="head">
-      <div>
-        <h1>Ajustes</h1>
-        <p>A chave que vai no Pix dos empréstimos e a cópia dos seus dados.</p>
-      </div>
-    </div>
-
-    <div class="bloco">
-      <h2>Receber por Pix</h2>
-      <div class="form" id="form-cfg">
-        <div class="field w2"><label for="cfg-chave">Chave Pix (CNPJ)</label><input id="cfg-chave" placeholder="CNPJ, celular, e-mail ou chave aleatória"></div>
-        <div class="field"><label for="cfg-nome">Nome do recebedor</label><input id="cfg-nome" placeholder="KAYK ALBERTO" maxlength="25"></div>
-        <div class="field"><label for="cfg-cidade">Cidade</label><input id="cfg-cidade" placeholder="PORTO VELHO" maxlength="15"></div>
-        <div class="form-actions"><button class="btn primary" type="button" id="cfg-salvar">Salvar</button><span class="hint">Essa chave vai no fim da mensagem de cobrança e no Pix do empréstimo.</span></div>
-      </div>
-    </div>
-
-    <div class="bloco">
-      <h2>Armazenamento das fotos</h2>
-      <p class="nota" id="uso-txt">Calculando...</p>
-      <div style="height:10px;background:#181818;border-radius:999px;overflow:hidden;border:1px solid #262626;margin:10px 0 0"><div id="uso-bar" style="height:100%;width:0;background:#39FF14;transition:width .3s"></div></div>
-      <p class="nota" id="uso-alerta" style="color:#FFC53D;margin-top:10px" hidden></p>
-      <p class="nota">As fotos sobem comprimidas (lado maior 1200px, JPEG). O plano grátis do banco dá 1 GB.</p>
-    </div>
-
-    <div class="bloco">
-      <h2>Cópia dos dados</h2>
-      <p class="nota">Tudo fica salvo no banco do Brik, na sua conta. O texto abaixo é uma cópia extra, para guardar no bloco de notas. Para voltar, cole e toque em Restaurar.</p>
-      <p class="nota" id="ck-status"></p>
-      <textarea id="backup" spellcheck="false" placeholder="Seus dados aparecem aqui."></textarea>
-      <div class="form-actions" style="margin-top:12px">
-        <button class="btn ghost" type="button" id="btn-copiar-backup">Copiar</button>
-        <button class="btn ghost" type="button" id="btn-restaurar">Restaurar do texto</button>
-      </div>
-    </div>
-  </section>
-
 </main>
+
+<!-- ══ AJUSTES: página que desliza por cima ══ -->
+<div class="aj" id="aj" role="dialog" aria-modal="true" aria-label="Ajustes" aria-hidden="true">
+
+  <div class="aj-screen is-on" id="aj-lista">
+    <div class="aj-top">
+      <button class="aj-back" type="button" id="aj-fechar" aria-label="Fechar ajustes">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
+      </button>
+      <h2>Ajustes</h2>
+    </div>
+    <div class="aj-rows">
+      <button class="aj-row" type="button" data-aj="pix">
+        <span class="aj-ico"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.6l4.2 4.2a2 2 0 0 1 0 2.8L12 13.8 7.8 9.6a2 2 0 0 1 0-2.8z"/><path d="M2.6 12l4.2-4.2 2.8 2.8-4.2 4.2a2 2 0 0 1-2.8 0z"/><path d="M21.4 12l-4.2 4.2-2.8-2.8 4.2-4.2a2 2 0 0 1 2.8 0z"/><path d="M12 21.4l-4.2-4.2 4.2-4.2 4.2 4.2z"/></svg></span>
+        <span class="aj-txt"><b>Cadastrar Pix</b><span>Chave do negócio para receber</span></span>
+        <span class="aj-chev"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg></span>
+      </button>
+      <button class="aj-row" type="button" data-aj="conta">
+        <span class="aj-ico"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20.2a7.5 7.5 0 0 1 15 0"/></svg></span>
+        <span class="aj-txt"><b>Conta de usuário</b><span>Nome, e-mail, senha e sair</span></span>
+        <span class="aj-chev"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg></span>
+      </button>
+      <button class="aj-row" type="button" data-aj="plano">
+        <span class="aj-ico"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.2l2.7 5.5 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1L3.2 9.6l6.1-.9z"/></svg></span>
+        <span class="aj-txt"><b>Meu plano</b><span>Plano atual e valores</span></span>
+        <span class="aj-chev"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg></span>
+      </button>
+      <button class="aj-row" type="button" data-aj="indica">
+        <span class="aj-ico"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5.5" r="2.6"/><circle cx="6" cy="12" r="2.6"/><circle cx="18" cy="18.5" r="2.6"/><path d="M8.3 10.7l7.4-3.9M8.3 13.3l7.4 3.9"/></svg></span>
+        <span class="aj-txt"><b>Link de indicação do app</b><span>Mande o painel para outras pessoas</span></span>
+        <span class="aj-chev"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg></span>
+      </button>
+      <button class="aj-row" type="button" data-aj="dados">
+        <span class="aj-ico"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="6" rx="7.4" ry="3"/><path d="M4.6 6v6c0 1.7 3.3 3 7.4 3s7.4-1.3 7.4-3V6"/><path d="M4.6 12v6c0 1.7 3.3 3 7.4 3s7.4-1.3 7.4-3v-6"/></svg></span>
+        <span class="aj-txt"><b>Cópia dos dados</b><span>Backup e armazenamento das fotos</span></span>
+        <span class="aj-chev"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg></span>
+      </button>
+    </div>
+  </div>
+
+  <div class="aj-screen" id="aj-pix">
+    <div class="aj-top">
+      <button class="aj-back" type="button" data-aj-voltar aria-label="Voltar">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
+      </button>
+      <h2>Cadastrar Pix</h2>
+    </div>
+    <div class="aj-body">
+      <p class="aj-nota" style="margin:0 0 16px">Essa chave vai no fim da mensagem de cobrança e no Pix do empréstimo.</p>
+      <div class="aj-campo">
+        <label for="cfg-chave">Chave Pix (CNPJ)</label>
+        <input id="cfg-chave" placeholder="CNPJ, celular, e-mail ou chave aleatória" inputmode="text">
+        <div class="aj-chips"><button class="aj-chip" type="button" id="pix-cnpj">Usar o CNPJ 55.154.084/0001-00</button></div>
+      </div>
+      <div class="aj-campo"><label for="cfg-nome">Nome do recebedor</label><input id="cfg-nome" placeholder="KAYK ALBERTO" maxlength="25"></div>
+      <div class="aj-campo"><label for="cfg-cidade">Cidade</label><input id="cfg-cidade" placeholder="PORTO VELHO" maxlength="15"></div>
+      <div class="aj-acts">
+        <button class="aj-btn primary" type="button" id="cfg-salvar">Salvar chave</button>
+        <button class="aj-btn ghost" type="button" id="pix-copiar">Copiar chave</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="aj-screen" id="aj-conta">
+    <div class="aj-top">
+      <button class="aj-back" type="button" data-aj-voltar aria-label="Voltar">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
+      </button>
+      <h2>Conta de usuário</h2>
+    </div>
+    <div class="aj-body">
+      <div class="aj-campo"><label for="conta-nome">Seu nome</label><input id="conta-nome" placeholder="Kayk Alberto" maxlength="40"></div>
+      <div class="aj-campo"><label for="conta-email">E-mail de acesso</label><input id="conta-email" readonly></div>
+      <div class="aj-acts">
+        <button class="aj-btn ghost" type="button" id="conta-senha">Trocar senha</button>
+        <button class="aj-btn danger" type="button" id="conta-sair">Sair da conta</button>
+      </div>
+      <p class="aj-nota">A troca de senha chega por e-mail, no endereço acima. O nome aparece só no painel.</p>
+    </div>
+  </div>
+
+  <div class="aj-screen" id="aj-plano">
+    <div class="aj-top">
+      <button class="aj-back" type="button" data-aj-voltar aria-label="Voltar">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
+      </button>
+      <h2>Meu plano</h2>
+    </div>
+    <div class="aj-body">
+      <p class="aj-sec">Plano atual</p>
+      <div class="aj-card" id="plano-atual-card">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:12px">
+          <div class="aj-plano-info"><b id="plano-atual-nome">Grátis</b><em id="plano-atual-sub">Sem cobrança</em></div>
+          <span class="aj-selo" id="plano-atual-selo">Ativo</span>
+        </div>
+      </div>
+
+      <p class="aj-sec">Planos</p>
+      <div id="plano-lista"></div>
+
+      <p class="aj-nota">A cobrança ainda não está ligada: escolher um plano aqui só marca qual está ativo. Quando o pagamento entrar, o plano passa a valer sozinho.</p>
+    </div>
+  </div>
+
+  <div class="aj-screen" id="aj-indica">
+    <div class="aj-top">
+      <button class="aj-back" type="button" data-aj-voltar aria-label="Voltar">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
+      </button>
+      <h2>Link de indicação</h2>
+    </div>
+    <div class="aj-body">
+      <p class="aj-nota" style="margin:0 0 14px">Mande este link para quem quiser usar o painel do Brik.</p>
+      <div class="aj-link" id="indica-link">—</div>
+      <div class="aj-acts">
+        <button class="aj-btn primary" type="button" id="indica-copiar">Copiar link</button>
+        <button class="aj-btn ghost" type="button" id="indica-zap">Compartilhar no WhatsApp</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="aj-screen" id="aj-dados">
+    <div class="aj-top">
+      <button class="aj-back" type="button" data-aj-voltar aria-label="Voltar">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
+      </button>
+      <h2>Cópia dos dados</h2>
+    </div>
+    <div class="aj-body">
+      <p class="aj-sec">Armazenamento das fotos</p>
+      <div class="aj-card">
+        <p class="nota" id="uso-txt">Calculando...</p>
+        <div style="height:10px;background:#181818;border-radius:999px;overflow:hidden;border:1px solid #262626;margin:10px 0 0"><div id="uso-bar" style="height:100%;width:0;background:#39FF14;transition:width .3s"></div></div>
+        <p class="nota" id="uso-alerta" style="color:#FFC53D;margin-top:10px" hidden></p>
+        <p class="nota">As fotos sobem comprimidas (lado maior 1200px, JPEG). O plano grátis do banco dá 1 GB.</p>
+      </div>
+
+      <p class="aj-sec">Backup</p>
+      <div class="aj-card">
+        <p class="nota">Tudo fica salvo no banco do Brik, na sua conta. O texto abaixo é uma cópia extra, para guardar no bloco de notas. Para voltar, cole e toque em Restaurar.</p>
+        <p class="nota" id="ck-status"></p>
+        <textarea id="backup" spellcheck="false" placeholder="Seus dados aparecem aqui."></textarea>
+        <div class="aj-acts">
+          <button class="aj-btn ghost" type="button" id="btn-copiar-backup">Copiar</button>
+          <button class="aj-btn ghost" type="button" id="btn-restaurar">Restaurar do texto</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
 
 <div class="toast" id="toast"></div>
 
@@ -2644,7 +2813,6 @@ function abrirFormItem() {
     });
     $$('.view').forEach(function (s) { s.classList.toggle('is-on', s.id === 'view-' + v); });
     if (v === 'imei') renderImei();
-    if (v === 'ajustes') $('#backup').value = JSON.stringify(db, null, 2);
     if (v === 'juros') { renderAtraso(); calc(); }
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
@@ -3130,9 +3298,171 @@ $('#caixa-fechar').addEventListener('click', fecharCaixa);
   b.addEventListener('keydown', function (e) { if (e.key === 'Enter') ok.click(); });
   a.addEventListener('keydown', function (e) { if (e.key === 'Enter') b.focus(); });
 
-  var sair = document.getElementById('brik-sair');
-  if (sair) sair.addEventListener('click', function () {
+  /* ── ajustes: página que desliza por cima ── */
+  var aj = document.getElementById('aj');
+
+  function ajIr(id) {
+    $$('.aj-screen').forEach(function (sc) { sc.classList.toggle('is-on', sc.id === id); });
+    var alvo = document.getElementById(id);
+    if (alvo) alvo.scrollTop = 0;
+  }
+  function ajFechar() {
+    if (!aj) return;
+    aj.classList.remove('is-on');
+    aj.setAttribute('aria-hidden', 'true');
+    document.body.classList.remove('aj-aberto');
+    ajIr('aj-lista');
+  }
+
+  var PLANOS = [
+    { id: 'gratis', nome: 'Grátis', preco: 'R$ 0', ciclo: 'para sempre', desc: 'Até 20 produtos, 1 usuário e o link de cada produto.' },
+    { id: 'mensal', nome: 'Pro mensal', preco: 'R$ 29,90', ciclo: 'por mês', desc: 'Produtos ilimitados, cobranças e o painel completo.' },
+    { id: 'anual', nome: 'Pro anual', preco: 'R$ 249,90', ciclo: 'por ano', desc: 'Tudo do Pro, saindo R$ 20,82 por mês.' }
+  ];
+  function planoAtual() {
+    var id = db.cfg.plano || 'gratis';
+    for (var i = 0; i < PLANOS.length; i++) if (PLANOS[i].id === id) return PLANOS[i];
+    return PLANOS[0];
+  }
+  function renderPlanos() {
+    var atual = planoAtual();
+    var nome = document.getElementById('plano-atual-nome');
+    var sub = document.getElementById('plano-atual-sub');
+    if (nome) nome.textContent = atual.nome;
+    if (sub) sub.textContent = atual.id === 'gratis' ? 'Sem cobrança' : atual.preco + ' ' + atual.ciclo;
+    var lista = document.getElementById('plano-lista');
+    if (!lista) return;
+    lista.innerHTML = '';
+    PLANOS.forEach(function (pl) {
+      var card = document.createElement('div');
+      card.className = 'aj-plano' + (pl.id === atual.id ? ' is-atual' : '');
+      var info = document.createElement('div');
+      info.className = 'aj-plano-info';
+      var b = document.createElement('b');
+      b.textContent = pl.nome;
+      var em = document.createElement('em');
+      em.textContent = pl.desc;
+      info.appendChild(b); info.appendChild(em);
+      if (pl.id === atual.id) {
+        var selo = document.createElement('span');
+        selo.className = 'aj-selo';
+        selo.textContent = 'Ativo';
+        info.appendChild(selo);
+      }
+      var preco = document.createElement('div');
+      preco.className = 'aj-preco';
+      preco.textContent = pl.preco;
+      var small = document.createElement('small');
+      small.textContent = pl.ciclo;
+      preco.appendChild(small);
+      card.appendChild(info); card.appendChild(preco);
+      if (pl.id !== atual.id) {
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'aj-btn ghost';
+        btn.style.marginLeft = '10px';
+        btn.style.flex = '0 0 auto';
+        btn.textContent = 'Usar';
+        btn.addEventListener('click', function () {
+          db.cfg.plano = pl.id;
+          salvar();
+          renderPlanos();
+          toast('Plano ' + pl.nome + ' marcado como ativo.');
+        });
+        card.appendChild(btn);
+      }
+      lista.appendChild(card);
+    });
+  }
+
+  function linkIndicacao() {
+    var u = new URL(location.href);
+    var m = u.hostname.match(/^f-([a-z0-9]+)\.sites\.jota\.ai$/i);
+    if (m) return 'https://sites.jota.ai/' + m[1] + '/public/brik/painel/';
+    return u.origin + u.pathname.replace(/[^\/]*$/, '');
+  }
+
+  function preencherAjustes() {
+    var em = (window.BRIK && window.BRIK.email) ? (window.BRIK.email() || '') : '';
+    var ce = document.getElementById('conta-email');
+    if (ce) ce.value = em;
+    var cn = document.getElementById('conta-nome');
+    if (cn) cn.value = db.cfg.usuarioNome || '';
+    var il = document.getElementById('indica-link');
+    if (il) il.textContent = linkIndicacao();
+    var bk = document.getElementById('backup');
+    if (bk) bk.value = JSON.stringify(db, null, 2);
+    renderPlanos();
+  }
+
+  function ajAbrir() {
+    if (!aj) return;
+    preencherAjustes();
+    ajIr('aj-lista');
+    aj.classList.add('is-on');
+    aj.setAttribute('aria-hidden', 'false');
+    document.body.classList.add('aj-aberto');
+  }
+
+  var abrirAj = document.getElementById('abrir-ajustes');
+  if (abrirAj) abrirAj.addEventListener('click', ajAbrir);
+  var fecharAj = document.getElementById('aj-fechar');
+  if (fecharAj) fecharAj.addEventListener('click', ajFechar);
+  $$('[data-aj]').forEach(function (b) {
+    b.addEventListener('click', function () { ajIr('aj-' + b.getAttribute('data-aj')); });
+  });
+  $$('[data-aj-voltar]').forEach(function (b) {
+    b.addEventListener('click', function () { ajIr('aj-lista'); });
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && aj && aj.classList.contains('is-on')) ajFechar();
+  });
+
+  var chipCnpj = document.getElementById('pix-cnpj');
+  if (chipCnpj) chipCnpj.addEventListener('click', function () {
+    var c = document.getElementById('cfg-chave');
+    if (c) { c.value = '55.154.084/0001-00'; c.focus(); }
+  });
+  var pixCopiar = document.getElementById('pix-copiar');
+  if (pixCopiar) pixCopiar.addEventListener('click', function () {
+    var c = document.getElementById('cfg-chave');
+    var v = c ? c.value.trim() : '';
+    if (!v) { toast('Cadastre a chave primeiro.'); return; }
+    copiar(v, 'Chave copiada.');
+  });
+
+  var contaNome = document.getElementById('conta-nome');
+  if (contaNome) contaNome.addEventListener('change', function () {
+    db.cfg.usuarioNome = contaNome.value.trim();
+    salvar();
+    toast('Nome salvo.');
+  });
+  var contaSenha = document.getElementById('conta-senha');
+  if (contaSenha) contaSenha.addEventListener('click', function () {
+    var em = (window.BRIK && window.BRIK.email) ? (window.BRIK.email() || '') : '';
+    if (!em) { toast('Entre de novo para trocar a senha.'); return; }
+    contaSenha.disabled = true;
+    window.BRIK.resetar(em).then(function () {
+      contaSenha.disabled = false;
+      toast('Mandei o link para ' + em + '.');
+    }, function () {
+      contaSenha.disabled = false;
+      toast('Não consegui enviar agora. Tente de novo.');
+    });
+  });
+  var contaSair = document.getElementById('conta-sair');
+  if (contaSair) contaSair.addEventListener('click', function () {
     try { window.BRIK.sair(); } catch (e) { location.reload(); }
+  });
+
+  var indicaCopiar = document.getElementById('indica-copiar');
+  if (indicaCopiar) indicaCopiar.addEventListener('click', function () {
+    copiar(linkIndicacao(), 'Link copiado.');
+  });
+  var indicaZap = document.getElementById('indica-zap');
+  if (indicaZap) indicaZap.addEventListener('click', function () {
+    var txt = 'Dá uma olhada no painel do Brik: ' + linkIndicacao();
+    window.open('https://wa.me/?text=' + encodeURIComponent(txt), '_blank');
   });
 
   travar(true);

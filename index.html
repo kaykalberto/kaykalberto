@@ -379,6 +379,7 @@ h1,h2,h3,p{margin:0}
 .tabbar{position:fixed;left:0;right:0;bottom:0;z-index:30;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:rgba(10,10,10,.96);backdrop-filter:blur(12px);border-top:1px solid var(--bk-line);padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
 .tabbar button{appearance:none;border:0;background:transparent;color:var(--bk-muted);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:6px 2px;border-radius:12px;font-size:10.5px;font-weight:600;letter-spacing:.01em;line-height:1.1;cursor:pointer;min-height:54px}
 .tabbar button svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.tabbar .tab-logo{font-family:var(--font);font-weight:800;font-size:19px;letter-spacing:-.03em;line-height:1;color:inherit;text-transform:none}
 .tabbar .tab.is-on{background:transparent;color:var(--bk-neon)}
 .tabbar .tab.is-on svg{filter:drop-shadow(0 0 7px rgba(57,255,20,.5))}
 .tabbar button:active{background:rgba(255,255,255,.05)}
@@ -512,6 +513,7 @@ body.aj-aberto{overflow:hidden}
 
 /* formulário */
 .bloco{background:var(--bk-surface);border:1px solid var(--bk-line);border-radius:18px;padding:16px;margin-bottom:18px}
+.atraso-valor{display:block;font-size:clamp(19px,4.2vw,25px);font-weight:700;letter-spacing:-.02em;color:var(--bk-neon);margin:0 0 12px}
 .bloco h2{font-size:13px;letter-spacing:.11em;text-transform:uppercase;color:var(--bk-muted);font-weight:600;margin-bottom:12px}
 .venda-prod{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
 .venda-prod b{font-size:16px;font-weight:600}
@@ -1395,8 +1397,12 @@ window.__BRIK_DB = null;
     </div>
 
     <div class="bloco">
-      <h2>Atraso por dia</h2>
-      <div class="form" id="form-atraso">
+      <div class="bloco-top">
+        <h2>Atraso por dia</h2>
+        <button class="btn ghost mini" type="button" id="atraso-editar" aria-expanded="false" aria-controls="form-atraso">Editar</button>
+      </div>
+      <b class="atraso-valor" id="atraso-valor">Sem valor configurado</b>
+      <div class="form" id="form-atraso" hidden>
         <div class="field"><label for="cfg-atraso">Valor ao dia (R$)</label><input id="cfg-atraso" inputmode="decimal" placeholder="0,00"></div>
         <div class="form-actions">
           <button class="btn primary" type="button" id="atraso-salvar">Salvar</button>
@@ -1434,8 +1440,11 @@ window.__BRIK_DB = null;
     </div>
 
     <div class="bloco">
-      <h2>Registrar o resultado</h2>
-      <div class="form">
+      <div class="bloco-top">
+        <h2>Registrar o resultado</h2>
+        <button class="btn ghost mini" type="button" id="imei-editar" aria-expanded="false" aria-controls="form-imei">Registrar</button>
+      </div>
+      <div class="form" id="form-imei" hidden>
         <div class="field w2"><label for="imei-item">Produto do estoque</label>
           <select id="imei-item"><option value="">— escolha o produto —</option></select>
         </div>
@@ -1470,9 +1479,8 @@ window.__BRIK_DB = null;
   </div>
 </div>
 <nav class="tabbar" role="tablist" aria-label="Seções do painel">
-  <button class="tab is-on" data-view="brique" role="tab" aria-selected="true">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 8.5 12 3 3 8.5v7L12 21l9-5.5z"/><path d="M3 8.5 12 14l9-5.5"/><path d="M12 14v7"/></svg>
-    <span>Brik</span>
+  <button class="tab is-on" data-view="brique" role="tab" aria-selected="true" aria-label="Brik">
+    <span class="tab-logo">Brik</span>
   </button>
   <button class="tab" data-view="emprestimos" role="tab" aria-selected="false" aria-label="Empréstimos">
     <svg viewBox="0 0 24 24" aria-hidden="true" style="stroke-width:2.2"><path d="M12 2v20"/><path d="M16.8 6.4c0-1.9-2.1-3.1-4.8-3.1S7.2 4.5 7.2 6.4c0 1.9 2.1 2.7 4.8 3.3s4.8 1.5 4.8 3.4-2.1 3.1-4.8 3.1-4.8-1.2-4.8-3.1"/></svg>
@@ -1486,7 +1494,6 @@ window.__BRIK_DB = null;
   </button>
   <button class="tabb-aj" id="abrir-ajustes" type="button" aria-label="Abrir ajustes" aria-haspopup="dialog">
     <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.1"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1.03 1.56V21a2 2 0 1 1-4 0v-.09A1.7 1.7 0 0 0 8.9 19.3a1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.7 15a1.7 1.7 0 0 0-1.56-1.03H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.7 8.9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.7a1.7 1.7 0 0 0 1.03-1.56V3a2 2 0 1 1 4 0v.09A1.7 1.7 0 0 0 15 4.7a1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.3 9v.09A1.7 1.7 0 0 0 20.86 10H21a2 2 0 1 1 0 4h-.09A1.7 1.7 0 0 0 19.4 15z"/></svg>
-    <span>Ajustes</span>
   </button>
 </nav>
 
@@ -2631,6 +2638,22 @@ function fecharCaixaEmp() {
   var b = $('#bloco-caixa-emp'); if (b) b.hidden = true;
   var t = $('#caixa-emp-editar'); if (t) { t.classList.remove('is-open'); t.setAttribute('aria-expanded', 'false'); }
 }
+function abrirAtraso() {
+  var f = $('#form-atraso'); if (f) f.hidden = false;
+  var t = $('#atraso-editar'); if (t) t.setAttribute('aria-expanded', 'true');
+}
+function fecharAtraso() {
+  var f = $('#form-atraso'); if (f) f.hidden = true;
+  var t = $('#atraso-editar'); if (t) t.setAttribute('aria-expanded', 'false');
+}
+function abrirImei() {
+  var f = $('#form-imei'); if (f) f.hidden = false;
+  var t = $('#imei-editar'); if (t) t.setAttribute('aria-expanded', 'true');
+}
+function fecharImei() {
+  var f = $('#form-imei'); if (f) f.hidden = true;
+  var t = $('#imei-editar'); if (t) t.setAttribute('aria-expanded', 'false');
+}
 function abrirFormEmp() {
   var b = $('#bloco-emp'); if (b) b.hidden = false;
   var n = $('#emp-novo'); if (n) n.hidden = true;
@@ -3127,6 +3150,7 @@ function abrirFormItem() {
     var taxa = num(db.cfg.atrasoValorDia);
     $('#cfg-atraso').value = taxa ? String(taxa).replace('.', ',') : '';
     $('#atraso-hint').innerHTML = taxa > 0 ? 'Hoje: <b>' + brl(taxa) + ' por dia</b>' : 'Sem valor de atraso configurado.';
+    var av = $('#atraso-valor'); if (av) av.textContent = taxa > 0 ? brl(taxa) + ' por dia' : 'Sem valor configurado';
     var atrasados = db.emprestimos.filter(function (e) { return !e.pago && dias(e.vencimento) < 0; })
       .sort(function (a, b) { return String(a.vencimento).localeCompare(String(b.vencimento)); });
     var box = $('#lista-atraso');
@@ -3336,6 +3360,7 @@ $('#emp-fechar').addEventListener('click', function () { limparEmp(); });
     if (i.imei) aprenderTac(i.imei, i.nome);
     if (!salvar()) return;
     renderItens(); renderImei();
+    fecharImei();
     toast('Resultado salvo em ' + i.nome + '.');
   });
   $('#lista-imei').addEventListener('click', function (ev) {
@@ -3385,6 +3410,7 @@ $('#emp-fechar').addEventListener('click', function () { limparEmp(); });
   db.cfg.caixaDinheiro = num($('#cfg-caixa-dinheiro').value);
   db.cfg.caixaPix = num($('#cfg-caixa-pix').value);
   salvar(); renderItens(); preencherCfg();
+  fecharCaixa();
   toast('Caixa do brique salvo.');
 });
 
@@ -3400,6 +3426,7 @@ $('#caixa-fechar').addEventListener('click', fecharCaixa);
     db.cfg.caixaEmpPix = num($('#cfg-caixa-emp-pix').value);
     db.cfg.caixaEmprestimo = db.cfg.caixaEmpDinheiro + db.cfg.caixaEmpPix;
     salvar(); renderEmp(); preencherCfg();
+    fecharCaixaEmp();
     toast('Caixa para empréstimos salvo.');
   });
 
@@ -3409,6 +3436,17 @@ $('#caixa-fechar').addEventListener('click', fecharCaixa);
     else fecharCaixaEmp();
   });
   $('#caixa-emp-fechar').addEventListener('click', fecharCaixaEmp);
+
+  $('#atraso-editar').addEventListener('click', function () {
+    var f = $('#form-atraso');
+    if (f && f.hidden) { abrirAtraso(); f.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+    else fecharAtraso();
+  });
+  $('#imei-editar').addEventListener('click', function () {
+    var f = $('#form-imei');
+    if (f && f.hidden) { abrirImei(); f.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+    else fecharImei();
+  });
 
   $('#story-share').addEventListener('click', compartilharStory);
   $('#story-abrir').addEventListener('click', abrirImagemStory);
@@ -3585,6 +3623,7 @@ $('#caixa-fechar').addEventListener('click', fecharCaixa);
   $('#atraso-salvar').addEventListener('click', function () {
     db.cfg.atrasoValorDia = num($('#cfg-atraso').value);
     salvar(); renderAtraso(); renderEmp();
+    fecharAtraso();
     toast('Atraso por dia salvo.');
   });
   ['#calc-emprestar', '#calc-voltar', '#calc-dias'].forEach(function (s) {
@@ -3613,6 +3652,7 @@ $('#caixa-fechar').addEventListener('click', fecharCaixa);
     db.cfg.nome = $('#cfg-nome').value.trim();
     db.cfg.cidade = $('#cfg-cidade').value.trim();
     salvar();
+    ajIr('aj-lista');
     toast('Ajustes salvos.');
   });
 

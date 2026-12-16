@@ -883,6 +883,7 @@ window.__BRIK_DB = null;
       emprestimos: estado.emprestimos || [],
       fiados: estado.fiados || [],
       tacs: estado.tacs || {},
+      imeiAvulsos: estado.imeiAvulsos || [],
       cfg: estado.cfg || {},
       atualizadoEm: firebase.firestore.FieldValue.serverTimestamp()
     };
@@ -1217,7 +1218,7 @@ window.__BRIK_DB = null;
           <div class="field w2"><label for="item-imei">IMEI</label>
             <input id="item-imei" inputmode="numeric" maxlength="15" autocomplete="off" placeholder="15 dígitos (opcional)">
           </div>
-          <div class="field w2"><label for="item-imei-consultar">Conferir no Celular Seguro</label>
+          <div class="field w2"><label for="item-imei-consultar">Conferir pelo WhatsApp</label>
             <button class="btn ghost" type="button" id="item-imei-consultar">Consultar IMEI</button>
           </div>
           <div class="field"><label for="item-imei-sit">Situação do IMEI</label>
@@ -1454,12 +1455,12 @@ window.__BRIK_DB = null;
         <div class="field w2"><label for="imei-num">IMEI (15 dígitos)</label>
           <input id="imei-num" inputmode="numeric" maxlength="15" autocomplete="off" placeholder="Digite ou cole o IMEI">
         </div>
-        <div class="field w2"><label for="imei-consultar">Consulta oficial</label>
-          <button class="btn primary" type="button" id="imei-consultar">Consultar no Celular Seguro</button>
+        <div class="field w2"><label for="imei-consultar">Consulta pelo WhatsApp</label>
+          <button class="btn primary" type="button" id="imei-consultar">Consultar no WhatsApp</button>
         </div>
         <div class="imei-res" id="imei-res">Digite o IMEI para conferir os 15 dígitos.</div>
       </div>
-      <p class="nota">A consulta é feita no site oficial do Celular Seguro (Ministério da Justiça). O painel não consulta sozinho: ele copia o IMEI e abre o site, você cola lá e registra aqui o resultado. Se o site não abrir, use o <a href="https://consulta-celularseguro.mj.gov.br/ConsultaPublica" target="_blank" rel="noopener">Celular Seguro</a>.</p>
+      <p class="nota">A consulta abre o WhatsApp com a mensagem do IMEI já escrita: é só enviar, conferir a resposta e registrar aqui o resultado.</p>
     </div>
 
     <div class="bloco">
@@ -1469,7 +1470,7 @@ window.__BRIK_DB = null;
       </div>
       <div class="form" id="form-imei" hidden>
         <div class="field w2"><label for="imei-item">Produto do estoque</label>
-          <select id="imei-item"><option value="">— escolha o produto —</option></select>
+          <select id="imei-item"><option value="">— sem produto (só o IMEI) —</option></select>
         </div>
         <div class="field"><label for="imei-sit">Situação</label>
           <select id="imei-sit">
@@ -1481,7 +1482,7 @@ window.__BRIK_DB = null;
         </div>
         <div class="field"><label for="imei-data">Data da consulta</label><input type="date" id="imei-data"></div>
         <div class="field w2"><label for="imei-obs">Observação</label><input id="imei-obs" placeholder="Ex.: conferido no site, sem impedimento"></div>
-        <div class="form-actions"><button class="btn primary" type="button" id="imei-salvar">Salvar no produto</button></div>
+        <div class="form-actions"><button class="btn primary" type="button" id="imei-salvar">Salvar resultado</button></div>
       </div>
     </div>
 
@@ -1619,7 +1620,7 @@ window.__BRIK_DB = null;
       <p class="aj-sec">Quem entra hoje</p>
       <div id="lista-usuarios"></div>
       <p class="aj-sec" style="margin-top:22px">Criar um acesso</p>
-      <div class="aj-campo"><label for="usr-login">Login (sem espaço)</label><input id="usr-login" placeholder="isaac" autocapitalize="none" spellcheck="false" maxlength="20"></div>
+      <div class="aj-campo"><label for="usr-login">Login (sem espaço)</label><input id="usr-login" placeholder="isaac" autocapitalize="none" spellcheck="false" maxlength="60"></div>
       <div class="aj-campo"><label for="usr-senha">Senha (mínimo 6)</label><input id="usr-senha" type="text" placeholder="senha do novo usuário" autocapitalize="none" spellcheck="false"></div>
       <div class="aj-acts">
         <button class="aj-btn primary" type="button" id="usr-criar">Criar acesso</button>
@@ -1829,6 +1830,7 @@ window.__brikStart = function () {
         }),
         emprestimos: db.emprestimos,
         tacs: db.tacs,
+        imeiAvulsos: db.imeiAvulsos || [],
         cfg: db.cfg
       };
       var txt = b64(JSON.stringify(leve));
@@ -1870,6 +1872,7 @@ window.__brikStart = function () {
     db.emprestimos = Array.isArray(d.emprestimos) ? d.emprestimos : [];
     db.tacs = (d.tacs && typeof d.tacs === 'object') ? d.tacs : {};
     db.fiados = Array.isArray(d.fiados) ? d.fiados : [];
+    db.imeiAvulsos = Array.isArray(d.imeiAvulsos) ? d.imeiAvulsos : [];
     db.cfg = Object.assign({ chave: '', nome: '', cidade: '', atrasoValorDia: 0, caixaBrique: 0, caixaEmprestimo: 0, caixaEmpDinheiro: null, caixaEmpPix: null }, d.cfg || {});
     migrar();
   }
@@ -1951,7 +1954,11 @@ window.__brikStart = function () {
   }
 
   /* ── IMEI ── */
-  var CONSULTA_IMEI = 'https://consulta-celularseguro.mj.gov.br/ConsultaPublica';
+  var WHATSAPP_BRIK = '5594981776862';
+  var imeiAvulsoEdit = null;
+  function linkConsultaWhats(imei) {
+    return 'https://wa.me/' + WHATSAPP_BRIK + '?text=' + encodeURIComponent('Consultar IMEI ' + imei);
+  }
 
   function imeiDigitos(s) { return String(s == null ? '' : s).replace(/\D/g, '').slice(0, 15); }
   function imeiValido(d) {
@@ -1996,13 +2003,12 @@ window.__brikStart = function () {
     campo.value = d;
     if (!d) { toast('Digite o IMEI primeiro.'); return; }
     if (d.length !== 15) { toast('O IMEI tem 15 dígitos. Você digitou ' + d.length + '.'); return; }
-    copiar(d, imeiValido(d) ? 'IMEI copiado. Cole no campo do site do Celular Seguro.' : 'IMEI copiado, mas não fecha. Confira os 15 dígitos.');
-    window.open(CONSULTA_IMEI, '_blank');
+    window.open(linkConsultaWhats(d), '_blank');
   }
   function renderImei() {
     var sel = $('#imei-item');
     var atual = sel.value;
-    var ops = ['<option value="">— escolha o produto —</option>'];
+    var ops = ['<option value="">— sem produto (só o IMEI) —</option>'];
     db.itens.slice().sort(function (a, b) { return (b.criado || 0) - (a.criado || 0); }).forEach(function (i) {
       var rot = i.nome + (i.gb ? ' ' + i.gb : '') + (i.status === 'estoque' ? '' : ' · ' + (i.status === 'trocado' ? 'trocado' : 'vendido'));
       ops.push('<option value="' + i.id + '">' + esc(rot) + '</option>');
@@ -2011,12 +2017,13 @@ window.__brikStart = function () {
     if (atual) sel.value = atual;
 
     var com = db.itens.filter(function (i) { return i.imei; });
+    var avulsos = db.imeiAvulsos || [];
     var box = $('#lista-imei');
-    if (!com.length) {
+    if (!com.length && !avulsos.length) {
       box.innerHTML = '<div class="empty"><b>Nenhum IMEI registrado</b>Confira um produto e salve o resultado aqui.</div>';
       return;
     }
-    box.innerHTML = com.map(function (i) {
+    var html = com.map(function (i) {
       var sit = i.imeiSit || 'nao';
       var det = [];
       if (i.imeiData) det.push('consultado em ' + dataBR(i.imeiData));
@@ -2026,9 +2033,26 @@ window.__brikStart = function () {
         '<small><span class="pill ' + sitClasse(sit) + '">' + sitRotulo(sit) + '</span> ' + esc(i.imei) + '</small>' +
         (det.length ? '<small>' + det.join(' · ') + '</small>' : '') +
         '</div>' +
-        '<div class="acts"><button class="btn ghost mini" data-acao="imei-editar">Editar</button></div>' +
+        '<div class="acts"><button class="btn ghost mini" data-acao="imei-consultar">Consultar</button>' +
+        '<button class="btn ghost mini" data-acao="imei-editar">Editar</button></div>' +
         '</div>';
     }).join('');
+    html += avulsos.map(function (a) {
+      var sit = a.sit || 'nao';
+      var det = [];
+      if (a.data) det.push('consultado em ' + dataBR(a.data));
+      if (a.obs) det.push(esc(a.obs));
+      return '<div class="imei-linha" data-avulso="' + a.id + '">' +
+        '<div class="txt"><b>IMEI sem produto</b>' +
+        '<small><span class="pill ' + sitClasse(sit) + '">' + sitRotulo(sit) + '</span> ' + esc(a.imei) + '</small>' +
+        (det.length ? '<small>' + det.join(' · ') + '</small>' : '') +
+        '</div>' +
+        '<div class="acts"><button class="btn ghost mini" data-acao="imei-consultar">Consultar</button>' +
+        '<button class="btn ghost mini" data-acao="imei-editar">Editar</button>' +
+        '<button class="btn ghost mini" data-acao="imei-apagar">Apagar</button></div>' +
+        '</div>';
+    }).join('');
+    box.innerHTML = html;
   }
 
   /* ── BRIQUE ── */
@@ -3364,6 +3388,27 @@ function abrirFormItem() {
     if (simples) subItem('aparelho');
   }
 
+  /* colar entra inteiro: alguns navegadores cortavam os últimos caracteres */
+  function colarInteiro(el) {
+    if (!el) return;
+    el.addEventListener('paste', function (ev) {
+      var cb = ev.clipboardData || window.clipboardData;
+      if (!cb) return;
+      var txt = cb.getData('text');
+      if (txt == null) return;
+      ev.preventDefault();
+      var ini = el.selectionStart == null ? el.value.length : el.selectionStart;
+      var fim = el.selectionEnd == null ? el.value.length : el.selectionEnd;
+      el.value = el.value.slice(0, ini) + txt + el.value.slice(fim);
+      var pos = ini + txt.length;
+      try { el.setSelectionRange(pos, pos); } catch (e) {}
+      el.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+  }
+  colarInteiro($('#pin-a'));
+  colarInteiro($('#usr-login'));
+  colarInteiro($('#cfg-chave'));
+
   /* ── eventos ── */
   $$('.tab').forEach(function (b) {
     b.addEventListener('click', function () { irPara(b.getAttribute('data-view')); });
@@ -3441,6 +3486,7 @@ $('#emp-fechar').addEventListener('click', function () { limparEmp(); });
   $('#imei-consultar').addEventListener('click', function () { consultarImei($('#imei-num')); });
   $('#imei-item').addEventListener('change', function () {
     var id = this.value;
+    imeiAvulsoEdit = null;
     var i = db.itens.filter(function (x) { return x.id === id; })[0];
     if (!i) return;
     $('#imei-num').value = i.imei || '';
@@ -3451,34 +3497,73 @@ $('#emp-fechar').addEventListener('click', function () { limparEmp(); });
   });
   $('#imei-salvar').addEventListener('click', function () {
     var id = $('#imei-item').value;
-    if (!id) { toast('Escolha o produto da lista.'); return; }
-    var i = db.itens.filter(function (x) { return x.id === id; })[0];
-    if (!i) { toast('Produto não encontrado.'); return; }
     var d = imeiDigitos($('#imei-num').value);
     if (d && d.length !== 15) { toast('O IMEI tem 15 dígitos. Você digitou ' + d.length + '.'); return; }
-    if (d) i.imei = d;
-    i.imeiSit = $('#imei-sit').value;
-    i.imeiData = $('#imei-data').value || (i.imeiSit !== 'nao' ? hoje() : '');
-    i.imeiObs = $('#imei-obs').value.trim();
-    if (i.imei) aprenderTac(i.imei, i.nome);
+    var sit = $('#imei-sit').value;
+    var data = $('#imei-data').value || (sit !== 'nao' ? hoje() : '');
+    var obs = $('#imei-obs').value.trim();
+    if (id) {
+      var i = db.itens.filter(function (x) { return x.id === id; })[0];
+      if (!i) { toast('Produto não encontrado.'); return; }
+      if (d) i.imei = d;
+      i.imeiSit = sit;
+      i.imeiData = data;
+      i.imeiObs = obs;
+      if (i.imei) aprenderTac(i.imei, i.nome);
+      if (!salvar()) return;
+      renderItens(); renderImei();
+      fecharImei();
+      toast('Resultado salvo em ' + i.nome + '.');
+      return;
+    }
+    if (!d) { toast('Digite o IMEI ou escolha o produto.'); return; }
+    db.imeiAvulsos = db.imeiAvulsos || [];
+    var reg = imeiAvulsoEdit ? db.imeiAvulsos.filter(function (x) { return x.id === imeiAvulsoEdit; })[0] : null;
+    if (!reg) { reg = { id: 'ia' + Date.now() }; db.imeiAvulsos.push(reg); }
+    reg.imei = d;
+    reg.sit = sit;
+    reg.data = data;
+    reg.obs = obs;
+    imeiAvulsoEdit = null;
     if (!salvar()) return;
-    renderItens(); renderImei();
+    renderImei();
     fecharImei();
-    toast('Resultado salvo em ' + i.nome + '.');
+    toast('Resultado salvo.');
   });
   $('#lista-imei').addEventListener('click', function (ev) {
     var b = ev.target.closest('[data-acao]');
     if (!b) return;
     var linha = b.closest('.imei-linha');
     if (!linha) return;
-    var i = db.itens.filter(function (x) { return x.id === linha.getAttribute('data-id'); })[0];
-    if (!i) return;
-    $('#imei-item').value = i.id;
-    $('#imei-num').value = i.imei || '';
-    $('#imei-sit').value = i.imeiSit || 'nao';
-    $('#imei-data').value = i.imeiData || '';
-    $('#imei-obs').value = i.imeiObs || '';
+    var acao = b.getAttribute('data-acao');
+    var idItem = linha.getAttribute('data-id');
+    var idAvulso = linha.getAttribute('data-avulso');
+    var i = idItem ? db.itens.filter(function (x) { return x.id === idItem; })[0] : null;
+    var a = idAvulso ? (db.imeiAvulsos || []).filter(function (x) { return x.id === idAvulso; })[0] : null;
+    if (!i && !a) return;
+    if (acao === 'imei-consultar') {
+      var num = i ? i.imei : a.imei;
+      if (!num) { toast('Esse aparelho ainda não tem IMEI.'); return; }
+      window.open(linkConsultaWhats(num), '_blank');
+      return;
+    }
+    if (acao === 'imei-apagar') {
+      confirmar(b, function () {
+        db.imeiAvulsos = (db.imeiAvulsos || []).filter(function (x) { return x.id !== idAvulso; });
+        if (!salvar()) return;
+        renderImei();
+        toast('Registro apagado.');
+      });
+      return;
+    }
+    imeiAvulsoEdit = a ? a.id : null;
+    $('#imei-item').value = i ? i.id : '';
+    $('#imei-num').value = i ? (i.imei || '') : a.imei;
+    $('#imei-sit').value = i ? (i.imeiSit || 'nao') : (a.sit || 'nao');
+    $('#imei-data').value = i ? (i.imeiData || '') : (a.data || '');
+    $('#imei-obs').value = i ? (i.imeiObs || '') : (a.obs || '');
     atualizarResImei();
+    abrirImei();
     window.scrollTo({ top: 0, behavior: 'smooth' });
   });
 
@@ -3548,7 +3633,7 @@ $('#caixa-fechar').addEventListener('click', fecharCaixa);
   });
   $('#imei-editar').addEventListener('click', function () {
     var f = $('#form-imei');
-    if (f && f.hidden) { abrirImei(); f.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+    if (f && f.hidden) { imeiAvulsoEdit = null; abrirImei(); f.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
     else fecharImei();
   });
 

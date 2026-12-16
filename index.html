@@ -730,7 +730,17 @@ body.pin-lock{overflow:hidden}
 
 /* ── caixa para empréstimos no formato do caixa do brique ── */
 .caixa-hero>small{display:block;color:var(--bk-muted);font-size:12px;margin-top:10px}
+.caixa-hist{margin-top:12px;border-top:1px solid var(--bk-line);padding-top:8px}
+.caixa-hist:empty{display:none}
+.caixa-hist .ch-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:5px 0;font-size:12px;color:var(--bk-muted)}
+.caixa-hist .ch-row span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.caixa-hist .ch-row b{font-size:12px;white-space:nowrap}
+.caixa-hist .ch-tit{font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--bk-muted);font-weight:700;padding-bottom:2px}
 #bloco-caixa-emp[hidden]{display:none}
+.caixa-hero .caixa-parts.parts-3{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.caixa-hero .caixa-parts.parts-3>div{padding:9px 10px}
+.caixa-hero .caixa-parts.parts-3 b{font-size:15px}
+#bloco-caixa[hidden]{display:none}
 </style>
 </head>
 <body>
@@ -741,8 +751,8 @@ body.pin-lock{overflow:hidden}
     <h1 id="pin-title">Entrar no Brik</h1>
     <p id="pin-sub">Use o e-mail e a senha do painel.</p>
     <div class="pin-field">
-      <label class="pin-label" for="pin-a">E-mail</label>
-      <input class="pin-input" id="pin-a" type="email" autocomplete="username" placeholder="voce@gmail.com" style="font-size:16px;letter-spacing:0;text-align:left">
+      <label class="pin-label" for="pin-a">Usuário ou e-mail</label>
+      <input class="pin-input" id="pin-a" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="kayk ou voce@gmail.com" style="font-size:16px;letter-spacing:0;text-align:left">
     </div>
     <div class="pin-field" id="pin-b-wrap">
       <label class="pin-label" for="pin-b">Senha</label>
@@ -960,18 +970,6 @@ window.__BRIK_DB = null;
       </div>
     </div>
 
-    <div class="caixa-hero">
-      <div class="caixa-hero-top">
-        <span>Caixa do brique</span>
-        <button class="caixa-toggle" type="button" id="caixa-editar" aria-expanded="false" aria-controls="bloco-caixa"><span class="chev">▾</span> Editar</button>
-      </div>
-      <b id="k-caixa-brique">R$ 0,00</b>
-      <div class="caixa-parts">
-        <div><span>Em dinheiro</span><b id="k-caixa-dinheiro">R$ 0,00</b></div>
-        <div><span>No Pix</span><b id="k-caixa-pix">R$ 0,00</b></div>
-      </div>
-    </div>
-
     <div class="estoque-hero">
       <span>Em estoque</span>
       <b id="k-est-c">R$ 0,00</b>
@@ -984,8 +982,36 @@ window.__BRIK_DB = null;
     </div>
 
     <div class="kpis kpis-2">
+      <div class="kpi"><span class="kpi-tit">Valor divulgado</span><b id="k-divulgado">R$ 0,00</b><small>soma dos preços divulgados</small></div>
+      <div class="kpi"><span class="kpi-tit">Lucro no divulgado</span><b id="k-lucro-divulgado">R$ 0,00</b><small>vendendo pelo valor divulgado</small></div>
+    </div>
+
+    <div class="kpis kpis-2">
       <div class="kpi"><span class="kpi-tit">Lucro total realizado</span><b id="k-lucro">R$ 0,00</b><small>todas as vendas já realizadas</small></div>
       <div class="kpi"><span class="kpi-tit">Faturamento total realizado</span><b id="k-fat">R$ 0,00</b><small>todas as vendas já realizadas</small></div>
+    </div>
+
+    <div class="bloco" id="bloco-receber" hidden>
+      <div class="bloco-top">
+        <h2>A receber</h2>
+        <b id="receber-total">R$ 0,00</b>
+      </div>
+      <div id="receber-lista"></div>
+    </div>
+
+    <div class="caixa-hero">
+      <div class="caixa-hero-top">
+        <span>Caixa do brique</span>
+        <button class="caixa-toggle" type="button" id="caixa-editar" aria-expanded="false" aria-controls="bloco-caixa"><span class="chev">▾</span> Editar</button>
+      </div>
+      <b id="k-caixa-brique">R$ 0,00</b>
+      <div class="caixa-parts parts-3">
+        <div><span>Em dinheiro</span><b id="k-caixa-dinheiro">R$ 0,00</b></div>
+        <div><span>No Pix</span><b id="k-caixa-pix">R$ 0,00</b></div>
+        <div><span>No cartão</span><b id="k-caixa-cartao">R$ 0,00</b></div>
+      </div>
+      <small id="k-caixa-brique-sub">R$ 0,00 em estoque</small>
+      <div class="caixa-hist" id="caixa-brique-hist"></div>
     </div>
 
     <div class="bloco" id="bloco-caixa" hidden>
@@ -996,18 +1022,11 @@ window.__BRIK_DB = null;
       <div class="form">
         <div class="field"><label for="cfg-caixa-dinheiro">Valor em dinheiro (R$)</label><input id="cfg-caixa-dinheiro" inputmode="decimal" placeholder="0,00"></div>
         <div class="field"><label for="cfg-caixa-pix">Valor no Pix (R$)</label><input id="cfg-caixa-pix" inputmode="decimal" placeholder="0,00"></div>
+        <div class="field"><label for="cfg-caixa-cartao">Valor no cartão (R$)</label><input id="cfg-caixa-cartao" inputmode="decimal" placeholder="0,00"></div>
       </div>
       <div class="form-actions">
         <button class="btn primary" type="button" id="caixa-brique-salvar">Salvar</button>
       </div>
-    </div>
-
-    <div class="bloco" id="bloco-receber" hidden>
-      <div class="bloco-top">
-        <h2>A receber</h2>
-        <b id="receber-total">R$ 0,00</b>
-      </div>
-      <div id="receber-lista"></div>
     </div>
 
     <button class="btn primary" type="button" id="item-novo">+ Cadastrar produto</button>
@@ -1192,6 +1211,8 @@ window.__BRIK_DB = null;
           <div class="field"><label for="item-custoadd">Custo adicional (R$)</label><input id="item-custoadd" inputmode="decimal" placeholder="0,00"></div>
           <div class="field w2"><label for="item-custoadd-desc">Descrição do custo adicional</label><input id="item-custoadd-desc" placeholder="Tela, bateria, peça, mão de obra..."></div>
           <div class="field"><label for="item-venda">Venda (R$)</label><input id="item-venda" inputmode="decimal" placeholder="0,00" required></div>
+          <div class="field"><label for="item-divulgado">Valor divulgado (R$)</label><input id="item-divulgado" inputmode="decimal" placeholder="0,00"></div>
+          <div class="field"><label for="item-origem">Origem do dinheiro</label><input id="item-origem" placeholder="Caixa, empréstimo, troca..."></div>
           <div class="field"><label for="item-status">Situação</label>
             <select id="item-status">
               <option value="estoque">Em estoque</option>
@@ -1202,7 +1223,7 @@ window.__BRIK_DB = null;
           <div class="field w2"><label for="item-imei">IMEI</label>
             <input id="item-imei" inputmode="numeric" maxlength="15" autocomplete="off" placeholder="15 dígitos (opcional)">
           </div>
-          <div class="field w2"><label for="item-imei-consultar">Conferir na Anatel</label>
+          <div class="field w2"><label for="item-imei-consultar">Conferir no Celular Seguro</label>
             <button class="btn ghost" type="button" id="item-imei-consultar">Consultar IMEI</button>
           </div>
           <div class="field"><label for="item-imei-sit">Situação do IMEI</label>
@@ -1320,6 +1341,7 @@ window.__BRIK_DB = null;
         <div><span>No Pix</span><b id="k-caixa-emp-pix">R$ 0,00</b></div>
       </div>
       <small id="k-caixa-emp-sub">R$ 0,00 emprestado na rua</small>
+      <div class="caixa-hist" id="caixa-emp-hist"></div>
     </div>
 
     <div class="bloco" id="bloco-caixa-emp" hidden>
@@ -1353,6 +1375,7 @@ window.__BRIK_DB = null;
         <div class="field"><label for="emp-voltar">Vai voltar (R$)</label><input id="emp-voltar" inputmode="decimal" placeholder="0,00" required></div>
         <div class="field"><label for="emp-data">Dia que pegou</label><input id="emp-data" type="date" required></div>
         <div class="field"><label for="emp-venc">Dia que vence</label><input id="emp-venc" type="date" required></div>
+        <div class="field w2"><label for="emp-forma">Saiu do caixa de empréstimos</label><select id="emp-forma"><option value="dinheiro">Em dinheiro</option><option value="pix">No Pix</option></select></div>
         <div class="field w2"><label for="emp-atraso">Atraso ao dia (R$)</label><input id="emp-atraso" inputmode="decimal" placeholder="vazio = o de Calculadora"></div>
         <div class="field w2"><label for="emp-garantia">Garantia empenhada (opcional)</label><input id="emp-garantia" placeholder="Ex.: iPhone 11 128GB"></div>
         <div class="field"><label for="emp-garantia-valor">Valor da garantia (R$)</label><input id="emp-garantia-valor" inputmode="decimal" placeholder="0,00"></div>
@@ -1438,11 +1461,11 @@ window.__BRIK_DB = null;
           <input id="imei-num" inputmode="numeric" maxlength="15" autocomplete="off" placeholder="Digite ou cole o IMEI">
         </div>
         <div class="field w2"><label for="imei-consultar">Consulta oficial</label>
-          <button class="btn primary" type="button" id="imei-consultar">Consultar na Anatel</button>
+          <button class="btn primary" type="button" id="imei-consultar">Consultar no Celular Seguro</button>
         </div>
         <div class="imei-res" id="imei-res">Digite o IMEI para conferir os 15 dígitos.</div>
       </div>
-      <p class="nota">A consulta é feita no site oficial da Anatel (Celular Legal). O painel não consulta sozinho: ele copia o IMEI e abre o site, você cola lá e registra aqui o resultado. Se o site não abrir, use o <a href="https://www.gov.br/anatel/pt-br/assuntos/celular-legal/consulte-sua-situacao" target="_blank" rel="noopener">portal da Anatel</a>.</p>
+      <p class="nota">A consulta é feita no site oficial do Celular Seguro (Ministério da Justiça). O painel não consulta sozinho: ele copia o IMEI e abre o site, você cola lá e registra aqui o resultado. Se o site não abrir, use o <a href="https://consulta-celularseguro.mj.gov.br/ConsultaPublica" target="_blank" rel="noopener">Celular Seguro</a>.</p>
     </div>
 
     <div class="bloco">
@@ -1528,6 +1551,11 @@ window.__BRIK_DB = null;
         <span class="aj-txt"><b>Conta de usuário</b><span>Nome, e-mail, senha e sair</span></span>
         <span class="aj-chev"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg></span>
       </button>
+      <button class="aj-row" type="button" data-aj="usuarios">
+        <span class="aj-ico"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M2.8 19.6a6.2 6.2 0 0 1 12.4 0"/><path d="M16.2 5.2a3.2 3.2 0 0 1 0 5.6"/><path d="M17.6 14.2a6.2 6.2 0 0 1 3.6 5.4"/></svg></span>
+        <span class="aj-txt"><b>Usuários do painel</b><span>Quem entra e com qual login</span></span>
+        <span class="aj-chev"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg></span>
+      </button>
       <button class="aj-row" type="button" data-aj="plano">
         <span class="aj-ico"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.2l2.7 5.5 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1L3.2 9.6l6.1-.9z"/></svg></span>
         <span class="aj-txt"><b>Meu plano</b><span>Plano atual e valores</span></span>
@@ -1583,6 +1611,26 @@ window.__BRIK_DB = null;
         <button class="aj-btn ghost" type="button" id="conta-senha">Trocar senha</button>
       </div>
       <p class="aj-nota">A troca de senha chega por e-mail, no endereço acima. O nome aparece só no painel.</p>
+    </div>
+  </div>
+
+  <div class="aj-screen" id="aj-usuarios">
+    <div class="aj-top">
+      <button class="aj-back" type="button" data-aj-voltar aria-label="Voltar">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
+      </button>
+      <h2>Usuários do painel</h2>
+    </div>
+    <div class="aj-body">
+      <p class="aj-sec">Quem entra hoje</p>
+      <div id="lista-usuarios"></div>
+      <p class="aj-sec" style="margin-top:22px">Criar um acesso</p>
+      <div class="aj-campo"><label for="usr-login">Login (sem espaço)</label><input id="usr-login" placeholder="isaac" autocapitalize="none" spellcheck="false" maxlength="20"></div>
+      <div class="aj-campo"><label for="usr-senha">Senha (mínimo 6)</label><input id="usr-senha" type="text" placeholder="senha do novo usuário" autocapitalize="none" spellcheck="false"></div>
+      <div class="aj-acts">
+        <button class="aj-btn primary" type="button" id="usr-criar">Criar acesso</button>
+      </div>
+      <p class="aj-nota" id="usr-msg">Cada pessoa entra com o próprio login e senha e vê o mesmo painel. Para tirar o acesso de alguém, me peça pelo WhatsApp.</p>
     </div>
   </div>
 
@@ -1909,7 +1957,7 @@ window.__brikStart = function () {
   }
 
   /* ── IMEI ── */
-  var ANATEL = 'https://www.consultaserialaparelho.com.br/public-web/homeSiga?token=20260618';
+  var CONSULTA_IMEI = 'https://consulta-celularseguro.mj.gov.br/ConsultaPublica';
 
   function imeiDigitos(s) { return String(s == null ? '' : s).replace(/\D/g, '').slice(0, 15); }
   function imeiValido(d) {
@@ -1954,8 +2002,8 @@ window.__brikStart = function () {
     campo.value = d;
     if (!d) { toast('Digite o IMEI primeiro.'); return; }
     if (d.length !== 15) { toast('O IMEI tem 15 dígitos. Você digitou ' + d.length + '.'); return; }
-    copiar(d, imeiValido(d) ? 'IMEI copiado. Cole no campo do site da Anatel.' : 'IMEI copiado, mas não fecha. Confira os 15 dígitos.');
-    window.open(ANATEL, '_blank');
+    copiar(d, imeiValido(d) ? 'IMEI copiado. Cole no campo do site do Celular Seguro.' : 'IMEI copiado, mas não fecha. Confira os 15 dígitos.');
+    window.open(CONSULTA_IMEI, '_blank');
   }
   function renderImei() {
     var sel = $('#imei-item');
@@ -2022,11 +2070,9 @@ window.__brikStart = function () {
   function renderFuturo() {
     var estoque = db.itens.filter(function (i) { return i.status === 'estoque'; });
     var vendasFut = estoque.reduce(function (s, i) { return s + num(i.venda) * itemQtd(i); }, 0);
-    var empFut = db.emprestimos.filter(function (e) { return !e.pago; })
-      .reduce(function (s, e) { return s + totalEmp(e); }, 0);
     var el = $('#k-fat-fut');
     if (!el) return;
-    el.textContent = brl(vendasFut + empFut);
+    el.textContent = brl(vendasFut);
   }
 
   function renderItens() {
@@ -2042,15 +2088,32 @@ window.__brikStart = function () {
 
     $('#k-est-n').textContent = unEstoque + (unEstoque === 1 ? ' produto' : ' produtos');
     $('#k-est-c').textContent = brl(custoEstoque);
+    var comDiv = estoque.filter(function (i) { return num(i.divulgado) > 0; });
+    var divulgadoTotal = comDiv.reduce(function (s, i) { return s + num(i.divulgado) * itemQtd(i); }, 0);
+    var lucroDivulgado = comDiv.reduce(function (s, i) { return s + (num(i.divulgado) - itemCusto(i)) * itemQtd(i); }, 0);
+    if ($('#k-divulgado')) $('#k-divulgado').textContent = brl(divulgadoTotal);
+    if ($('#k-lucro-divulgado')) $('#k-lucro-divulgado').textContent = brl(lucroDivulgado);
+    if ($('#k-caixa-brique-sub')) $('#k-caixa-brique-sub').textContent = brl(custoEstoque) + ' em estoque';
     $('#k-prev').textContent = brl(lucroPrev);
     var margemMedia = estoque.length ? estoque.reduce(function (s, i) { return s + itemMargem(i); }, 0) / estoque.length : 0;
     $('#k-margem').textContent = 'margem média ' + margemTxt(margemMedia) + '%';
     $('#k-fat').textContent = brl(faturamento);
     $('#k-lucro').textContent = brl(lucroReal);
-    var cxEst = num(db.cfg.caixaEstoque), cxDin = num(db.cfg.caixaDinheiro), cxPix = num(db.cfg.caixaPix);
-  $('#k-caixa-brique').textContent = brl(cxDin + cxPix);
+    var cxEst = num(db.cfg.caixaEstoque), cxDin = num(db.cfg.caixaDinheiro), cxPix = num(db.cfg.caixaPix), cxCart = num(db.cfg.caixaCartao);
+  $('#k-caixa-brique').textContent = brl(cxDin + cxPix + cxCart);
   $('#k-caixa-dinheiro').textContent = brl(cxDin);
   $('#k-caixa-pix').textContent = brl(cxPix);
+  if ($('#k-caixa-cartao')) $('#k-caixa-cartao').textContent = brl(cxCart);
+  var histB = db.cfg.caixaHist || [];
+  var hElB = $('#caixa-brique-hist');
+  if (hElB) {
+    hElB.innerHTML = histB.length
+      ? '<div class="ch-tit">Últimos movimentos</div>' + histB.slice(0, 4).map(function (h) {
+          var d = num(h.d);
+          return '<div class="ch-row"><span>' + esc(h.m || 'Movimento') + '</span><b class="' + (d < 0 ? 'v-late' : 'v-ok') + '">' + (d < 0 ? '−' : '+') + ' ' + brl(Math.abs(d)) + '</b></div>';
+        }).join('')
+      : '';
+  }
 
     renderReceber();
 
@@ -2085,6 +2148,7 @@ window.__brikStart = function () {
       if (i.chip) flags.push('chip ' + (i.chip === 'sim' ? 'ok' : 'ruim'));
       if (i.wifi) flags.push('Wi-Fi ' + (i.wifi === 'sim' ? 'ok' : 'ruim'));
       if (i.caixa) flags.push(i.caixa === 'sim' ? 'com caixa' : 'sem caixa');
+      if (i.origem) flags.push('origem: ' + esc(i.origem));
       if (i.imei) flags.push('IMEI ' + esc(i.imei) + (i.imeiData ? ' · ' + dataBR(i.imeiData) : ''));
       var imeiPill = i.imei ? '<span class="pill ' + sitClasse(i.imeiSit || 'nao') + '">' + sitRotulo(i.imeiSit || 'nao') + '</span> ' : '';
       return '<div class="item" data-id="' + i.id + '">' +
@@ -2094,10 +2158,12 @@ window.__brikStart = function () {
           (flags.length ? '<small>' + flags.join(' · ') + '</small>' : '') +
         '</div></div>' +
         '<div class="cell"><span>Custo</span><b>' + brl(itemCusto(i)) + '</b>' +
-          (num(i.custoadd) > 0 ? '<small>+' + brl(i.custoadd) + (i.custoaddDesc ? ' · ' + esc(i.custoaddDesc) : ' adicional') + '</small>' : '') + '</div>' +
-        '<div class="cell"><span>Venda</span><b>' + brl(i.venda) + '</b></div>' +
+          (num(i.custoadd) > 0 ? '<small>' + brl(i.custo) + ' + ' + brl(i.custoadd) + (i.custoaddDesc ? ' · ' + esc(i.custoaddDesc) : ' adicional') + '</small>' : '') + '</div>' +
+        '<div class="cell"><span>Venda</span><b>' + brl(i.venda) + '</b>' +
+          (num(i.divulgado) > 0 ? '<small>divulgado ' + brl(i.divulgado) + '</small>' : '') + '</div>' +
         '<div class="cell"><span>' + (i.status === 'estoque' ? 'Lucro futuro' : 'Lucro') + '</span><b class="' + (lucro >= 0 ? 'pos' : 'neg') + '">' + brl(lucro) + '</b>' +
           '<small>' + margemTxt(itemMargem(i)) + '% de margem</small>' +
+          (num(i.divulgado) > 0 ? '<small>no divulgado ' + brl(num(i.divulgado) - itemCusto(i)) + '</small>' : '') +
           (itemQtd(i) > 1 ? '<small>' + itemQtd(i) + ' un</small>' : '') + '</div>' +
         '<div class="acts acts-item">' +
           (i.status === 'estoque' ? '<button class="btn vender" data-acao="vender-item">VENDIDO</button>' : '') +
@@ -2629,6 +2695,24 @@ window.__brikStart = function () {
   if (db.cfg.caixaEmpDinheiro == null && db.cfg.caixaEmpPix == null && num(db.cfg.caixaEmprestimo)) {
     db.cfg.caixaEmpDinheiro = num(db.cfg.caixaEmprestimo);
   }
+  if (db.cfg.caixaCartao == null) db.cfg.caixaCartao = 0;
+}
+function mexerCaixaBrique(delta, forma, motivo) {
+  if (!delta) return;
+  var k = forma === 'pix' ? 'caixaPix' : (forma === 'cartao' ? 'caixaCartao' : 'caixaDinheiro');
+  db.cfg[k] = Math.round((num(db.cfg[k]) + delta) * 100) / 100;
+  if (!Array.isArray(db.cfg.caixaHist)) db.cfg.caixaHist = [];
+  db.cfg.caixaHist.unshift({ t: Date.now(), d: Math.round(delta * 100) / 100, m: motivo || '', f: forma === 'pix' ? 'pix' : (forma === 'cartao' ? 'cartao' : 'dinheiro') });
+  db.cfg.caixaHist = db.cfg.caixaHist.slice(0, 40);
+}
+function mexerCaixaEmp(delta, forma, motivo) {
+  if (!delta) return;
+  var k = forma === 'pix' ? 'caixaEmpPix' : 'caixaEmpDinheiro';
+  db.cfg[k] = Math.round((num(db.cfg[k]) + delta) * 100) / 100;
+  db.cfg.caixaEmprestimo = Math.round((num(db.cfg.caixaEmpDinheiro) + num(db.cfg.caixaEmpPix)) * 100) / 100;
+  if (!Array.isArray(db.cfg.caixaEmpHist)) db.cfg.caixaEmpHist = [];
+  db.cfg.caixaEmpHist.unshift({ t: Date.now(), d: Math.round(delta * 100) / 100, m: motivo || '', f: forma === 'pix' ? 'pix' : 'dinheiro' });
+  db.cfg.caixaEmpHist = db.cfg.caixaEmpHist.slice(0, 40);
 }
 function abrirCaixa() {
   var b = $('#bloco-caixa'); if (b) b.hidden = false;
@@ -2694,6 +2778,8 @@ function abrirFormItem() {
     $('#item-custoadd').value = '';
     $('#item-custoadd-desc').value = '';
     $('#item-venda').value = '';
+    $('#item-divulgado').value = '';
+    $('#item-origem').value = '';
     $('#item-status').value = 'estoque';
     $('#item-imei').value = '';
     $('#item-imei-sit').value = 'nao';
@@ -2741,6 +2827,8 @@ function abrirFormItem() {
     $('#item-custoadd').value = num(i.custoadd) ? String(num(i.custoadd)).replace('.', ',') : '';
     $('#item-custoadd-desc').value = i.custoaddDesc || '';
     $('#item-venda').value = String(num(i.venda)).replace('.', ',');
+    $('#item-divulgado').value = num(i.divulgado) ? String(num(i.divulgado)).replace('.', ',') : '';
+    $('#item-origem').value = i.origem || '';
     $('#item-status').value = i.status || 'estoque';
     $('#item-imei').value = i.imei || '';
     $('#item-imei-sit').value = i.imeiSit || 'nao';
@@ -2854,6 +2942,10 @@ function abrirFormItem() {
     }
     alvoItem.vendidoEm = hoje();
     alvoItem.pagamento = { cartao: cartao, pix: pix, dinheiro: dinheiro };
+    var nomeVenda = alvoItem.nome + (alvoItem.gb ? ' ' + alvoItem.gb : '');
+    if (dinheiro > 0) mexerCaixaBrique(dinheiro, 'dinheiro', 'Venda: ' + nomeVenda);
+    if (pix > 0) mexerCaixaBrique(pix, 'pix', 'Venda: ' + nomeVenda);
+    if (cartao > 0) mexerCaixaBrique(cartao, 'cartao', 'Venda: ' + nomeVenda);
     alvoItem.troca = trocaNome ? { nome: trocaNome, valor: trocaValor } : null;
     alvoItem.fiado = fiadoValor > 0 ? { valor: fiadoValor, vezes: vezes, parcelas: parcelas } : null;
     if (alvo <= 0) alvoItem.venda = total;
@@ -2866,7 +2958,8 @@ function abrirFormItem() {
     salvar();
     renderItens();
     fecharVenda();
-    toast('Venda registrada.');
+    var cxB = num(db.cfg.caixaDinheiro) + num(db.cfg.caixaPix) + num(db.cfg.caixaCartao);
+    toast('Venda registrada. Caixa do brique: ' + brl(cxB) + '.');
   }
 
   function renderReceber() {
@@ -2988,6 +3081,17 @@ function abrirFormItem() {
     $('#k-caixa-emp-dinheiro').textContent = brl(cxEmpDin);
     $('#k-caixa-emp-pix').textContent = brl(cxEmpPix);
     $('#k-caixa-emp-sub').textContent = brl(naRua) + ' emprestado na rua';
+    $('#k-caixa-emp').className = (cxEmpDin + cxEmpPix) < 0 ? 'v-late' : '';
+    var hist = db.cfg.caixaEmpHist || [];
+    var hEl = $('#caixa-emp-hist');
+    if (hEl) {
+      hEl.innerHTML = hist.length
+        ? '<div class="ch-tit">Últimos movimentos</div>' + hist.slice(0, 4).map(function (h) {
+            var d = num(h.d);
+            return '<div class="ch-row"><span>' + esc(h.m || 'Movimento') + '</span><b class="' + (d < 0 ? 'v-late' : 'v-ok') + '">' + (d < 0 ? '−' : '+') + ' ' + brl(Math.abs(d)) + '</b></div>';
+          }).join('')
+        : '';
+    }
 
     var amanha = abertos.filter(function (e) { return dias(e.vencimento) === 1; });
     var hojeVence = abertos.filter(function (e) { return dias(e.vencimento) === 0; });
@@ -3065,6 +3169,7 @@ function abrirFormItem() {
     $('#emp-garantia').value = '';
     $('#emp-garantia-valor').value = '';
     $('#emp-garantia-sit').value = 'empenhada';
+    $('#emp-forma').value = 'dinheiro';
     $('#emp-data').value = hoje();
     $('#emp-venc').value = addDias(hoje(), 30);
     $('#emp-salvar').textContent = 'Adicionar';
@@ -3088,6 +3193,7 @@ function abrirFormItem() {
     $('#emp-garantia').value = g ? (g.desc || '') : '';
     $('#emp-garantia-valor').value = (g && g.valor) ? String(g.valor).replace('.', ',') : '';
     $('#emp-garantia-sit').value = (g && g.situacao) ? g.situacao : 'empenhada';
+    $('#emp-forma').value = e.forma === 'pix' ? 'pix' : 'dinheiro';
     $('#emp-data').value = e.data;
     $('#emp-venc').value = e.vencimento;
     $('#emp-salvar').textContent = 'Salvar alterações';
@@ -3294,6 +3400,8 @@ function abrirFormItem() {
       custoadd: num($('#item-custoadd').value),
       custoaddDesc: $('#item-custoadd-desc').value.trim(),
       venda: num($('#item-venda').value),
+      divulgado: num($('#item-divulgado').value),
+      origem: $('#item-origem').value.trim(),
       status: $('#item-status').value,
       imei: simples ? '' : imeiDigitos($('#item-imei').value),
       imeiSit: simples ? 'nao' : $('#item-imei-sit').value,
@@ -3417,6 +3525,7 @@ $('#emp-fechar').addEventListener('click', function () { limparEmp(); });
   $('#caixa-brique-salvar').addEventListener('click', function () {
   db.cfg.caixaDinheiro = num($('#cfg-caixa-dinheiro').value);
   db.cfg.caixaPix = num($('#cfg-caixa-pix').value);
+  if ($('#cfg-caixa-cartao')) db.cfg.caixaCartao = num($('#cfg-caixa-cartao').value);
   salvar(); renderItens(); preencherCfg();
   fecharCaixa();
   toast('Caixa do brique salvo.');
@@ -3510,6 +3619,14 @@ $('#caixa-fechar').addEventListener('click', fecharCaixa);
       confirmar(b, function () {
         var alvo = db.itens.filter(function (x) { return String(x.id) === String(id); })[0];
         if (!alvo) { toast('Não achei esse item. Recarregue a página.'); return; }
+        if (alvo.pagamento) {
+          var pg = alvo.pagamento;
+          var nm = alvo.nome + (alvo.gb ? ' ' + alvo.gb : '');
+          if (num(pg.dinheiro) > 0) mexerCaixaBrique(-num(pg.dinheiro), 'dinheiro', 'Venda apagada: ' + nm);
+          if (num(pg.pix) > 0) mexerCaixaBrique(-num(pg.pix), 'pix', 'Venda apagada: ' + nm);
+          if (num(pg.cartao) > 0) mexerCaixaBrique(-num(pg.cartao), 'cartao', 'Venda apagada: ' + nm);
+        }
+        if (Array.isArray(db.fiados)) db.fiados = db.fiados.filter(function (f) { return String(f.itemId) !== String(alvo.id); });
         db.itens = db.itens.filter(function (x) { return x !== alvo; });
         salvar(); renderItens(); toast('Item apagado.');
       });
@@ -3535,17 +3652,29 @@ $('#caixa-fechar').addEventListener('click', fecharCaixa);
     var gValor = num($('#emp-garantia-valor').value);
     var gSit = $('#emp-garantia-sit').value || 'empenhada';
     var garantia = gDesc ? { desc: gDesc, valor: gValor, situacao: gSit } : null;
+    var forma = $('#emp-forma').value === 'pix' ? 'pix' : 'dinheiro';
     if (id) {
       var e = db.emprestimos.filter(function (x) { return x.id === id; })[0];
       if (e) {
+        var antes = num(e.valor), antesForma = e.forma === 'pix' ? 'pix' : 'dinheiro';
         e.cliente = cliente; e.fone = $('#emp-fone').value.trim(); e.valor = valor;
         e.voltar = voltar; e.data = data; e.vencimento = venc; e.prazo = prazo; e.atrasoValor = atrasoValor;
-        e.garantia = garantia;
+        e.garantia = garantia; e.forma = forma;
+        if (!e.pago && (antes !== valor || antesForma !== forma)) {
+          if (antesForma !== forma) {
+            mexerCaixaEmp(antes, antesForma, 'Ajuste: ' + cliente);
+            mexerCaixaEmp(-valor, forma, 'Ajuste: ' + cliente);
+          } else {
+            mexerCaixaEmp(antes - valor, forma, 'Ajuste: ' + cliente);
+          }
+        }
       }
       toast('Empréstimo atualizado.');
     } else {
-      db.emprestimos.push({ id: uid(), cliente: cliente, fone: $('#emp-fone').value.trim(), valor: valor, voltar: voltar, data: data, vencimento: venc, prazo: prazo, atrasoValor: atrasoValor, garantia: garantia, pago: false, criado: Date.now() });
-      toast('Empréstimo cadastrado.');
+      db.emprestimos.push({ id: uid(), cliente: cliente, fone: $('#emp-fone').value.trim(), valor: valor, voltar: voltar, data: data, vencimento: venc, prazo: prazo, atrasoValor: atrasoValor, garantia: garantia, forma: forma, pago: false, criado: Date.now() });
+      mexerCaixaEmp(-valor, forma, 'Empréstimo: ' + cliente);
+      var saldoCx = num(db.cfg.caixaEmpDinheiro) + num(db.cfg.caixaEmpPix);
+      toast(saldoCx < 0 ? 'Empréstimo cadastrado. O caixa ficou negativo em ' + brl(Math.abs(saldoCx)) + '.' : 'Empréstimo cadastrado. Caixa: ' + brl(saldoCx) + '.');
     }
     salvar(); limparEmp(); renderEmp(); renderAtraso();
   });
@@ -3578,6 +3707,8 @@ $('#caixa-fechar').addEventListener('click', fecharCaixa);
 
     if (acao === 'apagar-emp') {
       confirmar(botao, function () {
+        var formaD = e.forma === 'pix' ? 'pix' : 'dinheiro';
+        mexerCaixaEmp(e.pago ? -totalEmp(e) : num(e.valor), formaD, 'Apagado: ' + e.cliente);
         db.emprestimos = db.emprestimos.filter(function (x) { return x !== e; });
         salvar(); renderEmp(); renderAtraso(); toast('Empréstimo apagado.');
       });
@@ -3585,10 +3716,17 @@ $('#caixa-fechar').addEventListener('click', fecharCaixa);
     }
 
     if (acao === 'pago-emp') {
+      var formaE = e.forma === 'pix' ? 'pix' : 'dinheiro';
       e.pago = !e.pago;
       e.pagoEm = e.pago ? hoje() : null;
+      if (e.pago) {
+        mexerCaixaEmp(totalEmp(e), formaE, 'Recebido: ' + e.cliente);
+      } else {
+        mexerCaixaEmp(-totalEmp(e), formaE, 'Baixa desfeita: ' + e.cliente);
+      }
       salvar(); renderEmp(); renderAtraso();
-      toast(e.pago ? 'Baixa dada. Empréstimo pago.' : 'Empréstimo reaberto.');
+      var cx = num(db.cfg.caixaEmpDinheiro) + num(db.cfg.caixaEmpPix);
+      toast(e.pago ? 'Baixa dada. ' + brl(totalEmp(e)) + ' voltaram para o caixa: ' + brl(cx) + '.' : 'Empréstimo reaberto. Caixa: ' + brl(cx) + '.');
       return;
     }
 
@@ -3694,6 +3832,7 @@ $('#caixa-fechar').addEventListener('click', fecharCaixa);
     migrarCaixa();
   $('#cfg-caixa-dinheiro').value = num(db.cfg.caixaDinheiro) ? String(db.cfg.caixaDinheiro).replace('.', ',') : '';
   $('#cfg-caixa-pix').value = num(db.cfg.caixaPix) ? String(db.cfg.caixaPix).replace('.', ',') : '';
+  if ($('#cfg-caixa-cartao')) $('#cfg-caixa-cartao').value = num(db.cfg.caixaCartao) ? String(db.cfg.caixaCartao).replace('.', ',') : '';
     $('#cfg-caixa-emp-dinheiro').value = num(db.cfg.caixaEmpDinheiro) ? String(db.cfg.caixaEmpDinheiro).replace('.', ',') : '';
     $('#cfg-caixa-emp-pix').value = num(db.cfg.caixaEmpPix) ? String(db.cfg.caixaEmpPix).replace('.', ',') : '';
   }
@@ -3793,6 +3932,56 @@ $('#caixa-fechar').addEventListener('click', fecharCaixa);
     var bk = document.getElementById('backup');
     if (bk) bk.value = JSON.stringify(db, null, 2);
     renderPlanos();
+    renderUsuarios();
+  }
+
+  var BRIK_KEY = 'AIzaSyBBaeykZP-8xQPS9Z1MBFzXFjIVACcRrno';
+  function usuariosPainel() {
+    if (!Array.isArray(db.cfg.usuarios)) {
+      db.cfg.usuarios = [
+        { login: 'kayk', email: 'kaykalbertto@gmail.com', nome: 'Kayk' },
+        { login: 'isaac', email: 'isaac@brik.app', nome: 'Isaac' }
+      ];
+    }
+    return db.cfg.usuarios;
+  }
+  function renderUsuarios() {
+    var box = document.getElementById('lista-usuarios');
+    if (!box) return;
+    var eu = (window.BRIK && window.BRIK.email) ? (window.BRIK.email() || '').toLowerCase() : '';
+    box.innerHTML = usuariosPainel().map(function (u) {
+      var atual = u.email.toLowerCase() === eu;
+      return '<div class="aj-card" style="margin-bottom:8px"><div style="display:flex;align-items:center;justify-content:space-between;gap:10px">' +
+        '<div class="aj-plano-info"><b>' + esc(u.nome || u.login) + '</b><em>login: ' + esc(u.login) + '</em></div>' +
+        '<span class="aj-selo">' + (atual ? 'Você' : 'Ativo') + '</span></div></div>';
+    }).join('');
+  }
+  function criarAcesso(login, senha) {
+    var l = String(login || '').trim().toLowerCase().replace(/\s+/g, '');
+    if (!l) return Promise.reject(new Error('Escreva o login.'));
+    if (String(senha || '').length < 6) return Promise.reject(new Error('A senha precisa de pelo menos 6 caracteres.'));
+    var lista = usuariosPainel();
+    for (var i = 0; i < lista.length; i++) {
+      if (lista[i].login.toLowerCase() === l) return Promise.reject(new Error('Esse login já existe.'));
+    }
+    var email = l + '@brik.app';
+    return fetch('https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=' + BRIK_KEY, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: email, password: senha, returnSecureToken: true })
+    }).then(function (r) { return r.json(); }).then(function (j) {
+      if (j && j.error && j.error.message !== 'EMAIL_EXISTS') {
+        var m = j.error.message || '';
+        if (m.indexOf('WEAK_PASSWORD') > -1) throw new Error('A senha precisa de pelo menos 6 caracteres.');
+        if (m.indexOf('OPERATION_NOT_ALLOWED') > -1) throw new Error('O login por senha está desligado no banco do painel.');
+        throw new Error('Não consegui criar o acesso.');
+      }
+      lista.push({ login: l, email: email, nome: l.charAt(0).toUpperCase() + l.slice(1) });
+      db.cfg.usuarios = lista;
+      salvar();
+      renderUsuarios();
+      return l;
+    });
   }
 
   function ajAbrir() {
@@ -3834,6 +4023,24 @@ $('#caixa-fechar').addEventListener('click', fecharCaixa);
   });
   document.addEventListener('keydown', function (e) {
     if (e.key === 'Escape' && aj && aj.classList.contains('is-on')) ajFechar();
+  });
+
+  var usrCriar = document.getElementById('usr-criar');
+  if (usrCriar) usrCriar.addEventListener('click', function () {
+    var lg = document.getElementById('usr-login');
+    var sn = document.getElementById('usr-senha');
+    var ms = document.getElementById('usr-msg');
+    usrCriar.disabled = true;
+    if (ms) ms.textContent = 'Criando o acesso...';
+    criarAcesso(lg.value, sn.value).then(function (l) {
+      usrCriar.disabled = false;
+      lg.value = ''; sn.value = '';
+      if (ms) ms.textContent = 'Acesso criado. ' + l + ' já entra com o login "' + l + '" e a senha que você colocou.';
+      toast('Acesso de ' + l + ' criado.');
+    }).catch(function (e) {
+      usrCriar.disabled = false;
+      if (ms) ms.textContent = (e && e.message) ? e.message : 'Não consegui criar o acesso.';
+    });
   });
 
   var chipCnpj = document.getElementById('pix-cnpj');
@@ -3928,6 +4135,18 @@ $('#caixa-fechar').addEventListener('click', fecharCaixa);
   var sub = document.getElementById('pin-sub');
   var titulo = document.getElementById('pin-title');
 
+  var USUARIOS = { 'kayk': 'kaykalbertto@gmail.com', 'isaac': 'isaac@brik.app' };
+  function emailDe(v) {
+    var t = String(v || '').trim().toLowerCase();
+    if (!t) return '';
+    if (t.indexOf('@') > -1) return t;
+    if (USUARIOS[t]) return USUARIOS[t];
+    var lista = (window.__BRIK_DB && window.__BRIK_DB.cfg && window.__BRIK_DB.cfg.usuarios) || [];
+    for (var i = 0; i < lista.length; i++) {
+      if (String(lista[i].login || '').toLowerCase() === t) return lista[i].email;
+    }
+    return t + '@brik.app';
+  }
   function show(m) { msg.textContent = m || ''; }
   function travar(v) { document.body.classList.toggle('pin-lock', v); }
 
@@ -3968,9 +4187,9 @@ $('#caixa-fechar').addEventListener('click', fecharCaixa);
   }
 
   ok.addEventListener('click', function () {
-    var em = (a.value || '').trim();
+    var em = emailDe(a.value);
     var sn = b.value || '';
-    if (!em || !sn) { show('Preencha o e-mail e a senha.'); return; }
+    if (!em || !sn) { show('Preencha o usuário e a senha.'); return; }
     ok.disabled = true;
     show('Entrando...');
     var fim = false;
@@ -4000,7 +4219,7 @@ $('#caixa-fechar').addEventListener('click', fecharCaixa);
       ok.disabled = false;
       var c = (e && e.code) || '';
       if (c === 'auth/wrong-password' || c === 'auth/invalid-credential' || c === 'auth/invalid-login-credentials') show('Senha errada. Se não lembra, toque em "Esqueci minha senha".');
-      else if (c === 'auth/user-not-found') show('Esse e-mail não está no painel.');
+      else if (c === 'auth/user-not-found') show('Esse usuário não está no painel.');
       else if (c === 'auth/too-many-requests') show('Muitas tentativas. Espere um pouco.');
       else if (c === 'auth/invalid-email') show('E-mail inválido.');
       else if (c === 'auth/network-request-failed') show('Sem internet. Confira a conexão.');
@@ -4012,16 +4231,16 @@ $('#caixa-fechar').addEventListener('click', fecharCaixa);
   });
 
   esq.addEventListener('click', function () {
-    var em = (a.value || '').trim();
-    if (!em) { show('Escreva seu e-mail acima e toque de novo.'); return; }
+    var em = emailDe(a.value);
+    if (!em) { show('Escreva seu usuário acima e toque de novo.'); return; }
     show('Enviando o link...');
     window.BRIK.resetar(em).then(function () {
       show('');
       sub.textContent = 'Mandei um link para ' + em + '. Abra o e-mail, crie sua senha e volte aqui para entrar.';
     }).catch(function (e) {
       var c = (e && e.code) || '';
-      if (c === 'auth/user-not-found') show('Esse e-mail não está no painel.');
-      else if (c === 'auth/invalid-email') show('E-mail inválido.');
+      if (c === 'auth/user-not-found') show('Esse usuário não está no painel.');
+      else if (c === 'auth/invalid-email') show('Usuário inválido.');
       else show('Não consegui enviar o link. Tente de novo.');
     });
   });

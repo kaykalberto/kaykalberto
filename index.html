@@ -982,11 +982,6 @@ window.__BRIK_DB = null;
     </div>
 
     <div class="kpis kpis-2">
-      <div class="kpi"><span class="kpi-tit">Valor divulgado</span><b id="k-divulgado">R$ 0,00</b><small>soma dos preços divulgados</small></div>
-      <div class="kpi"><span class="kpi-tit">Lucro no divulgado</span><b id="k-lucro-divulgado">R$ 0,00</b><small>vendendo pelo valor divulgado</small></div>
-    </div>
-
-    <div class="kpis kpis-2">
       <div class="kpi"><span class="kpi-tit">Lucro total realizado</span><b id="k-lucro">R$ 0,00</b><small>todas as vendas já realizadas</small></div>
       <div class="kpi"><span class="kpi-tit">Faturamento total realizado</span><b id="k-fat">R$ 0,00</b><small>todas as vendas já realizadas</small></div>
     </div>
@@ -1211,7 +1206,6 @@ window.__BRIK_DB = null;
           <div class="field"><label for="item-custoadd">Custo adicional (R$)</label><input id="item-custoadd" inputmode="decimal" placeholder="0,00"></div>
           <div class="field w2"><label for="item-custoadd-desc">Descrição do custo adicional</label><input id="item-custoadd-desc" placeholder="Tela, bateria, peça, mão de obra..."></div>
           <div class="field"><label for="item-venda">Venda (R$)</label><input id="item-venda" inputmode="decimal" placeholder="0,00" required></div>
-          <div class="field"><label for="item-divulgado">Valor divulgado (R$)</label><input id="item-divulgado" inputmode="decimal" placeholder="0,00"></div>
           <div class="field"><label for="item-origem">Origem do dinheiro</label><input id="item-origem" placeholder="Caixa, empréstimo, troca..."></div>
           <div class="field"><label for="item-status">Situação</label>
             <select id="item-status">
@@ -1289,8 +1283,8 @@ window.__BRIK_DB = null;
         <div class="field"><label for="venda-cartao">Cartão (R$)</label><input id="venda-cartao" inputmode="decimal" placeholder="0,00"></div>
         <div class="field"><label for="venda-pix">Pix (R$)</label><input id="venda-pix" inputmode="decimal" placeholder="0,00"></div>
         <div class="field"><label for="venda-dinheiro">Dinheiro (R$)</label><input id="venda-dinheiro" inputmode="decimal" placeholder="0,00"></div>
-        <div class="field"><label for="venda-troca-valor">Entrou na troca (R$)</label><input id="venda-troca-valor" inputmode="decimal" placeholder="0,00"></div>
-        <div class="field w2"><label for="venda-troca-nome">Produto que entrou na troca</label><input id="venda-troca-nome" placeholder="Ex.: iPhone 11 64 GB"></div>
+        <div class="field"><label for="venda-troca-valor">Troca/aparelho (R$)</label><input id="venda-troca-valor" inputmode="decimal" placeholder="0,00"></div>
+        <div class="field w2"><label for="venda-troca-nome">Modelo do aparelho que entrou na troca</label><input id="venda-troca-nome" placeholder="Ex.: iPhone 12 64 GB"></div>
         <div class="field"><label for="venda-fiado-valor">Ficou fiado (R$)</label><input id="venda-fiado-valor" inputmode="decimal" placeholder="0,00"></div>
         <div class="field"><label for="venda-fiado-vezes">Em quantas vezes</label><input id="venda-fiado-vezes" inputmode="numeric" placeholder="1"></div>
         <div class="parcelas" id="venda-parcelas"></div>
@@ -2088,11 +2082,6 @@ window.__brikStart = function () {
 
     $('#k-est-n').textContent = unEstoque + (unEstoque === 1 ? ' produto' : ' produtos');
     $('#k-est-c').textContent = brl(custoEstoque);
-    var comDiv = estoque.filter(function (i) { return num(i.divulgado) > 0; });
-    var divulgadoTotal = comDiv.reduce(function (s, i) { return s + num(i.divulgado) * itemQtd(i); }, 0);
-    var lucroDivulgado = comDiv.reduce(function (s, i) { return s + (num(i.divulgado) - itemCusto(i)) * itemQtd(i); }, 0);
-    if ($('#k-divulgado')) $('#k-divulgado').textContent = brl(divulgadoTotal);
-    if ($('#k-lucro-divulgado')) $('#k-lucro-divulgado').textContent = brl(lucroDivulgado);
     if ($('#k-caixa-brique-sub')) $('#k-caixa-brique-sub').textContent = brl(custoEstoque) + ' em estoque';
     $('#k-prev').textContent = brl(lucroPrev);
     var margemMedia = estoque.length ? estoque.reduce(function (s, i) { return s + itemMargem(i); }, 0) / estoque.length : 0;
@@ -2160,10 +2149,9 @@ window.__brikStart = function () {
         '<div class="cell"><span>Custo</span><b>' + brl(itemCusto(i)) + '</b>' +
           (num(i.custoadd) > 0 ? '<small>' + brl(i.custo) + ' + ' + brl(i.custoadd) + (i.custoaddDesc ? ' · ' + esc(i.custoaddDesc) : ' adicional') + '</small>' : '') + '</div>' +
         '<div class="cell"><span>Venda</span><b>' + brl(i.venda) + '</b>' +
-          (num(i.divulgado) > 0 ? '<small>divulgado ' + brl(i.divulgado) + '</small>' : '') + '</div>' +
+          '</div>' +
         '<div class="cell"><span>' + (i.status === 'estoque' ? 'Lucro futuro' : 'Lucro') + '</span><b class="' + (lucro >= 0 ? 'pos' : 'neg') + '">' + brl(lucro) + '</b>' +
           '<small>' + margemTxt(itemMargem(i)) + '% de margem</small>' +
-          (num(i.divulgado) > 0 ? '<small>no divulgado ' + brl(num(i.divulgado) - itemCusto(i)) + '</small>' : '') +
           (itemQtd(i) > 1 ? '<small>' + itemQtd(i) + ' un</small>' : '') + '</div>' +
         '<div class="acts acts-item">' +
           (i.status === 'estoque' ? '<button class="btn vender" data-acao="vender-item">VENDIDO</button>' : '') +
@@ -2778,7 +2766,6 @@ function abrirFormItem() {
     $('#item-custoadd').value = '';
     $('#item-custoadd-desc').value = '';
     $('#item-venda').value = '';
-    $('#item-divulgado').value = '';
     $('#item-origem').value = '';
     $('#item-status').value = 'estoque';
     $('#item-imei').value = '';
@@ -2827,7 +2814,6 @@ function abrirFormItem() {
     $('#item-custoadd').value = num(i.custoadd) ? String(num(i.custoadd)).replace('.', ',') : '';
     $('#item-custoadd-desc').value = i.custoaddDesc || '';
     $('#item-venda').value = String(num(i.venda)).replace('.', ',');
-    $('#item-divulgado').value = num(i.divulgado) ? String(num(i.divulgado)).replace('.', ',') : '';
     $('#item-origem').value = i.origem || '';
     $('#item-status').value = i.status || 'estoque';
     $('#item-imei').value = i.imei || '';
@@ -2950,7 +2936,9 @@ function abrirFormItem() {
     alvoItem.fiado = fiadoValor > 0 ? { valor: fiadoValor, vezes: vezes, parcelas: parcelas } : null;
     if (alvo <= 0) alvoItem.venda = total;
     if (trocaNome) {
-      db.itens.push({ id: uid(), nome: trocaNome, custo: trocaValor, venda: 0, qtd: 1, status: 'estoque', criado: Date.now(), fotos: [] });
+      var trocaItem = { id: uid(), nome: trocaNome, categoria: alvoItem.categoria || '', custo: trocaValor, custoadd: 0, custoaddDesc: '', venda: trocaValor, qtd: 1, status: 'estoque', origem: 'Troca (venda de ' + nomeVenda + ')', imeiSit: 'nao', criado: Date.now(), fotos: [] };
+      db.itens.push(trocaItem);
+      alvoItem.trocaItemId = trocaItem.id;
     }
     if (fiadoValor > 0) {
       db.fiados.push({ id: uid(), itemId: alvoItem.id, produto: alvoItem.nome, valor: fiadoValor, vezes: vezes, parcelas: parcelas, criado: Date.now() });
@@ -3400,7 +3388,6 @@ function abrirFormItem() {
       custoadd: num($('#item-custoadd').value),
       custoaddDesc: $('#item-custoadd-desc').value.trim(),
       venda: num($('#item-venda').value),
-      divulgado: num($('#item-divulgado').value),
       origem: $('#item-origem').value.trim(),
       status: $('#item-status').value,
       imei: simples ? '' : imeiDigitos($('#item-imei').value),
@@ -3627,8 +3614,13 @@ $('#caixa-fechar').addEventListener('click', fecharCaixa);
           if (num(pg.cartao) > 0) mexerCaixaBrique(-num(pg.cartao), 'cartao', 'Venda apagada: ' + nm);
         }
         if (Array.isArray(db.fiados)) db.fiados = db.fiados.filter(function (f) { return String(f.itemId) !== String(alvo.id); });
+        var tirouTroca = false;
+        if (alvo.trocaItemId) {
+          var ti = db.itens.filter(function (x) { return String(x.id) === String(alvo.trocaItemId); })[0];
+          if (ti && ti.status === 'estoque') { db.itens = db.itens.filter(function (x) { return x !== ti; }); tirouTroca = true; }
+        }
         db.itens = db.itens.filter(function (x) { return x !== alvo; });
-        salvar(); renderItens(); toast('Item apagado.');
+        salvar(); renderItens(); toast(tirouTroca ? 'Item apagado. O aparelho da troca também saiu do estoque.' : 'Item apagado.');
       });
     }
   });

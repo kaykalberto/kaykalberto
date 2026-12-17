@@ -1216,7 +1216,7 @@ window.__BRIK_DB = null;
             </select>
           </div>
           <div class="field w2"><label for="item-imei">IMEI</label>
-            <input id="item-imei" inputmode="numeric" maxlength="15" autocomplete="off" placeholder="15 dígitos (opcional)">
+            <input id="item-imei" inputmode="numeric" maxlength="40" autocomplete="off" placeholder="15 dígitos (opcional)">
           </div>
           <div class="field w2"><label for="item-imei-consultar">Conferir pelo WhatsApp</label>
             <button class="btn ghost" type="button" id="item-imei-consultar">Consultar IMEI</button>
@@ -1453,7 +1453,7 @@ window.__BRIK_DB = null;
       <h2>Conferir um IMEI</h2>
       <div class="form">
         <div class="field w2"><label for="imei-num">IMEI (15 dígitos)</label>
-          <input id="imei-num" inputmode="numeric" maxlength="15" autocomplete="off" placeholder="Digite ou cole o IMEI">
+          <input id="imei-num" inputmode="numeric" maxlength="40" autocomplete="off" placeholder="Digite ou cole o IMEI">
         </div>
         <div class="field w2"><label for="imei-consultar">Consulta pelo WhatsApp</label>
           <button class="btn primary" type="button" id="imei-consultar">Consultar no WhatsApp</button>
@@ -1954,7 +1954,7 @@ window.__brikStart = function () {
   }
 
   /* ── IMEI ── */
-  var WHATSAPP_BRIK = '5594981776862';
+  var WHATSAPP_BRIK = '551140048006';
   var imeiAvulsoEdit = null;
   function linkConsultaWhats(imei) {
     return 'https://wa.me/' + WHATSAPP_BRIK + '?text=' + encodeURIComponent('Consultar IMEI ' + imei);
@@ -3335,6 +3335,56 @@ function abrirFormItem() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
+  /* ── deslizar o dedo entre as abas ── */
+  var ORDEM_ABAS = ['brique', 'emprestimos', 'juros', 'imei'];
+  function abaAtual() {
+    var on = document.querySelector('.view.is-on');
+    return on ? on.id.replace('view-', '') : 'brique';
+  }
+  function deslizarAba(dir) {
+    var sm = document.getElementById('sair-modal');
+    if (sm && !sm.hidden) return;
+    if (document.body.classList.contains('aj-aberto')) {
+      if (dir > 0) ajFechar();
+      return;
+    }
+    var i = ORDEM_ABAS.indexOf(abaAtual());
+    if (i < 0) i = 0;
+    var j = i + dir;
+    if (j < 0) return;
+    if (j >= ORDEM_ABAS.length) { if (dir > 0) ajAbrir(); return; }
+    irPara(ORDEM_ABAS[j]);
+  }
+  (function () {
+    var x0 = 0, y0 = 0, ativo = false;
+    function bloqueado(el) {
+      if (!el || !el.closest) return true;
+      if (el.closest('input, textarea, select, [contenteditable="true"], .sair-modal, .tabbar')) return true;
+      var p = el;
+      while (p && p !== document.body) {
+        var st = window.getComputedStyle(p);
+        if ((st.overflowX === 'auto' || st.overflowX === 'scroll') && p.scrollWidth > p.clientWidth + 8) return true;
+        p = p.parentElement;
+      }
+      return false;
+    }
+    document.addEventListener('touchstart', function (e) {
+      if (e.touches.length !== 1 || bloqueado(e.target)) { ativo = false; return; }
+      x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; ativo = true;
+    }, { passive: true });
+    document.addEventListener('touchcancel', function () { ativo = false; }, { passive: true });
+    document.addEventListener('touchend', function (e) {
+      if (!ativo) return;
+      ativo = false;
+      var t = e.changedTouches && e.changedTouches[0];
+      if (!t) return;
+      var dx = t.clientX - x0, dy = t.clientY - y0;
+      if (Math.abs(dx) < 60) return;
+      if (Math.abs(dx) < Math.abs(dy) * 1.5) return;
+      deslizarAba(dx < 0 ? 1 : -1);
+    }, { passive: true });
+  })();
+
   /* ── CATEGORIA ── */
   var CATEGORIAS = ['Celulares iPhone','Celulares Android','Perfumes','Bebidas','Plaquinhas','Motos','Carros','TV','Videogame','Notebook','PC','Móveis','Acessórios'];
 
@@ -3409,6 +3459,26 @@ function abrirFormItem() {
   colarInteiro($('#usr-login'));
   colarInteiro($('#cfg-chave'));
 
+  /* IMEI: cola o texto inteiro e normaliza para até 15 dígitos */
+  function colarImei(el) {
+    if (!el) return;
+    el.addEventListener('paste', function (ev) {
+      var cb = ev.clipboardData || window.clipboardData;
+      if (!cb) return;
+      var txt = cb.getData('text');
+      if (txt == null) return;
+      ev.preventDefault();
+      var ini = el.selectionStart == null ? el.value.length : el.selectionStart;
+      var fim = el.selectionEnd == null ? el.value.length : el.selectionEnd;
+      var d = imeiDigitos(el.value.slice(0, ini) + txt + el.value.slice(fim));
+      el.value = d;
+      try { el.setSelectionRange(d.length, d.length); } catch (e) {}
+      el.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+  }
+  colarImei($('#imei-num'));
+  colarImei($('#item-imei'));
+
   /* ── eventos ── */
   $$('.tab').forEach(function (b) {
     b.addEventListener('click', function () { irPara(b.getAttribute('data-view')); });
@@ -3480,9 +3550,9 @@ function abrirFormItem() {
 $('#emp-novo').addEventListener('click', function () { abrirFormEmp(); $('#bloco-emp').scrollIntoView({ behavior: 'smooth', block: 'start' }); });
 $('#emp-fechar').addEventListener('click', function () { limparEmp(); });
   $('#item-imei-consultar').addEventListener('click', function () { consultarImei($('#item-imei')); });
-  $('#item-imei').addEventListener('input', function () { this.value = imeiDigitos(this.value); });
+  $('#item-imei').addEventListener('input', function () { var d = imeiDigitos(this.value); if (d !== this.value) this.value = d; });
 
-  $('#imei-num').addEventListener('input', function () { this.value = imeiDigitos(this.value); atualizarResImei(); });
+  $('#imei-num').addEventListener('input', function () { var d = imeiDigitos(this.value); if (d !== this.value) this.value = d; atualizarResImei(); });
   $('#imei-consultar').addEventListener('click', function () { consultarImei($('#imei-num')); });
   $('#imei-item').addEventListener('change', function () {
     var id = this.value;

@@ -1516,11 +1516,11 @@ window.__BRIK_DB = null;
     <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M10.5 5.5h3"/><path d="M11 18.5h2"/></svg>
     <span>IMEI</span>
   </button>
-  <button class="tabb-market" id="abrir-market" type="button" aria-label="Marketplace">
-    <span class="tab-market">Market<br>place</span>
-  </button>
   <button class="tabb-aj" id="abrir-ajustes" type="button" aria-label="Abrir ajustes" aria-haspopup="dialog">
     <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.1"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1.03 1.56V21a2 2 0 1 1-4 0v-.09A1.7 1.7 0 0 0 8.9 19.3a1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.7 15a1.7 1.7 0 0 0-1.56-1.03H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.7 8.9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.7a1.7 1.7 0 0 0 1.03-1.56V3a2 2 0 1 1 4 0v.09A1.7 1.7 0 0 0 15 4.7a1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.3 9v.09A1.7 1.7 0 0 0 20.86 10H21a2 2 0 1 1 0 4h-.09A1.7 1.7 0 0 0 19.4 15z"/></svg>
+  </button>
+  <button class="tabb-market" id="abrir-market" type="button" aria-label="Marketplace">
+    <span class="tab-market">Market<br>place</span>
   </button>
 </nav>
 
@@ -3345,7 +3345,8 @@ function abrirFormItem() {
     var sm = document.getElementById('sair-modal');
     if (sm && !sm.hidden) return;
     if (document.body.classList.contains('aj-aberto')) {
-      if (dir > 0) ajFechar();
+      if (dir > 0) { ajFechar(); abrirMarketplace(); }
+      else { ajFechar(); irPara('imei'); }
       return;
     }
     var i = ORDEM_ABAS.indexOf(abaAtual());
@@ -4140,8 +4141,7 @@ $('#caixa-fechar').addEventListener('click', fecharCaixa);
     document.body.classList.add('aj-aberto');
   }
 
-  var abrirMk = document.getElementById('abrir-market');
-  if (abrirMk) abrirMk.addEventListener('click', function () {
+  function abrirMarketplace() {
     var web = 'https://www.facebook.com/marketplace';
     var t0 = Date.now();
     var saiu = false;
@@ -4156,7 +4156,9 @@ $('#caixa-fechar').addEventListener('click', fecharCaixa);
       if (Date.now() - t0 > 2600) return;
       window.location.href = web;
     }, 1100);
-  });
+  }
+  var abrirMk = document.getElementById('abrir-market');
+  if (abrirMk) abrirMk.addEventListener('click', abrirMarketplace);
 
   var abrirAj = document.getElementById('abrir-ajustes');
   if (abrirAj) abrirAj.addEventListener('click', ajAbrir);

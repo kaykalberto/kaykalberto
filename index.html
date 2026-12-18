@@ -3743,7 +3743,7 @@ function abrirFormItem() {
     var L = [];
     L.push('Pegando os iPhone de entrada 🔥');
     L.push(nome + ' ' + gb + ' ' + reg.cor + ' — ' + (i.trocado === 'sim' ? 'trocado' + (i.trocadoDesc ? ' (' + i.trocadoDesc + ')' : '') : 'original') + (bat && bat !== 'abaixo' ? ', bateria ' + bat + '%' : '') + (i.quebrado === 'sim' ? ', com detalhe: ' + (i.quebradoDesc || 'ver fotos') : ', sem detalhes na tela e na carcaça') + '.');
-    L.push(reg.gancho);
+    L.push(bat && bat !== 'abaixo' ? reg.gancho : reg.gancho.replace(/bateria \d+%/i, 'bateria a confirmar'));
     L.push('Acompanha capinha, película e carregador.');
     L.push('Parcelamos em até 18 vezes ou no Pix com desconto.');
     L.push('Aceito seu iPhone usado na troca (avaliação na hora).');

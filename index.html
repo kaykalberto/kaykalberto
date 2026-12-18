@@ -402,6 +402,17 @@ body{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
 /* topo */
 .top{position:sticky;top:0;z-index:20;background:rgba(10,10,10,.94);backdrop-filter:blur(10px);border-bottom:1px solid var(--bk-line)}
 .top-in{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px 16px;max-width:980px;margin:0 auto}
+.save-status{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:700;letter-spacing:.02em;border-radius:999px;padding:5px 10px;border:1px solid var(--bk-line);color:var(--bk-muted);background:var(--bk-surface);white-space:nowrap}
+.save-status::before{content:'';width:7px;height:7px;border-radius:50%;background:currentColor;display:block}
+.save-status[data-s="salvo"]{color:#39FF14;border-color:rgba(57,255,20,.35)}
+.save-status[data-s="salvando"]{color:#FFC53D;border-color:rgba(255,197,61,.35)}
+.save-status[data-s="pendente"]{color:#FFC53D;border-color:rgba(255,197,61,.45)}
+.save-status[data-s="erro"]{color:#FF5C5C;border-color:rgba(255,92,92,.45)}
+.save-status[data-s="conflito"]{color:#FF5C5C;border-color:rgba(255,92,92,.45)}
+.aviso-salvar{max-width:980px;margin:10px auto 0;padding:12px 14px;border:1px solid rgba(255,92,92,.5);background:rgba(255,92,92,.08);border-radius:14px}
+.aviso-salvar[hidden]{display:none}
+.aviso-salvar p{font-size:13px;line-height:1.4;color:var(--bk-text);margin-bottom:10px}
+.aviso-acts{display:flex;gap:8px;flex-wrap:wrap}
 .brand{display:flex;align-items:center;gap:9px;font-weight:700;font-size:15px;letter-spacing:.16em;text-transform:uppercase}
 .brand i{width:9px;height:9px;border-radius:50%;background:var(--bk-neon);box-shadow:0 0 12px var(--bk-neon);display:block}
 .brand span{font-size:10.5px;letter-spacing:.14em;color:var(--bk-muted);border:1px solid var(--bk-line);border-radius:999px;padding:3px 8px;font-weight:600}
@@ -823,11 +834,33 @@ window.__BRIK_DB = null;
     }
   }
 
+  var REV_KEY = 'brik_rev', PEND_KEY = 'brik_pendente';
+  var baseRev = null, revNuvem = null;
+  var salvando = false, pendente = false, erroSalvar = false, conflito = false;
+  var tentativas = 0, retryTimer = null, statusCb = null, deNovo = false;
+
+  function lerRevLocal() {
+    try { var v = localStorage.getItem(REV_KEY); return (v == null || v === '') ? null : Number(v); } catch (e) { return null; }
+  }
+  function gravarRevLocal(r) { try { localStorage.setItem(REV_KEY, String(r)); } catch (e) {} }
+  function lerPendente() {
+    try { var v = localStorage.getItem(PEND_KEY); return v ? JSON.parse(v) : null; } catch (e) { return null; }
+  }
+  function gravarPendente(p) {
+    try { if (p) localStorage.setItem(PEND_KEY, JSON.stringify(p)); else localStorage.removeItem(PEND_KEY); } catch (e) {}
+  }
+  function avisarStatus() {
+    if (!statusCb) return;
+    var st = conflito ? 'conflito' : (erroSalvar ? 'erro' : (pendente ? 'pendente' : (salvando ? 'salvando' : 'salvo')));
+    try { statusCb(st); } catch (e) {}
+  }
+
   function carregar() {
     iniciar();
     return db.collection('brik').doc('main').get().then(function (snap) {
-      if (!snap.exists) return null;
+      if (!snap.exists) { revNuvem = 0; return null; }
       var d = snap.data();
+      revNuvem = Number(d.rev || 0);
       var itens = Array.isArray(d.itens) ? d.itens : [];
       var refs = [];
       itens.forEach(function (it) {
@@ -862,12 +895,21 @@ window.__BRIK_DB = null;
     });
   }
 
-  function gravar(estado) {
-    if (!auth || !auth.currentUser) return;
-    if (window.__brikSemBanco) {
-      if (window.__brikToast) window.__brikToast('Não consegui carregar os dados do banco. Recarregue a página antes de salvar.');
-      return;
-    }
+  function agendarRetry() {
+    if (retryTimer) return;
+    tentativas++;
+    var ms = Math.min(30000, 2000 * Math.pow(2, Math.min(tentativas - 1, 4)));
+    retryTimer = setTimeout(function () {
+      retryTimer = null;
+      if (ultimoEstado && pendente && !conflito) gravar(ultimoEstado);
+    }, ms);
+  }
+
+  function gravar(estado, forcar) {
+    if (!estado) return;
+    if (!auth || !auth.currentUser) { pendente = true; avisarStatus(); return; }
+    if (salvando) { deNovo = true; return; }
+    salvando = true; erroSalvar = false; avisarStatus();
     var itens = (estado.itens || []).map(function (it) {
       var c = {};
       for (var k in it) { if (k !== 'fotos' && k !== 'semFotos') c[k] = it[k]; }
@@ -891,37 +933,76 @@ window.__BRIK_DB = null;
       cfg: estado.cfg || {},
       atualizadoEm: firebase.firestore.FieldValue.serverTimestamp()
     };
-    var lote = db.batch();
-    var bytesNovos = 0;
-    novas.forEach(function (par) {
+
+    /* 1) fotos novas primeiro, uma a uma (o id é o hash, então reenviar não duplica) */
+    var fila = novas.slice();
+    function subirFotos() {
+      if (!fila.length) return Promise.resolve();
+      var par = fila.shift();
       var b = bytesDe(par[1]);
-      bytesNovos += b;
-      lote.set(db.collection('brik_fotos').doc(par[0]), { d: par[1], b: b });
-    });
-    fora.forEach(function (h) {
-      lote.delete(db.collection('brik_fotos').doc(h));
-    });
-    lote.set(db.collection('brik').doc('main'), principal);
-    lote.commit().then(function () {
-      novas.forEach(function (par) { conhecidas[par[0]] = true; });
-      fora.forEach(function (h) { delete conhecidas[h]; });
-      bytesFotos += bytesNovos;
+      return db.collection('brik_fotos').doc(par[0]).set({ d: par[1], b: b }).then(function () {
+        conhecidas[par[0]] = true;
+        bytesFotos += b;
+        return subirFotos();
+      });
+    }
+
+    subirFotos().then(function () {
+      /* 2) o documento principal numa transação: só grava se o banco ainda está na versão que este aparelho conhece */
+      var ref = db.collection('brik').doc('main');
+      return db.runTransaction(function (tx) {
+        return tx.get(ref).then(function (snap) {
+          var cur = snap.exists ? Number(snap.data().rev || 0) : 0;
+          if (!forcar) {
+            if (baseRev == null) baseRev = lerRevLocal();
+            if (baseRev != null && cur !== baseRev) {
+              var err = new Error('conflito'); err.code = 'conflito'; throw err;
+            }
+          }
+          principal.rev = cur + 1;
+          tx.set(ref, principal);
+          return cur + 1;
+        });
+      });
+    }).then(function (novaRev) {
+      baseRev = novaRev; revNuvem = novaRev;
+      gravarRevLocal(novaRev);
+      /* 3) só depois de o principal gravar é que as fotos que saíram são apagadas */
+      fora.forEach(function (h) {
+        db.collection('brik_fotos').doc(h).delete().catch(function () {});
+        delete conhecidas[h];
+      });
       atualizarUso();
-    }).catch(function () {
-      if (window.__brikToast) window.__brikToast('Não consegui salvar no banco. Confira a internet.');
-      clearTimeout(timer);
-      timer = setTimeout(function () { timer = null; gravar(ultimoEstado); }, 4000);
+      salvando = false; erroSalvar = false; conflito = false; tentativas = 0;
+      if (deNovo) { deNovo = false; avisarStatus(); gravar(ultimoEstado); return; }
+      pendente = false;
+      gravarPendente(null);
+      avisarStatus();
+    }).catch(function (e) {
+      salvando = false; deNovo = false;
+      if (e && e.code === 'conflito') {
+        conflito = true; pendente = true; avisarStatus();
+        return;
+      }
+      erroSalvar = true; pendente = true; avisarStatus();
+      agendarRetry();
     });
   }
 
   /* se a página sair antes do envio, manda agora o que ficou pendente */
   function enviarPendente() {
-    if (!timer || !ultimoEstado) return;
-    clearTimeout(timer); timer = null; gravar(ultimoEstado);
+    if (!ultimoEstado || !pendente || conflito) return;
+    if (timer) { clearTimeout(timer); timer = null; }
+    gravar(ultimoEstado);
   }
   window.addEventListener('pagehide', enviarPendente);
   document.addEventListener('visibilitychange', function () {
     if (document.visibilityState === 'hidden') enviarPendente();
+  });
+  window.addEventListener('online', function () {
+    if (!ultimoEstado || !pendente || conflito) return;
+    if (retryTimer) { clearTimeout(retryTimer); retryTimer = null; }
+    gravar(ultimoEstado);
   });
 
   window.BRIK = {
@@ -935,11 +1016,21 @@ window.__BRIK_DB = null;
     },
     atualizarUso: atualizarUso,
     hash: hash,
-    salvar: function (estado) {
+    salvar: function (estado, localOk) {
       ultimoEstado = estado;
+      pendente = true;
+      if (localOk !== false) gravarPendente({ rev: baseRev, em: Date.now() });
+      avisarStatus();
       clearTimeout(timer);
       timer = setTimeout(function () { timer = null; gravar(ultimoEstado); }, 120);
     },
+    pendente: function () { return lerPendente(); },
+    baseLocal: function () { baseRev = lerRevLocal(); },
+    adotarNuvem: function () { if (revNuvem != null) { baseRev = revNuvem; gravarRevLocal(revNuvem); } },
+    retomarPendente: function (estado) { ultimoEstado = estado; pendente = true; avisarStatus(); gravar(estado); },
+    forcar: function (estado) { conflito = false; erroSalvar = false; ultimoEstado = estado; gravar(estado, true); },
+    descartarPendente: function () { gravarPendente(null); pendente = false; conflito = false; erroSalvar = false; avisarStatus(); },
+    status: function (cb) { statusCb = cb; avisarStatus(); },
     onAuth: function (cb) {
       iniciar();
       auth.onAuthStateChanged(cb);
@@ -960,15 +1051,24 @@ window.__BRIK_DB = null;
     email: function () { return auth && auth.currentUser ? auth.currentUser.email : ''; }
   };
 })();
+
 </script>
 
 
 <header class="top">
   <div class="top-in">
     <div class="brand"><img class="brand-logo" src="brik-brand.png" alt="Brik" width="60" height="28"><button class="top-sair" type="button" id="topo-sair">Sair</button></div>
-    
+    <span class="save-status" id="save-status" data-s="salvo" title="Estado do salvamento no banco do Brik">Salvo</span>
   </div>
 </header>
+
+<div class="aviso-salvar" id="aviso-salvar" hidden>
+  <p id="aviso-salvar-txt">O banco do Brik tem uma versão mais nova do que a deste aparelho. Suas alterações estão guardadas aqui e não foram enviadas.</p>
+  <div class="aviso-acts">
+    <button class="btn primary mini" type="button" id="aviso-enviar">Enviar a minha</button>
+    <button class="btn ghost mini" type="button" id="aviso-descartar">Usar a do banco</button>
+  </div>
+</div>
 
 <main class="shell">
 
@@ -1327,9 +1427,15 @@ window.__BRIK_DB = null;
       </div>
     </div>
 
+    <div class="estoque-hero">
+      <span>Capital na Rua</span>
+      <b id="k-capital-rua">R$ 0,00</b>
+      <small id="k-capital-rua-sub">Emprestado</small>
+    </div>
+
     <div class="kpis">
-      <div class="kpi is-neon"><span>A receber</span><b id="k-receber">R$ 0,00</b><small id="k-abertos">0 em aberto</small></div>
-      <div class="kpi"><span>Capital na rua</span><b id="k-capital">R$ 0,00</b><small id="k-capital-sub">principal, sem juros</small></div>
+      <div class="kpi is-neon"><span>Faturamento previsto</span><b id="k-receber">R$ 0,00</b><small id="k-abertos">0 em aberto</small></div>
+      <div class="kpi is-neon"><span>Lucro previsto</span><b id="k-lucro-prev">R$ 0,00</b><small id="k-lucro-prev-sub">juros a receber</small></div>
       <div class="kpi"><span>Já recebido</span><b id="k-recebido">R$ 0,00</b><small id="k-pagos">0 pagos</small></div>
       <div class="kpi"><span>Atrasado</span><b id="k-atraso">R$ 0,00</b><small id="k-atrasados">0 vencidos</small></div>
       <div class="kpi"><span>Juros médio</span><b id="k-emp-juros">0%</b><small id="k-emp-juros-n">0 empréstimos</small></div>
@@ -1629,7 +1735,7 @@ window.__BRIK_DB = null;
       <p class="aj-sec">Quem entra hoje</p>
       <div id="lista-usuarios"></div>
       <p class="aj-sec" style="margin-top:22px">Criar um acesso</p>
-      <div class="aj-campo"><label for="usr-login">Login (sem espaço)</label><input id="usr-login" placeholder="isaac" autocapitalize="none" spellcheck="false" maxlength="60"></div>
+      <div class="aj-campo"><label for="usr-login">Login ou e-mail</label><input id="usr-login" placeholder="isaac ou nome@gmail.com" autocapitalize="none" spellcheck="false" maxlength="60"></div>
       <div class="aj-campo"><label for="usr-senha">Senha (mínimo 6)</label><input id="usr-senha" type="text" placeholder="senha do novo usuário" autocapitalize="none" spellcheck="false"></div>
       <div class="aj-acts">
         <button class="aj-btn primary" type="button" id="usr-criar">Criar acesso</button>
@@ -1886,7 +1992,31 @@ window.__brikStart = function () {
     migrar();
   }
   function carregar() {
-    if (window.__BRIK_DB) { aplicar(window.__BRIK_DB); return; }
+    var pend = (window.BRIK && window.BRIK.pendente) ? window.BRIK.pendente() : null;
+    if (pend) {
+      /* este aparelho tem alteração que ainda não foi confirmada no banco: ela vale mais que a cópia antiga */
+      var achouP = false;
+      try {
+        var rawP = localStorage.getItem(KEY);
+        if (rawP) { aplicar(JSON.parse(rawP)); achouP = true; }
+      } catch (e) { /* segue */ }
+      if (!achouP) {
+        var mP = espelhoLer();
+        if (mP) { aplicar(mP); achouP = true; veioDoEspelho = true; }
+      }
+      if (achouP) {
+        if (window.BRIK.baseLocal) window.BRIK.baseLocal();
+        if (window.BRIK.retomarPendente) window.BRIK.retomarPendente(db);
+        return;
+      }
+      if (window.BRIK.descartarPendente) window.BRIK.descartarPendente();
+    }
+    if (window.__BRIK_DB) {
+      if (window.BRIK && window.BRIK.adotarNuvem) window.BRIK.adotarNuvem();
+      aplicar(window.__BRIK_DB);
+      return;
+    }
+    if (window.BRIK && window.BRIK.baseLocal) window.BRIK.baseLocal();
     var achou = false;
     try {
       var raw = localStorage.getItem(KEY);
@@ -1921,14 +2051,53 @@ window.__brikStart = function () {
     }
     if (db.cfg.atrasoValorDia == null) db.cfg.atrasoValorDia = 0;
   }
+  var avisouLocal = false;
   function salvar() {
     var ok = true;
     try { localStorage.setItem(KEY, JSON.stringify(db)); }
     catch (e) { ok = false; }
     espelhoGravar();
-    if (window.BRIK) window.BRIK.salvar(db);
-    return ok;
+    if (window.BRIK) window.BRIK.salvar(db, ok);
+    if (!ok && !avisouLocal) {
+      avisouLocal = true;
+      toast('O aparelho está sem espaço para a cópia local. O banco do Brik continua recebendo tudo.');
+    }
+    return true;
   }
+
+  /* ── estado do salvamento ── */
+  function statusSalvar(st) {
+    var el = document.getElementById('save-status');
+    if (el) {
+      var txt = { salvo: 'Salvo', salvando: 'Salvando…', pendente: 'Pendente', erro: 'Erro ao salvar', conflito: 'Banco mais novo' };
+      var tip = {
+        salvo: 'Tudo o que você mudou já está gravado no banco do Brik.',
+        salvando: 'Gravando no banco do Brik…',
+        pendente: 'Sem internet: as alterações estão guardadas neste aparelho e vão sozinhas quando a conexão voltar.',
+        erro: 'Não consegui gravar no banco. Tentando de novo; nada foi perdido.',
+        conflito: 'O banco do Brik tem uma versão mais nova que a deste aparelho.'
+      };
+      el.setAttribute('data-s', st);
+      el.textContent = txt[st] || 'Salvo';
+      el.title = tip[st] || '';
+    }
+    var av = document.getElementById('aviso-salvar');
+    if (av) av.hidden = (st !== 'conflito');
+  }
+  if (window.BRIK && window.BRIK.status) window.BRIK.status(statusSalvar);
+  (function () {
+    var b1 = document.getElementById('aviso-enviar');
+    if (b1) b1.addEventListener('click', function () {
+      if (window.BRIK && window.BRIK.forcar) window.BRIK.forcar(db);
+    });
+    var b2 = document.getElementById('aviso-descartar');
+    if (b2) b2.addEventListener('click', function () {
+      if (!confirm('Descartar as alterações deste aparelho e carregar a versão do banco?')) return;
+      if (window.BRIK && window.BRIK.descartarPendente) window.BRIK.descartarPendente();
+      try { localStorage.removeItem(KEY); } catch (e) {}
+      location.reload();
+    });
+  })();
 
   /* ── Pix (BR Code) ── */
   function crc16(str) {
@@ -3056,7 +3225,7 @@ function abrirFormItem() {
     return valorAtraso(e) * d;
   }
   function totalEmp(e) {
-    if (e.pago) return num(e.voltar);
+    if (e.pago) return (e.pagoValor != null && e.pagoValor !== '') ? num(e.pagoValor) : num(e.voltar);
     return num(e.voltar) + jurosAtraso(e);
   }
   function diaTxt(n) { return n + ' dia' + (n === 1 ? '' : 's'); }
@@ -3095,8 +3264,10 @@ function abrirFormItem() {
 
     var naRua = abertos.reduce(function (s, e) { return s + num(e.valor); }, 0);
     var jurosFut = aReceber - naRua;
-    $('#k-capital').textContent = brl(naRua);
-    $('#k-capital-sub').textContent = 'principal · ' + brl(jurosFut) + ' de juros';
+    $('#k-capital-rua').textContent = brl(naRua);
+    $('#k-capital-rua-sub').textContent = 'Emprestado';
+    $('#k-lucro-prev').textContent = brl(jurosFut);
+    $('#k-lucro-prev-sub').textContent = 'juros a receber' + (jurosAtr > 0 ? ' · ' + brl(jurosAtr) + ' de atraso' : '');
     var cxEmpDin = num(db.cfg.caixaEmpDinheiro), cxEmpPix = num(db.cfg.caixaEmpPix);
     $('#k-caixa-emp').textContent = brl(cxEmpDin + cxEmpPix);
     $('#k-caixa-emp-dinheiro').textContent = brl(cxEmpDin);
@@ -3874,16 +4045,29 @@ $('#caixa-fechar').addEventListener('click', fecharCaixa);
 
     if (acao === 'pago-emp') {
       var formaE = e.forma === 'pix' ? 'pix' : 'dinheiro';
-      e.pago = !e.pago;
-      e.pagoEm = e.pago ? hoje() : null;
-      if (e.pago) {
-        mexerCaixaEmp(totalEmp(e), formaE, 'Recebido: ' + e.cliente);
+      if (!e.pago) {
+        var sug = totalEmp(e);
+        var resp = window.prompt('Quanto ' + e.cliente + ' pagou?', String(sug).replace('.', ','));
+        if (resp === null) return;
+        var recebidoVal = num(resp);
+        if (recebidoVal <= 0) { toast('Coloque quanto ele pagou.'); return; }
+        e.pago = true;
+        e.pagoEm = hoje();
+        e.pagoValor = recebidoVal;
+        mexerCaixaEmp(recebidoVal, formaE, 'Recebido: ' + e.cliente);
+        salvar(); renderEmp(); renderAtraso();
+        var cx = num(db.cfg.caixaEmpDinheiro) + num(db.cfg.caixaEmpPix);
+        toast('Baixa dada. ' + brl(recebidoVal) + ' voltaram para o caixa: ' + brl(cx) + '.');
       } else {
-        mexerCaixaEmp(-totalEmp(e), formaE, 'Baixa desfeita: ' + e.cliente);
+        var valPago = totalEmp(e);
+        e.pago = false;
+        e.pagoEm = null;
+        e.pagoValor = null;
+        mexerCaixaEmp(-valPago, formaE, 'Baixa desfeita: ' + e.cliente);
+        salvar(); renderEmp(); renderAtraso();
+        var cx2 = num(db.cfg.caixaEmpDinheiro) + num(db.cfg.caixaEmpPix);
+        toast('Empréstimo reaberto. Caixa: ' + brl(cx2) + '.');
       }
-      salvar(); renderEmp(); renderAtraso();
-      var cx = num(db.cfg.caixaEmpDinheiro) + num(db.cfg.caixaEmpPix);
-      toast(e.pago ? 'Baixa dada. ' + brl(totalEmp(e)) + ' voltaram para o caixa: ' + brl(cx) + '.' : 'Empréstimo reaberto. Caixa: ' + brl(cx) + '.');
       return;
     }
 
@@ -4117,11 +4301,13 @@ $('#caixa-fechar').addEventListener('click', fecharCaixa);
     var l = String(login || '').trim().toLowerCase().replace(/\s+/g, '');
     if (!l) return Promise.reject(new Error('Escreva o login.'));
     if (String(senha || '').length < 6) return Promise.reject(new Error('A senha precisa de pelo menos 6 caracteres.'));
+    var temArroba = l.indexOf('@') > -1;
+    var email = temArroba ? l : (l + '@brik.app');
+    var loginCurto = temArroba ? l.split('@')[0] : l;
     var lista = usuariosPainel();
     for (var i = 0; i < lista.length; i++) {
-      if (lista[i].login.toLowerCase() === l) return Promise.reject(new Error('Esse login já existe.'));
+      if (lista[i].login.toLowerCase() === loginCurto || String(lista[i].email || '').toLowerCase() === email) return Promise.reject(new Error('Esse login já existe.'));
     }
-    var email = l + '@brik.app';
     return fetch('https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=' + BRIK_KEY, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -4133,11 +4319,11 @@ $('#caixa-fechar').addEventListener('click', fecharCaixa);
         if (m.indexOf('OPERATION_NOT_ALLOWED') > -1) throw new Error('O login por senha está desligado no banco do painel.');
         throw new Error('Não consegui criar o acesso.');
       }
-      lista.push({ login: l, email: email, nome: l.charAt(0).toUpperCase() + l.slice(1) });
+      lista.push({ login: loginCurto, email: email, nome: loginCurto.charAt(0).toUpperCase() + loginCurto.slice(1) });
       db.cfg.usuarios = lista;
       salvar();
       renderUsuarios();
-      return l;
+      return loginCurto;
     });
   }
 
@@ -4342,7 +4528,7 @@ $('#caixa-fechar').addEventListener('click', fecharCaixa);
       window.__brikSemBanco = !d;
       clearTimeout(prazo);
       abrir();
-      if (!d && window.__brikToast) window.__brikToast('Não consegui carregar os dados do banco. Recarregue a página antes de salvar.');
+      if (!d && window.__brikToast) window.__brikToast('Sem conexão com o banco. O que você salvar fica guardado aqui e vai sozinho quando a internet voltar.');
     });
   }
 

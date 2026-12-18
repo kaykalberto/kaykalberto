@@ -1680,6 +1680,9 @@ window.__BRIK_DB = null;
           <small id="fb-preco-sub"></small>
         </div>
         <p class="fb-nota" id="fb-preco-nota"></p>
+        <label for="fb-valor" style="display:block;font-size:12px;color:#9A9A9A;margin:12px 0 4px">Valor no anúncio (R$)</label>
+        <input id="fb-valor" type="text" inputmode="decimal" autocomplete="off" style="width:100%;box-sizing:border-box;background:#111;border:1px solid #2A2A2A;border-radius:10px;color:#39FF14;padding:12px;font:700 20px -apple-system,system-ui,sans-serif">
+        <p class="fb-nota">Só muda neste anúncio. O preço do aparelho no estoque não muda.</p>
       </div>
 
       <button class="btn primary fb-go" type="button" id="fb-divulgar">Divulgar no Facebook</button>
@@ -1942,6 +1945,13 @@ window.__brikStart = function () {
     var s = String(v == null ? '' : v).trim().replace(/[^\d,.-]/g, '');
     if (s.indexOf(',') > -1) s = s.replace(/\./g, '').replace(',', '.');
     var n = parseFloat(s);
+    return isFinite(n) ? n : 0;
+  }
+  function valorDigitado(v) {
+    var t = String(v == null ? '' : v).trim().replace(/[^\d.,]/g, '');
+    if (t.indexOf(',') > -1) t = t.replace(/\./g, '').replace(',', '.');
+    else if (/^\d{1,3}(\.\d{3})+$/.test(t)) t = t.replace(/\./g, '');
+    var n = parseFloat(t);
     return isFinite(n) ? n : 0;
   }
   function isoLocal(d) {
@@ -2487,7 +2497,6 @@ window.__brikStart = function () {
   function tituloFacebook(i) {
     var t = i.nome || 'iPhone';
     if (i.gb) t += ' ' + i.gb;
-    t += (i.trocado === 'sim' ? ' · trocado' : ' · original');
     if (i.bateria === 'abaixo') t += ' · bateria abaixo de 40%';
     else if (i.bateria) t += ' · bateria ' + i.bateria + '%';
     return t;
@@ -2504,8 +2513,6 @@ window.__brikStart = function () {
     if (i.gb) L.push('• Memória: ' + i.gb);
     if (i.bateria === 'abaixo') L.push('• Bateria: abaixo de 40%');
     else if (i.bateria) L.push('• Bateria: ' + i.bateria + '%');
-    L.push('• ' + (i.trocado === 'sim' ? 'Trocado: ' + (i.trocadoDesc || 'sim') : 'Tudo original, sem troca de peça'));
-    if (i.quebrado === 'sim') L.push('• Obs: ' + (i.quebradoDesc || 'com detalhe'));
     if (i.faceid) L.push('• Face ID: ' + (i.faceid === 'sim' ? 'funcionando' : 'não funciona'));
     if (i.chip) L.push('• Chip: ' + (i.chip === 'sim' ? 'funcionando' : 'não funciona'));
     if (i.wifi) L.push('• Wi-Fi: ' + (i.wifi === 'sim' ? 'funcionando' : 'não funciona'));
@@ -2518,7 +2525,7 @@ window.__brikStart = function () {
     return L.join('\n');
   }
 
-  function msgItem(i) {
+  function msgItem(i, preco) {
     var L = [];
     L.push('*Brik* · ' + i.nome);
     L.push('');
@@ -2528,11 +2535,9 @@ window.__brikStart = function () {
     if (i.faceid) L.push('*Face ID:* ' + (i.faceid === 'sim' ? 'funcionando' : 'não funciona'));
     if (i.chip) L.push('*Chip:* ' + (i.chip === 'sim' ? 'funcionando' : 'não funciona'));
     if (i.wifi) L.push('*Wi-Fi:* ' + (i.wifi === 'sim' ? 'funcionando' : 'não funciona'));
-    if (i.trocado === 'sim') L.push('*Trocado:* ' + (i.trocadoDesc || 'sim'));
-    if (i.quebrado === 'sim') L.push('*Obs:* ' + (i.quebradoDesc || 'com detalhe'));
     if (i.caixa) L.push('*Com caixa:* ' + (i.caixa === 'sim' ? 'sim' : 'não'));
     L.push('');
-    L.push('*Valor:* ' + brl(i.venda));
+    L.push('*Valor:* ' + brl(preco != null ? preco : i.venda));
     L.push('');
     L.push('Qualquer dúvida me chama aqui.');
     return L.join('\n');
@@ -2547,10 +2552,48 @@ window.__brikStart = function () {
     return new File([arr], nome, { type: mime });
   }
 
+  function pedirPrecoDivulgar(i, titulo, cb) {
+    var velho = document.getElementById('pd-modal');
+    if (velho) velho.parentNode.removeChild(velho);
+    var d = document.createElement('div');
+    d.id = 'pd-modal';
+    d.style.cssText = 'position:fixed;inset:0;z-index:10000;background:rgba(0,0,0,.85);display:flex;align-items:center;justify-content:center;padding:18px;';
+    d.innerHTML =
+      '<div style="width:100%;max-width:400px;background:#0A0A0A;border:1px solid #39FF14;border-radius:16px;padding:18px;color:#EDEDED;font:15px/1.45 -apple-system,system-ui,sans-serif;box-sizing:border-box">' +
+        '<div style="font-weight:800;color:#39FF14;letter-spacing:.6px;font-size:13px">' + esc(titulo) + '</div>' +
+        '<div style="font-size:13px;color:#9A9A9A;margin:2px 0 12px">' + esc(i.nome) + ' · preço no estoque: ' + brl(i.venda) + '</div>' +
+        '<label for="pd-valor" style="display:block;font-size:12px;color:#9A9A9A;margin-bottom:4px">Valor nesta divulgação (R$)</label>' +
+        '<input id="pd-valor" type="text" inputmode="decimal" autocomplete="off" value="' + esc(String(num(i.venda)).replace('.', ',')) + '" style="width:100%;box-sizing:border-box;background:#111;border:1px solid #2A2A2A;border-radius:10px;color:#39FF14;padding:12px;font:700 20px -apple-system,system-ui,sans-serif">' +
+        '<div style="font-size:12px;color:#8A8A8A;margin-top:8px">Só muda nesta divulgação. O preço do aparelho no estoque não muda.</div>' +
+        '<div style="display:flex;gap:8px;margin-top:14px">' +
+          '<button id="pd-cancelar" type="button" style="flex:1;background:#111;color:#9A9A9A;border:1px solid #2A2A2A;border-radius:10px;padding:13px;font-weight:700;font-size:14px">Cancelar</button>' +
+          '<button id="pd-ok" type="button" style="flex:1;background:#39FF14;color:#000;border:0;border-radius:10px;padding:13px;font-weight:800;font-size:14px">Continuar</button>' +
+        '</div>' +
+      '</div>';
+    document.body.appendChild(d);
+    var inp = document.getElementById('pd-valor');
+    function fechar() { if (d.parentNode) d.parentNode.removeChild(d); }
+    function ok() {
+      var v = valorDigitado(inp.value);
+      if (!(v > 0)) { toast('Digite um valor maior que zero.'); try { inp.focus(); } catch (e) {} return; }
+      fechar();
+      cb(v);
+    }
+    document.getElementById('pd-ok').addEventListener('click', ok);
+    document.getElementById('pd-cancelar').addEventListener('click', fechar);
+    inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') ok(); });
+    d.addEventListener('click', function (e) { if (e.target === d) fechar(); });
+    setTimeout(function () { try { inp.focus(); inp.select(); } catch (e) {} }, 60);
+  }
+
   function enviarItem(i) {
+    pedirPrecoDivulgar(i, 'MANDAR NO WHATSAPP', function (preco) { enviarItemPreco(i, preco); });
+  }
+
+  function enviarItemPreco(i, preco) {
     var pacote = {
       nome: i.nome || 'Produto',
-      texto: msgItem(i),
+      texto: msgItem(i, preco),
       fotos: (i.fotos || []).slice(0, 6)
     };
     try {
@@ -2592,8 +2635,6 @@ window.__brikStart = function () {
     if (i.faceid) L.push('Face ID: ' + (i.faceid === 'sim' ? 'funcionando' : 'não funciona'));
     if (i.chip) L.push('Chip: ' + (i.chip === 'sim' ? 'funcionando' : 'não funciona'));
     if (i.wifi) L.push('Wi-Fi: ' + (i.wifi === 'sim' ? 'funcionando' : 'não funciona'));
-    if (i.trocado === 'sim') L.push('Trocado: ' + (i.trocadoDesc || 'sim'));
-    if (i.quebrado === 'sim') L.push('Obs: ' + (i.quebradoDesc || 'com detalhe'));
     if (i.caixa) L.push('Com caixa: ' + (i.caixa === 'sim' ? 'sim' : 'não'));
     return L.join('\n');
   }
@@ -2638,16 +2679,20 @@ window.__brikStart = function () {
   function gerarLink(i) {
     var falta = faltandoFicha(i);
     if (falta.length) { toast('Falta: ' + falta.join(', ') + '.'); return; }
+    pedirPrecoDivulgar(i, 'GERAR LINK', function (preco) { gerarLinkPreco(i, preco); });
+  }
+
+  function gerarLinkPreco(i, preco) {
     var src = (i.fotos && i.fotos[0]) || '';
     var tentativas = [[800, 0.62], [640, 0.55], [480, 0.5], [360, 0.45]];
     function publicar(foto) {
       var id = idCurto();
-      var doc = { n: i.nome, p: brl(i.venda), d: descricaoItem(i), em: Date.now() };
+      var doc = { n: i.nome, p: brl(preco), d: descricaoItem(i), em: Date.now() };
       if (foto) doc.f = [foto];
       var url = linkDoAparelho(i, id);
-      if (!window.BRIK || !window.BRIK.publicar) { abrirLinkModal(i, url); return; }
+      if (!window.BRIK || !window.BRIK.publicar) { abrirLinkModal(i, url, preco); return; }
       window.BRIK.publicar(id, doc).then(function () {
-        abrirLinkModal(i, url);
+        abrirLinkModal(i, url, preco);
       }).catch(function () {
         toast('Não consegui publicar o link. Confira a internet.');
       });
@@ -2679,17 +2724,18 @@ window.__brikStart = function () {
     } else { fallback(); }
   }
 
-  function abrirLinkModal(i, url) {
+  function abrirLinkModal(i, url, preco) {
     var velho = document.getElementById('lk-modal');
     if (velho) velho.parentNode.removeChild(velho);
-    var texto = '*Brik* · ' + i.nome + '\n' + brl(i.venda) + ' à vista no Pix\n\nDetalhes: ' + url;
+    var pv = preco != null ? preco : i.venda;
+    var texto = '*Brik* · ' + i.nome + '\n' + brl(pv) + ' à vista no Pix\n\nDetalhes: ' + url;
     var d = document.createElement('div');
     d.id = 'lk-modal';
     d.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.85);display:flex;align-items:center;justify-content:center;padding:18px;';
     d.innerHTML =
       '<div style="width:100%;max-width:430px;background:#0A0A0A;border:1px solid #39FF14;border-radius:16px;padding:18px;color:#EDEDED;font:15px/1.45 -apple-system,system-ui,sans-serif;box-sizing:border-box">' +
         '<div style="font-weight:800;color:#39FF14;letter-spacing:.6px;font-size:13px">LINK DO PRODUTO</div>' +
-        '<div style="font-size:13px;color:#9A9A9A;margin:2px 0 12px">' + esc(i.nome) + ' · ' + brl(i.venda) + '</div>' +
+        '<div style="font-size:13px;color:#9A9A9A;margin:2px 0 12px">' + esc(i.nome) + ' · ' + brl(pv) + '</div>' +
         '<input id="lk-url" readonly value="' + esc(url) + '" style="width:100%;box-sizing:border-box;background:#111;border:1px solid #2A2A2A;border-radius:10px;color:#39FF14;padding:10px;font:12px ui-monospace,monospace">' +
         '<div style="display:flex;gap:8px;margin-top:12px">' +
           '<button id="lk-copiar" style="flex:1;background:#39FF14;color:#000;border:0;border-radius:10px;padding:13px;font-weight:800;font-size:14px">Copiar</button>' +
@@ -2763,12 +2809,10 @@ window.__brikStart = function () {
     if (i.faceid) c.push('Face ID ' + (i.faceid === 'sim' ? 'ok' : 'ruim'));
     if (i.chip) c.push('chip ' + (i.chip === 'sim' ? 'ok' : 'ruim'));
     if (i.wifi) c.push('Wi-Fi ' + (i.wifi === 'sim' ? 'ok' : 'ruim'));
-    if (i.trocado === 'sim') c.push('trocado' + (i.trocadoDesc ? ': ' + i.trocadoDesc : ''));
-    if (i.quebrado === 'sim') c.push(i.quebradoDesc || 'com detalhe');
     if (i.caixa) c.push(i.caixa === 'sim' ? 'com caixa' : 'sem caixa');
     return c;
   }
-  function storyCanvas(i, imgs) {
+  function storyCanvas(i, imgs, preco) {
     var W = 1080, H = 1920, P = 72;
     var c = document.createElement('canvas');
     c.width = W; c.height = H;
@@ -2830,7 +2874,7 @@ window.__brikStart = function () {
 
     x.fillStyle = '#39FF14';
     x.font = '800 116px ' + fonte;
-    x.fillText(brl(i.venda), P, H - 300);
+    x.fillText(brl(preco != null ? preco : i.venda), P, H - 300);
 
     x.fillStyle = '#39FF14';
     x.fillRect(P, H - 250, 110, 6);
@@ -2840,16 +2884,17 @@ window.__brikStart = function () {
     x.fillText(FONE_BRIK, P, H - 124);
     return c;
   }
-  function storyChave(i) {
+  function storyChave(i, preco) {
     var f = i.fotos || [];
-    return [i.id, i.nome || '', i.venda || '', i.gb || '', i.bateria || '',
+    var pv = (preco != null && preco !== num(i.venda)) ? preco : '';
+    return [i.id, i.nome || '', i.venda || '', pv, i.gb || '', i.bateria || '',
       f.length, (f[0] || '').length, (f[1] || '').length].join('|');
   }
-  function storyBlob(i) {
+  function storyBlob(i, preco) {
     var fotos = (i.fotos || []).slice(0, 2);
     return Promise.all(fotos.map(carregarImg)).then(function (imgs) {
       var c;
-      try { c = storyCanvas(i, imgs); } catch (e) { return null; }
+      try { c = storyCanvas(i, imgs, preco); } catch (e) { return null; }
       return new Promise(function (res) {
         var pronto = false;
         function fim(b) { if (pronto) return; pronto = true; res(b); }
@@ -2869,10 +2914,10 @@ window.__brikStart = function () {
       });
     }).catch(function () { return null; });
   }
-  function gerarStory(i) {
-    var k = storyChave(i);
+  function gerarStory(i, preco) {
+    var k = storyChave(i, preco);
     if (storyCache[k]) return Promise.resolve(storyCache[k]);
-    return storyBlob(i).then(function (b) { if (b) storyCache[k] = b; return b; });
+    return storyBlob(i, preco).then(function (b) { if (b) storyCache[k] = b; return b; });
   }
   var preFila = [], preRodando = false;
   function preGerarStories() {
@@ -2898,10 +2943,10 @@ window.__brikStart = function () {
     try { return !!(navigator.canShare && navigator.share && navigator.canShare({ files: [file] })); }
     catch (e) { return false; }
   }
-  function mostrarStory(blob, i, nota) {
+  function mostrarStory(blob, i, nota, preco) {
     if (storyAtual && storyAtual.url) URL.revokeObjectURL(storyAtual.url);
     var url = URL.createObjectURL(blob);
-    storyAtual = { blob: blob, item: i, url: url };
+    storyAtual = { blob: blob, item: i, url: url, preco: preco };
     $('#story-img').src = url;
     $('#story-nota').textContent = nota || '';
     $('#story-modal').classList.add('is-on');
@@ -2933,7 +2978,7 @@ window.__brikStart = function () {
     var file = null;
     try { file = new File([storyAtual.blob], nome, { type: 'image/png' }); } catch (e) { file = null; }
     if (file && podeCompartilharArquivo(file)) {
-      navigator.share({ files: [file], text: msgItem(storyAtual.item) }).then(function () {
+      navigator.share({ files: [file], text: msgItem(storyAtual.item, storyAtual.preco) }).then(function () {
         $('#story-nota').textContent = 'Escolha o Instagram e toque em publicar.';
       }).catch(function (err) {
         if (err && err.name === 'AbortError') return;
@@ -2947,17 +2992,20 @@ window.__brikStart = function () {
   }
   function abrirStory(i, acao) {
     if (!i) return;
-    var k = storyChave(i);
+    pedirPrecoDivulgar(i, 'ARTE DO STORY', function (preco) { abrirStoryPreco(i, acao, preco); });
+  }
+  function abrirStoryPreco(i, acao, preco) {
+    var k = storyChave(i, preco);
     if (storyCache[k]) {
-      mostrarStory(storyCache[k], i, 'Arte pronta em 1080x1920.');
+      mostrarStory(storyCache[k], i, 'Arte pronta em 1080x1920.', preco);
       if (acao === 'baixar') baixarStory();
       else if (acao === 'compartilhar') compartilharStory();
       return;
     }
     toast('Montando a arte do story...');
-    gerarStory(i).then(function (blob) {
+    gerarStory(i, preco).then(function (blob) {
       if (!blob) { toast('Não consegui montar a arte. Confira se o produto tem foto.'); return; }
-      mostrarStory(blob, i, 'Arte pronta em 1080x1920. Toque em Compartilhar no story.');
+      mostrarStory(blob, i, 'Arte pronta em 1080x1920. Toque em Compartilhar no story.', preco);
     });
   }
 
@@ -3766,12 +3814,16 @@ function abrirFormItem() {
     titulo = titulo.replace(/\d+\s?GB/i, gb);
     if (bat && bat !== 'abaixo') titulo = titulo.replace(/Bateria \d+%/, 'Bateria ' + bat + '%');
     else { titulo = titulo.replace(/Bateria \d+%/, 'Bateria a confirmar'); avisos.push('Bateria não cadastrada: confirme a saúde da bateria antes de publicar.'); }
-    if (i.trocado === 'sim') titulo = titulo.replace(/Original/i, 'Trocado');
+    if (i.trocado === 'sim') titulo = titulo.replace(/\s*—\s*Original/i, '');
 
     var L = [];
     L.push('Pegando os iPhone de entrada 🔥');
-    L.push(nome + ' ' + gb + ' ' + reg.cor + ' — ' + (i.trocado === 'sim' ? 'trocado' + (i.trocadoDesc ? ' (' + i.trocadoDesc + ')' : '') : 'original') + (bat && bat !== 'abaixo' ? ', bateria ' + bat + '%' : '') + (i.quebrado === 'sim' ? ', com detalhe: ' + (i.quebradoDesc || 'ver fotos') : ', sem detalhes na tela e na carcaça') + '.');
-    L.push(bat && bat !== 'abaixo' ? reg.gancho : reg.gancho.replace(/bateria \d+%/i, 'bateria a confirmar'));
+    L.push(nome + ' ' + gb + ' ' + reg.cor + (bat && bat !== 'abaixo' ? ', bateria ' + bat + '%' : '') + '.');
+    var gancho = reg.gancho;
+    if (i.trocado === 'sim') gancho = gancho.replace(/,?\s*original\b/gi, '').replace(/\boriginal,?\s*/gi, '');
+    if (i.quebrado === 'sim') gancho = gancho.replace(/,?\s*sem detalhes\b/gi, '');
+    gancho = gancho.replace(/\s+,/g, ',').replace(/,\s*\./g, '.').replace(/\s{2,}/g, ' ').replace(/,\s*$/, '.');
+    L.push(bat && bat !== 'abaixo' ? gancho : gancho.replace(/bateria \d+%/i, 'bateria a confirmar'));
     L.push('Acompanha capinha, película e carregador.');
     L.push('Parcelamos em até 18 vezes ou no Pix com desconto.');
     L.push('Aceito seu iPhone usado na troca (avaliação na hora).');
@@ -3785,7 +3837,7 @@ function abrirFormItem() {
   function fbEtapa(p) {
     if (p < 18) return ['Lendo o aparelho', 'Modelo, memória, bateria e estado'];
     if (p < 40) return ['Comparando com anúncios do Marketplace e da OLX', 'Vendas parecidas do mesmo modelo'];
-    if (p < 62) return ['Ajustando pelo estado e pela bateria', 'Original, trocado, detalhes e saúde da bateria'];
+    if (p < 62) return ['Ajustando pelo estado e pela bateria', 'Saúde da bateria e estado do aparelho'];
     if (p < 82) return ['Calculando o preço que gira', 'Faixa de mercado x condição do aparelho'];
     if (p < 100) return ['Montando título e descrição', 'Texto pronto para colar no anúncio'];
     return ['Pesquisa concluída', 'Título, descrição e preço prontos'];
@@ -3834,6 +3886,8 @@ function abrirFormItem() {
     document.getElementById('fb-titulo').textContent = r.titulo;
     document.getElementById('fb-desc').textContent = r.desc;
     document.getElementById('fb-preco').textContent = brl(r.ideal);
+    var inpV = document.getElementById('fb-valor');
+    if (inpV) inpV.value = String(r.ideal).replace('.', ',');
     document.getElementById('fb-preco-sub').textContent = 'Faixa de mercado: ' + brl(r.lo) + ' a ' + brl(r.hi);
     var nota = 'Seu preço no painel: ' + brl(fbItem.venda) + '.';
     if (num(fbItem.venda) > r.ideal * 1.05) nota += ' Está acima do que gira: pode demorar mais para vender.';
@@ -3861,6 +3915,11 @@ function abrirFormItem() {
       copiarTexto(fbRes.desc, function (deu) { toast(deu ? 'Descrição copiada. Cole no anúncio e escolha as fotos.' : 'Toque e segure para copiar a descrição.'); });
       var w = window.open('https://www.facebook.com/marketplace/create/item', '_blank');
       if (!w) toast('Libere a janela nova no Safari e toque de novo.');
+    });
+    var inpV = document.getElementById('fb-valor');
+    if (inpV) inpV.addEventListener('input', function () {
+      var v = valorDigitado(inpV.value);
+      document.getElementById('fb-preco').textContent = brl(v > 0 ? v : 0);
     });
     var bVol = document.getElementById('fb-voltar');
     if (bVol) bVol.addEventListener('click', function () { irPara('brique'); });

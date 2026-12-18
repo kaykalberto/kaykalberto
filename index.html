@@ -4474,6 +4474,11 @@ $('#caixa-fechar').addEventListener('click', fecharCaixa);
   $('#lista-emp').addEventListener('click', function (ev) {
     var b = ev.target.closest('[data-acao]'); if (!b) return;
     var id = b.closest('.item').getAttribute('data-id');
+    if (b.getAttribute('data-acao') === 'toggle-emp') {
+      if (empsAbertos[id]) delete empsAbertos[id]; else empsAbertos[id] = true;
+      renderEmp();
+      return;
+    }
     var e = db.emprestimos.filter(function (x) { return x.id === id; })[0];
     if (!e) return;
     acaoEmp(e, b.getAttribute('data-acao'), b);

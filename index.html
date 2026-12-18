@@ -468,7 +468,7 @@ main{padding:22px 0 90px}
 /* ── ajustes: página que desliza por cima ── */
 .brik-gear{display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;padding:0;border-radius:50%}
 .brik-gear svg{display:block}
-.aj{position:fixed;inset:0;z-index:70;background:var(--bk-bg);transform:translateX(100%);visibility:hidden;transition:transform .34s cubic-bezier(.22,.9,.24,1),visibility .34s;overflow:hidden}
+.aj{position:fixed;inset:0 0 calc(76px + env(safe-area-inset-bottom)) 0;z-index:70;background:var(--bk-bg);transform:translateX(100%);visibility:hidden;transition:transform .34s cubic-bezier(.22,.9,.24,1),visibility .34s;overflow:hidden}
 .aj.is-on{transform:none;visibility:visible}
 .aj-screen{position:absolute;inset:0;background:var(--bk-bg);transform:translateX(100%);transition:transform .3s cubic-bezier(.22,.9,.24,1);overflow-y:auto;-webkit-overflow-scrolling:touch;display:flex;flex-direction:column;will-change:transform}
 .aj-screen.is-on{transform:none}
@@ -676,6 +676,10 @@ textarea:focus{outline:none;border-color:var(--bk-neon)}
 .item-linha .linha-txt small{display:block;color:var(--bk-muted);font-size:12px;margin-top:2px}
 .item-linha .linha-val{flex:0 0 auto;display:flex;flex-direction:column;align-items:flex-end;gap:2px;font-size:11px;color:var(--bk-muted);white-space:nowrap}
 .item-linha .linha-val b{color:var(--bk-text);font-size:13px}
+.item-linha .linha-val b.v-late{color:var(--bk-danger)}
+.item-linha .linha-txt b.v-late{color:var(--bk-danger)}
+.emp-total{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;margin:0 0 9px;border:1px solid var(--bk-line);border-radius:12px;background:var(--bk-surface);font-size:12.5px;color:var(--bk-muted)}
+.emp-total b{color:var(--bk-neon);font-size:15px;font-variant-numeric:tabular-nums}
 .item-det{display:grid;grid-template-columns:minmax(0,2.2fr) repeat(3,minmax(0,1fr)) minmax(0,210px);gap:12px;align-items:center;padding:12px 14px 14px;border-top:1px solid var(--bk-line)}
 .item-det[hidden]{display:none}
 @media (max-width:760px){
@@ -1539,6 +1543,7 @@ window.__BRIK_DB = null;
         <button class="chip" data-g="1">Com garantia</button>
       </div>
     </div>
+    <div class="emp-total" id="emp-total"></div>
     <div id="lista-emp"></div>
   </section>
 
@@ -2348,6 +2353,7 @@ window.__brikStart = function () {
   }
 
   var itensAbertos = {}, todosAbertos = false;
+  var empsAbertos = {};
   function renderItens() {
     var itens = db.itens.slice();
     var estoque = itens.filter(function (i) { return i.status === 'estoque'; });
@@ -3443,6 +3449,13 @@ function abrirFormItem() {
     });
 
     var box = $('#lista-emp');
+    var totalLista = lista.reduce(function (s, e) { return s + totalEmp(e); }, 0);
+    var totEl = $('#emp-total');
+    if (totEl) {
+      totEl.innerHTML = lista.length
+        ? '<span>Total a receber' + (filtroEmp === 'pagos' ? ' (pagos)' : '') + ' · ' + lista.length + (lista.length === 1 ? ' empréstimo' : ' empréstimos') + '</span><b>' + brl(totalLista) + '</b>'
+        : '';
+    }
     if (!lista.length) {
       box.innerHTML = filtroGarantia
         ? '<div class="empty"><b>Nenhum empréstimo com garantia</b>Preencha a garantia empenhada no cadastro do empréstimo para ele aparecer aqui.</div>'
@@ -3458,6 +3471,7 @@ function abrirFormItem() {
                      : '<button class="btn ghost mini" data-acao="msg-emp">Copiar cobrança</button>';
       var extra = (!e.pago && atr > 0) ? '<small>+' + brl(atr) + ' de atraso</small>' : '';
       var cor = e.pago ? '' : (s.d < 0 ? 'v-late' : (s.d <= 1 ? 'v-soon' : 'v-ok'));
+      var atrasado = !e.pago && s.d < 0;
       var g = e.garantia;
       var gRow = '';
       if (g && g.desc) {
@@ -3467,17 +3481,31 @@ function abrirFormItem() {
           (num(g.valor) > 0 ? '<span class="g-val">' + brl(g.valor) + '</span>' : '') +
           '<span class="pill ' + gCls + '">' + gTxt + '</span></div>';
       }
-      return '<div class="item" data-id="' + e.id + '">' +
-        '<div class="name"><b>' + esc(e.cliente) + '</b><small><span class="pill ' + s.cls + '">' + s.txt + '</span> pegou ' + dataBR(e.data) + ' · vence ' + dataBR(e.vencimento) + '</small></div>' +
-        '<div class="cell"><span>Emprestado</span><b>' + brl(e.valor) + '</b></div>' +
-        '<div class="cell"><span>Vai voltar</span><b>' + brl(e.voltar) + '</b></div>' +
-        '<div class="cell"><span>A receber hoje</span><b class="' + cor + '">' + brl(total) + '</b>' + extra + '</div>' +
-        '<div class="acts">' +
-          '<button class="btn ghost mini" data-acao="pix-emp">Pix</button>' + zap +
-          '<button class="btn ghost mini" data-acao="pago-emp">' + (e.pago ? 'Reabrir' : 'Recebi') + '</button>' +
-          '<button class="btn ghost mini" data-acao="editar-emp">Editar</button>' +
-          '<button class="btn danger mini" data-acao="apagar-emp">Apagar</button>' +
-        '</div>' + gRow +
+      var aberto = !!empsAbertos[e.id];
+      return '<div class="item item-col' + (aberto ? ' is-open' : '') + '" data-id="' + e.id + '">' +
+        '<button class="item-linha" type="button" data-acao="toggle-emp">' +
+          '<span class="chev">' + (aberto ? '▾' : '▸') + '</span>' +
+          '<span class="linha-txt"><b' + (atrasado ? ' class="v-late"' : '') + '>' + esc(e.cliente) + '</b></span>' +
+          '<span class="linha-val">' +
+            '<span>Emprestado <b>' + brl(e.valor) + '</b></span>' +
+            '<span>A receber <b' + (atrasado ? ' class="v-late"' : '') + '>' + brl(total) + '</b></span>' +
+          '</span>' +
+        '</button>' +
+        '<div class="item-det"' + (aberto ? '' : ' hidden') + '>' +
+          '<div class="name"><div class="txt"><b>' + esc(e.cliente) + '</b>' +
+            '<small><span class="pill ' + s.cls + '">' + s.txt + '</span> pegou ' + dataBR(e.data) + ' · vence ' + dataBR(e.vencimento) + '</small>' +
+            '<small>Juros ' + brl(jurosEmp(e)) + ' (' + pctTxt(pctEmp(e)) + '%)' + (atrasado && atr > 0 ? ' · atraso ' + brl(atr) : '') + '</small>' +
+          '</div></div>' +
+          '<div class="cell"><span>Emprestado</span><b>' + brl(e.valor) + '</b></div>' +
+          '<div class="cell"><span>Vai voltar</span><b>' + brl(e.voltar) + '</b></div>' +
+          '<div class="cell"><span>A receber hoje</span><b class="' + cor + '">' + brl(total) + '</b>' + extra + '</div>' +
+          '<div class="acts">' +
+            '<button class="btn ghost mini" data-acao="pix-emp">Pix</button>' + zap +
+            '<button class="btn ghost mini" data-acao="pago-emp">' + (e.pago ? 'Reabrir' : 'Recebi') + '</button>' +
+            '<button class="btn ghost mini" data-acao="editar-emp">Editar</button>' +
+            '<button class="btn danger mini" data-acao="apagar-emp">Apagar</button>' +
+          '</div>' + gRow +
+        '</div>' +
       '</div>';
     }).join('');
     renderFuturo();
@@ -3840,6 +3868,7 @@ function abrirFormItem() {
 
   /* ── navegação ── */
   function irPara(v) {
+    if (document.body.classList.contains('aj-aberto')) ajFechar();
     $$('.tab').forEach(function (b) {
       var on = b.getAttribute('data-view') === v;
       b.classList.toggle('is-on', on);
@@ -3860,11 +3889,7 @@ function abrirFormItem() {
   function deslizarAba(dir) {
     var sm = document.getElementById('sair-modal');
     if (sm && !sm.hidden) return;
-    if (document.body.classList.contains('aj-aberto')) {
-      if (dir > 0) { ajFechar(); abrirMarketplace(); }
-      else { ajFechar(); irPara('imei'); }
-      return;
-    }
+    if (document.body.classList.contains('aj-aberto')) return;
     if (abaAtual() === 'facebook') { if (dir < 0) irPara('brique'); return; }
     var i = ORDEM_ABAS.indexOf(abaAtual());
     if (i < 0) i = 0;
@@ -4258,6 +4283,12 @@ $('#caixa-fechar').addEventListener('click', fecharCaixa);
       renderItens();
       return;
     }
+    if (acao === 'toggle-emp') {
+      var idE = b.closest('.item').getAttribute('data-id');
+      if (empsAbertos[idE]) delete empsAbertos[idE]; else empsAbertos[idE] = true;
+      renderEmp();
+      return;
+    }
     var id = b.closest('.item').getAttribute('data-id');
     if (acao === 'market-item') {
       var itM = db.itens.filter(function (x) { return x.id === id; })[0];
@@ -4493,7 +4524,7 @@ $('#caixa-fechar').addEventListener('click', fecharCaixa);
   });
 
   $('#btn-copiar-backup').addEventListener('click', function () {
-    $('#backup').value = JSON.stringify(db, null, 2);
+    $('#backup').value = copiaDados();
     copiar($('#backup').value, 'Cópia copiada. Guarde no bloco de notas.');
   });
 
@@ -4530,10 +4561,19 @@ $('#caixa-fechar').addEventListener('click', fecharCaixa);
 /* ── ajustes: página que desliza por cima ── */
   var aj = document.getElementById('aj');
 
+  function copiaDados() {
+    var copia = JSON.parse(JSON.stringify(db));
+    (copia.itens || []).forEach(function (it) { delete it.fotos; });
+    return JSON.stringify(copia, null, 2);
+  }
   function ajIr(id) {
     $$('.aj-screen').forEach(function (sc) { sc.classList.toggle('is-on', sc.id === id); });
     var alvo = document.getElementById(id);
     if (alvo) alvo.scrollTop = 0;
+    if (id === 'aj-dados') {
+      var bk = document.getElementById('backup');
+      if (bk && !bk.value) bk.value = copiaDados();
+    }
   }
   function ajFechar() {
     if (!aj) return;
@@ -4619,8 +4659,6 @@ $('#caixa-fechar').addEventListener('click', fecharCaixa);
     if (cn) cn.value = db.cfg.usuarioNome || '';
     var il = document.getElementById('indica-link');
     if (il) il.textContent = linkIndicacao();
-    var bk = document.getElementById('backup');
-    if (bk) bk.value = JSON.stringify(db, null, 2);
     renderPlanos();
     renderUsuarios();
   }
@@ -4705,7 +4743,9 @@ $('#caixa-fechar').addEventListener('click', fecharCaixa);
   if (abrirMk) abrirMk.addEventListener('click', abrirMarketplace);
 
   var abrirAj = document.getElementById('abrir-ajustes');
-  if (abrirAj) abrirAj.addEventListener('click', ajAbrir);
+  if (abrirAj) abrirAj.addEventListener('click', function () {
+    if (aj && aj.classList.contains('is-on')) ajFechar(); else ajAbrir();
+  });
   var fecharAj = document.getElementById('aj-fechar');
   if (fecharAj) fecharAj.addEventListener('click', ajFechar);
   $$('[data-aj]').forEach(function (b) {

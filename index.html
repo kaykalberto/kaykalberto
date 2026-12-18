@@ -666,7 +666,21 @@ textarea:focus{outline:none;border-color:var(--bk-neon)}
 .garantia .g-val{color:var(--bk-text);font-weight:600}
 .garantia .pill{margin-left:auto}
 
+.itens-topo{display:flex;justify-content:flex-end;margin:0 0 8px}
+.item.item-col{display:block;padding:0;overflow:hidden}
+.item-linha{display:flex;align-items:center;gap:10px;width:100%;background:transparent;border:0;color:inherit;text-align:left;padding:12px 14px;cursor:pointer;font:inherit}
+.item-linha .chev{flex:0 0 auto;width:16px;text-align:center;color:#39FF14;font-size:13px;line-height:1}
+.item-linha .thumb{flex:0 0 auto}
+.item-linha .linha-txt{flex:1 1 auto;min-width:0}
+.item-linha .linha-txt b{display:block;font-weight:600;font-size:15px;overflow-wrap:anywhere}
+.item-linha .linha-txt small{display:block;color:var(--bk-muted);font-size:12px;margin-top:2px}
+.item-linha .linha-val{flex:0 0 auto;display:flex;flex-direction:column;align-items:flex-end;gap:2px;font-size:11px;color:var(--bk-muted);white-space:nowrap}
+.item-linha .linha-val b{color:var(--bk-text);font-size:13px}
+.item-det{display:grid;grid-template-columns:minmax(0,2.2fr) repeat(3,minmax(0,1fr)) minmax(0,210px);gap:12px;align-items:center;padding:12px 14px 14px;border-top:1px solid var(--bk-line)}
+.item-det[hidden]{display:none}
 @media (max-width:760px){
+  .item-det{grid-template-columns:1fr 1fr;gap:10px}
+  .item-det .name{grid-column:1/-1}
   .tabs{flex-wrap:wrap;justify-content:center}
   .tab{padding:8px 12px;font-size:12.5px}
   .kpis{grid-template-columns:1fr 1fr}
@@ -1414,6 +1428,9 @@ window.__BRIK_DB = null;
         <button class="chip" data-f="estoque">Em estoque</button>
         <button class="chip" data-f="saiu">Vendidos e trocados</button>
       </div>
+    </div>
+    <div class="itens-topo">
+      <button class="btn ghost mini" type="button" id="toggle-todos">Abrir todos</button>
     </div>
     <div id="lista-itens"></div>
   </section>
@@ -2271,6 +2288,7 @@ window.__brikStart = function () {
     el.textContent = brl(vendasFut);
   }
 
+  var itensAbertos = {}, todosAbertos = false;
   function renderItens() {
     var itens = db.itens.slice();
     var estoque = itens.filter(function (i) { return i.status === 'estoque'; });
@@ -2342,7 +2360,14 @@ window.__brikStart = function () {
       if (i.origem) flags.push('origem: ' + esc(i.origem));
       if (i.imei) flags.push('IMEI ' + esc(i.imei) + (i.imeiData ? ' · ' + dataBR(i.imeiData) : ''));
       var imeiPill = i.imei ? '<span class="pill ' + sitClasse(i.imeiSit || 'nao') + '">' + sitRotulo(i.imeiSit || 'nao') + '</span> ' : '';
-      return '<div class="item" data-id="' + i.id + '">' +
+      var aberto = !!itensAbertos[i.id];
+      return '<div class="item item-col' + (aberto ? ' is-open' : '') + '" data-id="' + i.id + '">' +
+        '<button class="item-linha" type="button" data-acao="toggle-item">' +
+          '<span class="chev">' + (aberto ? '▾' : '▸') + '</span>' + foto +
+          '<span class="linha-txt"><b>' + esc(i.nome) + '</b><small>' + rotulo + (itemQtd(i) > 1 ? ' · ' + itemQtd(i) + ' un' : '') + '</small></span>' +
+          '<span class="linha-val"><span>Custo <b>' + brl(itemCusto(i)) + '</b></span><span>Venda <b>' + brl(i.venda) + '</b></span></span>' +
+        '</button>' +
+        '<div class="item-det"' + (aberto ? '' : ' hidden') + '>' +
         '<div class="name">' + foto + '<div class="txt">' +
           '<b>' + esc(i.nome) + '</b>' +
           '<small><span class="pill ' + cls + '">' + rotulo + '</span> ' + imeiPill + specs.join(' · ') + '</small>' +
@@ -2362,6 +2387,7 @@ window.__brikStart = function () {
             '<div class="share-btns">' +
               '<button class="btn ghost mini" data-acao="zap-item">WhatsApp</button>' +
               '<button class="btn ghost mini" data-acao="story-share">Instagram</button>' +
+              '<button class="btn ghost mini" data-acao="market-item">Marketplace</button>' +
               (falta.length
                 ? '<button class="btn ghost mini" data-acao="link-item" disabled>Gerar link</button>'
                 : '<button class="btn primary mini" data-acao="link-item">Gerar link</button>') +
@@ -2373,11 +2399,25 @@ window.__brikStart = function () {
             '<button class="btn danger mini" data-acao="apagar-item">Apagar</button>' +
           '</div>' +
         '</div>' +
+        '</div>' +
       '</div>';
     }).join('');
+    var bt = $('#toggle-todos');
+    if (bt) bt.textContent = todosAbertos ? 'Fechar todos' : 'Abrir todos';
     preGerarStories();
     renderFuturo();
   }
+
+  (function () {
+    var bt = document.getElementById('toggle-todos');
+    if (!bt) return;
+    bt.addEventListener('click', function () {
+      todosAbertos = !todosAbertos;
+      itensAbertos = {};
+      if (todosAbertos) db.itens.forEach(function (i) { itensAbertos[i.id] = true; });
+      renderItens();
+    });
+  })();
 
   function msgItem(i) {
     var L = [];
@@ -3914,8 +3954,24 @@ $('#caixa-fechar').addEventListener('click', fecharCaixa);
       return;
     }
     var b = ev.target.closest('[data-acao]'); if (!b) return;
-    var id = b.closest('.item').getAttribute('data-id');
     var acao = b.getAttribute('data-acao');
+    if (acao === 'toggle-item') {
+      var idT = b.closest('.item').getAttribute('data-id');
+      if (itensAbertos[idT]) delete itensAbertos[idT]; else itensAbertos[idT] = true;
+      renderItens();
+      return;
+    }
+    var id = b.closest('.item').getAttribute('data-id');
+    if (acao === 'market-item') {
+      var itM = db.itens.filter(function (x) { return x.id === id; })[0];
+      if (!itM) return;
+      copiarTexto(msgItem(itM), function (deu) {
+        toast(deu ? 'Descrição copiada. Cole no anúncio do Marketplace e escolha as fotos.' : 'Toque e segure para copiar a descrição.');
+      });
+      var wM = window.open('https://www.facebook.com/marketplace/create/item', '_blank');
+      if (!wM) toast('Libere a janela nova no Safari e toque de novo.');
+      return;
+    }
     if (acao === 'editar-item') editarItem(id);
     if (acao === 'vender-item') {
       b.classList.add('is-press');

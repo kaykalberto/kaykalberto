@@ -767,6 +767,18 @@ body.pin-lock{overflow:hidden}
 .caixa-hero .caixa-parts.parts-3 b{font-size:15px}
 #bloco-caixa[hidden]{display:none}
 </style>
+<style>
+.fb-barra{height:14px;border-radius:99px;background:#1b1b1b;border:1px solid var(--bk-line);overflow:hidden;margin:14px 0 10px}
+.fb-barra i{display:block;height:100%;width:0;background:var(--bk-neon);border-radius:99px;transition:width .18s linear}
+.fb-pct{display:flex;align-items:baseline;gap:10px}
+.fb-pct b{font-size:22px;color:var(--bk-neon)}
+.fb-pct span{font-size:13px;color:var(--bk-muted,#9a9a9a)}
+.fb-titulo{margin:8px 0 0;font-size:16px;font-weight:700;line-height:1.35}
+.fb-desc{margin:8px 0 0;white-space:pre-wrap;font-family:inherit;font-size:14px;line-height:1.5;color:var(--bk-text)}
+.fb-nota{margin:10px 0 0;font-size:13px;color:var(--bk-muted,#9a9a9a)}
+.fb-go{width:100%;margin-top:14px;font-size:16px;padding:16px}
+.fb-voltar{width:100%;margin-top:10px}
+</style>
 </head>
 <body>
 
@@ -1621,6 +1633,53 @@ window.__BRIK_DB = null;
 
     <div class="list-head"><h2>Conferidos</h2></div>
     <div id="lista-imei"></div>
+  </section>
+
+  <!-- ══ DIVULGAR NO FACEBOOK ══ -->
+  <section class="view" id="view-facebook">
+    <div class="head">
+      <div>
+        <h1>Divulgar no Facebook</h1>
+        <p id="fb-sub">Anúncio pronto para o Marketplace.</p>
+      </div>
+    </div>
+
+    <div class="bloco" id="fb-pesquisa">
+      <h2 id="fb-etapa">Pesquisando...</h2>
+      <div class="fb-barra"><i id="fb-barra-fill"></i></div>
+      <div class="fb-pct"><b id="fb-pct">0%</b><span id="fb-status">Preparando a pesquisa</span></div>
+    </div>
+
+    <div id="fb-resultado" hidden>
+      <div class="bloco">
+        <div class="bloco-top">
+          <h2>Título do anúncio</h2>
+          <button class="btn ghost mini" type="button" id="fb-copiar-titulo">Copiar</button>
+        </div>
+        <p class="fb-titulo" id="fb-titulo"></p>
+      </div>
+
+      <div class="bloco">
+        <div class="bloco-top">
+          <h2>Descrição</h2>
+          <button class="btn ghost mini" type="button" id="fb-copiar-desc">Copiar</button>
+        </div>
+        <pre class="fb-desc" id="fb-desc"></pre>
+      </div>
+
+      <div class="bloco">
+        <h2>Preço ideal</h2>
+        <div class="estoque-hero">
+          <span>Anuncie por</span>
+          <b id="fb-preco">R$ 0,00</b>
+          <small id="fb-preco-sub"></small>
+        </div>
+        <p class="fb-nota" id="fb-preco-nota"></p>
+      </div>
+
+      <button class="btn primary fb-go" type="button" id="fb-divulgar">Divulgar no Facebook</button>
+      <button class="btn ghost fb-voltar" type="button" id="fb-voltar">Voltar para o Brik</button>
+    </div>
   </section>
 
 </main>
@@ -3576,6 +3635,208 @@ function abrirFormItem() {
       : 'Coloque o prazo em dias para ver o juros ao dia.';
   }
 
+
+  /* ── divulgar no Facebook ── */
+  var FB_TABELA = [
+    { m: 'iPhone 11', cor: 'Preto', base: '64GB', faixas: { '64GB': [1200, 1550], '128GB': [1250, 1600], '256GB': [1300, 1650] }, gira: 1290, titulo: 'iPhone 11 64GB Preto — Bateria 85% — Original', gancho: 'iPhone 11 original, bateria 85%, sem detalhes. Ideal pra primeiro iPhone.' },
+    { m: 'iPhone 11 Pro', cor: 'Verde', base: '64GB', faixas: { '64GB': [1350, 1700], '128GB': [1400, 1750], '256GB': [1450, 1800] }, gira: 1400, titulo: 'iPhone 11 Pro 64GB Verde — Bateria 84% — Original', gancho: '11 Pro com tela OLED e 3 câmeras, bateria 84%, original.' },
+    { m: 'iPhone 11 Pro Max', cor: 'Dourado', base: '64GB', faixas: { '64GB': [1550, 2000], '128GB': [1600, 2050], '256GB': [1650, 2100] }, gira: 1650, titulo: 'iPhone 11 Pro Max 64GB Dourado — Bateria 85% — Original', gancho: '11 Pro Max, bateria que dura o dia todo, original.' },
+    { m: 'iPhone 12', cor: 'Azul', base: '64GB', faixas: { '64GB': [1450, 1850], '128GB': [1500, 1900], '256GB': [1550, 2000] }, gira: 1500, titulo: 'iPhone 12 64GB Azul — Bateria 88% — Aceito troca', gancho: 'iPhone 12 5G, bateria 88%, aceito iPhone de entrada na troca.' },
+    { m: 'iPhone 12 Pro', cor: 'Grafite', base: '128GB', faixas: { '128GB': [2000, 2600], '256GB': [2100, 2700], '512GB': [2250, 2900] }, gira: 2150, titulo: 'iPhone 12 Pro 128GB Grafite — Bateria 85% — Original', gancho: '12 Pro com 3 câmeras e 128GB, bateria 85%, original.' },
+    { m: 'iPhone 12 Pro Max', cor: 'Azul', base: '128GB', faixas: { '128GB': [2150, 2750], '256GB': [2250, 2850], '512GB': [2400, 3050] }, gira: 2300, titulo: 'iPhone 12 Pro Max 128GB Azul — Bateria 86% — Original', gancho: '12 Pro Max, tela grande, bateria 86%, original.' },
+    { m: 'iPhone 13', cor: 'Meia-noite', base: '128GB', faixas: { '128GB': [1750, 2250], '256GB': [1800, 2350], '512GB': [2000, 2600] }, gira: 1850, titulo: 'iPhone 13 128GB Meia-noite — Bateria 89% — Original', gancho: 'iPhone 13 128GB, bateria 89%, o mais procurado. Parcelo em até 18x.' },
+    { m: 'iPhone 13 Pro', cor: 'Grafite', base: '128GB', faixas: { '128GB': [2150, 2750], '256GB': [2250, 2850], '512GB': [2400, 3100], '1TB': [2600, 3350] }, gira: 2300, titulo: 'iPhone 13 Pro 128GB Grafite — Bateria 87% — Original', gancho: '13 Pro com tela 120Hz, bateria 87%, original.' },
+    { m: 'iPhone 13 Pro Max', cor: 'Dourado', base: '128GB', faixas: { '128GB': [2500, 3200], '256GB': [2550, 3300] }, gira: 2650, titulo: 'iPhone 13 Pro Max 128GB Dourado — Bateria 86% — Original', gancho: '13 Pro Max, bateria 86%, tela grande, original.' },
+    { m: 'iPhone 14', cor: 'Estelar', base: '128GB', faixas: { '128GB': [1950, 2500], '256GB': [2050, 2600], '512GB': [2250, 2900] }, gira: 2050, titulo: 'iPhone 14 128GB Estelar — Bateria 90% — Original', gancho: 'iPhone 14 128GB, bateria 90%, original, com capinha e película.' },
+    { m: 'iPhone 14 Pro', cor: 'Roxo', base: '128GB', faixas: { '128GB': [2550, 3250], '256GB': [2650, 3400], '512GB': [2850, 3700] }, gira: 2700, titulo: 'iPhone 14 Pro 128GB Roxo — Bateria 88% — Original', gancho: '14 Pro com Dynamic Island, bateria 88%, original.' },
+    { m: 'iPhone 14 Pro Max', cor: 'Roxo', base: '128GB', faixas: { '128GB': [2850, 3700], '256GB': [2950, 3800], '512GB': [3200, 4100] }, gira: 3000, titulo: 'iPhone 14 Pro Max 128GB Roxo — Bateria 89% — Original', gancho: '14 Pro Max, bateria 89%, original, parcelo em até 18x.' },
+    { m: 'iPhone 15', cor: 'Azul', base: '128GB', faixas: { '128GB': [2300, 2950], '256GB': [2400, 3100], '512GB': [2550, 3300] }, gira: 2450, titulo: 'iPhone 15 128GB Azul — Bateria 92% — USB-C — Original', gancho: 'iPhone 15 USB-C, bateria 92%, original.' },
+    { m: 'iPhone 15 Pro', cor: 'Titânio', base: '128GB', faixas: { '128GB': [2800, 3650], '256GB': [2900, 3750], '512GB': [3100, 4000] }, gira: 3000, titulo: 'iPhone 15 Pro 128GB Titânio — Bateria 90% — Original', gancho: '15 Pro em titânio, bateria 90%, original.' },
+    { m: 'iPhone 15 Pro Max', cor: 'Titânio', base: '256GB', faixas: { '256GB': [3500, 4500] }, gira: 3800, titulo: 'iPhone 15 Pro Max 256GB Titânio — Bateria 91% — Original', gancho: '15 Pro Max 256GB, bateria 91%, original.' },
+    { m: 'iPhone 16', cor: 'Ultramarino', base: '128GB', faixas: { '128GB': [2950, 3800], '256GB': [3100, 4000], '512GB': [3300, 4250] }, gira: 3200, titulo: 'iPhone 16 128GB Ultramarino — Bateria 95% — Lacrado', gancho: 'iPhone 16 lacrado, 128GB, com nota e garantia.' },
+    { m: 'iPhone 16e', cor: 'Preto', base: '128GB', faixas: { '128GB': [2000, 2600], '256GB': [2100, 2750], '512GB': [2350, 3000] }, gira: 2150, titulo: 'iPhone 16e 128GB Preto — Bateria 96% — Lacrado', gancho: '16e lacrado, o iPhone novo mais barato, com Apple Intelligence.' },
+    { m: 'iPhone 16 Pro', cor: 'Titânio', base: '128GB', faixas: { '128GB': [3900, 5050], '256GB': [4000, 5200], '512GB': [4250, 5500], '1TB': [4450, 5750] }, gira: 4200, titulo: 'iPhone 16 Pro 128GB Titânio — Bateria 94% — Original', gancho: '16 Pro, bateria 94%, original, parcelo em até 18x.' },
+    { m: 'iPhone 16 Pro Max', cor: 'Titânio', base: '256GB', faixas: { '256GB': [4400, 5700], '512GB': [4650, 5950], '1TB': [4850, 6250] }, gira: 4700, titulo: 'iPhone 16 Pro Max 256GB Titânio — Bateria 95% — Original', gancho: '16 Pro Max 256GB, bateria 95%, original.' }
+  ];
+
+  function fbNorm(t) {
+    return String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim();
+  }
+  function fbAchar(nome) {
+    var n = fbNorm(nome);
+    var melhor = null;
+    for (var i = 0; i < FB_TABELA.length; i++) {
+      var k = fbNorm(FB_TABELA[i].m);
+      if (n === k) return FB_TABELA[i];
+      if (n.indexOf(k) > -1 && (!melhor || k.length > fbNorm(melhor.m).length)) melhor = FB_TABELA[i];
+    }
+    return melhor;
+  }
+  function fbCustoBateria(nome) {
+    var m = fbNorm(nome);
+    if (m.indexOf('16 pro') > -1) return 999;
+    if (m.indexOf('16') > -1) return 839;
+    if (m.indexOf('15') > -1 || m.indexOf('14') > -1) return 839;
+    return 769;
+  }
+  function fbCustoTela(nome) {
+    var m = fbNorm(nome);
+    if (m.indexOf('pro max') > -1) return 3329;
+    if (m.indexOf('pro') > -1) return 2849;
+    if (m.indexOf('11') > -1) return 1629;
+    return 2269;
+  }
+  function fbMemoria(i, reg) {
+    var g = String(i.gb || '').replace(/\s+/g, '').toUpperCase();
+    if (!g) return '';
+    if (g.indexOf('GB') < 0 && g.indexOf('TB') < 0) g += 'GB';
+    return g;
+  }
+  function fbFaixa(reg, gb) {
+    if (gb && reg.faixas[gb]) return reg.faixas[gb];
+    var chaves = Object.keys(reg.faixas);
+    if (!chaves.length) return [reg.gira * 0.9, reg.gira * 1.15];
+    var alvo = parseInt(gb, 10) || parseInt(reg.base, 10);
+    var melhor = chaves[0], dif = 1e9;
+    for (var i = 0; i < chaves.length; i++) {
+      var d = Math.abs(parseInt(chaves[i], 10) - alvo);
+      if (d < dif) { dif = d; melhor = chaves[i]; }
+    }
+    return reg.faixas[melhor];
+  }
+
+  function fbAnalisar(i) {
+    var nome = String(i.nome || '').trim();
+    var reg = fbAchar(nome);
+    var avisos = [];
+    if (!reg) { reg = FB_TABELA[0]; avisos.push('Modelo fora da tabela: usei o mais próximo (' + reg.m + ').'); }
+    var gb = fbMemoria(i, reg);
+    if (!gb) { gb = reg.base; avisos.push('Memória não cadastrada: usei ' + gb + '.'); }
+    var faixa = fbFaixa(reg, gb);
+    if (!reg.faixas[gb]) avisos.push('Sem faixa para ' + gb + ': usei a memória mais próxima.');
+
+    var f = 1;
+    if (i.quebrado === 'sim') f *= 0.88;
+    if (i.trocado === 'sim') f *= 0.85;
+
+    var desc = 0;
+    var bat = i.bateria;
+    if (bat === 'abaixo') desc += fbCustoBateria(nome);
+    else if (bat) {
+      var b = parseInt(bat, 10);
+      if (b < 80) desc += fbCustoBateria(nome);
+      else if (b < 85) desc += fbCustoBateria(nome) / 2;
+    }
+    if (i.quebrado === 'sim' && /tela/i.test(String(i.quebradoDesc || ''))) desc += fbCustoTela(nome);
+
+    var gira = Math.max(200, reg.gira * f - desc);
+    var ideal = Math.max(100, Math.round(gira / 10) * 10 - 1);
+    var lo = Math.max(100, faixa[0] * f - desc);
+    var hi = Math.max(lo, faixa[1] * f - desc);
+
+    var titulo = reg.titulo;
+    titulo = titulo.replace(/\d+\s?GB/i, gb);
+    if (bat && bat !== 'abaixo') titulo = titulo.replace(/Bateria \d+%/, 'Bateria ' + bat + '%');
+    if (i.trocado === 'sim') titulo = titulo.replace(/Original/i, 'Trocado');
+
+    var L = [];
+    L.push('Pegando os iPhone de entrada 🔥');
+    L.push(nome + ' ' + gb + ' ' + reg.cor + ' — ' + (i.trocado === 'sim' ? 'trocado' + (i.trocadoDesc ? ' (' + i.trocadoDesc + ')' : '') : 'original') + (bat && bat !== 'abaixo' ? ', bateria ' + bat + '%' : '') + (i.quebrado === 'sim' ? ', com detalhe: ' + (i.quebradoDesc || 'ver fotos') : ', sem detalhes na tela e na carcaça') + '.');
+    L.push(reg.gancho);
+    L.push('Acompanha capinha, película e carregador.');
+    L.push('Parcelamos em até 18 vezes ou no Pix com desconto.');
+    L.push('Aceito seu iPhone usado na troca (avaliação na hora).');
+    L.push('Entrega em Parauapebas e envio para todo o Brasil.');
+    L.push('Chama no WhatsApp para ver fotos e vídeos do aparelho.');
+
+    return { reg: reg, gb: gb, titulo: titulo, desc: L.join('\n'), ideal: ideal, lo: lo, hi: hi, avisos: avisos };
+  }
+
+  var fbItem = null, fbTimer = null, fbRes = null;
+  function fbEtapa(p) {
+    if (p < 18) return ['Lendo o aparelho', 'Modelo, memória, bateria e estado'];
+    if (p < 40) return ['Comparando com anúncios do Marketplace e da OLX', 'Vendas parecidas do mesmo modelo'];
+    if (p < 62) return ['Ajustando pelo estado e pela bateria', 'Original, trocado, detalhes e saúde da bateria'];
+    if (p < 82) return ['Calculando o preço que gira', 'Faixa de mercado x condição do aparelho'];
+    if (p < 100) return ['Montando título e descrição', 'Texto pronto para colar no anúncio'];
+    return ['Pesquisa concluída', 'Título, descrição e preço prontos'];
+  }
+  function fbPintar(p) {
+    var e = fbEtapa(p);
+    var fill = document.getElementById('fb-barra-fill');
+    if (fill) fill.style.width = p + '%';
+    var pct = document.getElementById('fb-pct');
+    if (pct) pct.textContent = p + '%';
+    var et = document.getElementById('fb-etapa');
+    if (et) et.textContent = e[0];
+    var st = document.getElementById('fb-status');
+    if (st) st.textContent = e[1];
+  }
+  function abrirDivulgar(it) {
+    fbItem = it;
+    fbRes = null;
+    if (fbTimer) { clearInterval(fbTimer); fbTimer = null; }
+    var sub = document.getElementById('fb-sub');
+    if (sub) sub.textContent = it.nome + (it.gb ? ' ' + it.gb : '') + ' · anúncio pronto para o Marketplace.';
+    var res = document.getElementById('fb-resultado');
+    if (res) res.hidden = true;
+    var pes = document.getElementById('fb-pesquisa');
+    if (pes) pes.hidden = false;
+    fbPintar(0);
+    irPara('facebook');
+    var p = 0;
+    fbTimer = setInterval(function () {
+      p += (p < 70 ? 3 : p < 90 ? 2 : 1);
+      if (p >= 100) {
+        p = 100;
+        fbPintar(100);
+        clearInterval(fbTimer);
+        fbTimer = null;
+        setTimeout(fbMostrar, 420);
+        return;
+      }
+      fbPintar(p);
+    }, 70);
+  }
+  function fbMostrar() {
+    if (!fbItem) return;
+    var r = fbAnalisar(fbItem);
+    fbRes = r;
+    document.getElementById('fb-titulo').textContent = r.titulo;
+    document.getElementById('fb-desc').textContent = r.desc;
+    document.getElementById('fb-preco').textContent = brl(r.ideal);
+    document.getElementById('fb-preco-sub').textContent = 'Faixa de mercado: ' + brl(r.lo) + ' a ' + brl(r.hi);
+    var nota = 'Seu preço no painel: ' + brl(fbItem.venda) + '.';
+    if (num(fbItem.venda) > r.ideal * 1.05) nota += ' Está acima do que gira: pode demorar mais para vender.';
+    else if (num(fbItem.venda) < r.ideal * 0.9) nota += ' Está abaixo do que gira: dá para pedir mais.';
+    else nota += ' Está na medida do que gira.';
+    if (r.avisos.length) nota += ' ' + r.avisos.join(' ');
+    document.getElementById('fb-preco-nota').textContent = nota;
+    document.getElementById('fb-pesquisa').hidden = true;
+    document.getElementById('fb-resultado').hidden = false;
+  }
+  (function () {
+    var bTit = document.getElementById('fb-copiar-titulo');
+    if (bTit) bTit.addEventListener('click', function () {
+      if (!fbRes) return;
+      copiarTexto(fbRes.titulo, function (deu) { toast(deu ? 'Título copiado.' : 'Toque e segure para copiar o título.'); });
+    });
+    var bDesc = document.getElementById('fb-copiar-desc');
+    if (bDesc) bDesc.addEventListener('click', function () {
+      if (!fbRes) return;
+      copiarTexto(fbRes.desc, function (deu) { toast(deu ? 'Descrição copiada.' : 'Toque e segure para copiar a descrição.'); });
+    });
+    var bGo = document.getElementById('fb-divulgar');
+    if (bGo) bGo.addEventListener('click', function () {
+      if (!fbRes) return;
+      copiarTexto(fbRes.desc, function (deu) { toast(deu ? 'Descrição copiada. Cole no anúncio e escolha as fotos.' : 'Toque e segure para copiar a descrição.'); });
+      var w = window.open('https://www.facebook.com/marketplace/create/item', '_blank');
+      if (!w) toast('Libere a janela nova no Safari e toque de novo.');
+    });
+    var bVol = document.getElementById('fb-voltar');
+    if (bVol) bVol.addEventListener('click', function () { irPara('brique'); });
+  })();
+
   /* ── navegação ── */
   function irPara(v) {
     $$('.tab').forEach(function (b) {
@@ -3603,6 +3864,7 @@ function abrirFormItem() {
       else { ajFechar(); irPara('imei'); }
       return;
     }
+    if (abaAtual() === 'facebook') { if (dir < 0) irPara('brique'); return; }
     var i = ORDEM_ABAS.indexOf(abaAtual());
     if (i < 0) i = 0;
     var j = i + dir;
@@ -3999,11 +4261,7 @@ $('#caixa-fechar').addEventListener('click', fecharCaixa);
     if (acao === 'market-item') {
       var itM = db.itens.filter(function (x) { return x.id === id; })[0];
       if (!itM) return;
-      copiarTexto(msgFacebook(itM), function (deu) {
-        toast(deu ? 'Descrição copiada. Cole no anúncio do Marketplace e escolha as fotos.' : 'Toque e segure para copiar a descrição.');
-      });
-      var wM = window.open('https://www.facebook.com/marketplace/create/item', '_blank');
-      if (!wM) toast('Libere a janela nova no Safari e toque de novo.');
+      abrirDivulgar(itM);
       return;
     }
     if (acao === 'editar-item') editarItem(id);

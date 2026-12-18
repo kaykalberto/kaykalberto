@@ -2387,7 +2387,7 @@ window.__brikStart = function () {
             '<div class="share-btns">' +
               '<button class="btn ghost mini" data-acao="zap-item">WhatsApp</button>' +
               '<button class="btn ghost mini" data-acao="story-share">Instagram</button>' +
-              '<button class="btn ghost mini" data-acao="market-item">Marketplace</button>' +
+              '<button class="btn ghost mini" data-acao="market-item">Facebook</button>' +
               (falta.length
                 ? '<button class="btn ghost mini" data-acao="link-item" disabled>Gerar link</button>'
                 : '<button class="btn primary mini" data-acao="link-item">Gerar link</button>') +
@@ -2418,6 +2418,40 @@ window.__brikStart = function () {
       renderItens();
     });
   })();
+
+  function tituloFacebook(i) {
+    var t = i.nome || 'iPhone';
+    if (i.gb) t += ' ' + i.gb;
+    t += (i.trocado === 'sim' ? ' · trocado' : ' · original');
+    if (i.bateria === 'abaixo') t += ' · bateria abaixo de 40%';
+    else if (i.bateria) t += ' · bateria ' + i.bateria + '%';
+    return t;
+  }
+
+  function msgFacebook(i) {
+    var L = [];
+    L.push('Pegando os iPhone de entrada');
+    L.push('');
+    L.push('📱 ' + tituloFacebook(i));
+    L.push('');
+    L.push('Aparelho revisado, funcionando 100% e pronto pra você usar.');
+    L.push('');
+    if (i.gb) L.push('• Memória: ' + i.gb);
+    if (i.bateria === 'abaixo') L.push('• Bateria: abaixo de 40%');
+    else if (i.bateria) L.push('• Bateria: ' + i.bateria + '%');
+    L.push('• ' + (i.trocado === 'sim' ? 'Trocado: ' + (i.trocadoDesc || 'sim') : 'Tudo original, sem troca de peça'));
+    if (i.quebrado === 'sim') L.push('• Obs: ' + (i.quebradoDesc || 'com detalhe'));
+    if (i.faceid) L.push('• Face ID: ' + (i.faceid === 'sim' ? 'funcionando' : 'não funciona'));
+    if (i.chip) L.push('• Chip: ' + (i.chip === 'sim' ? 'funcionando' : 'não funciona'));
+    if (i.wifi) L.push('• Wi-Fi: ' + (i.wifi === 'sim' ? 'funcionando' : 'não funciona'));
+    if (i.caixa) L.push('• ' + (i.caixa === 'sim' ? 'Com caixa' : 'Sem caixa'));
+    L.push('');
+    L.push('💰 ' + brl(i.venda));
+    L.push('Parcelamos até 18 vezes, produto sempre vai com capinha, película e carregador.');
+    L.push('');
+    L.push('Chama no WhatsApp e garanta o seu antes que acabe!');
+    return L.join('\n');
+  }
 
   function msgItem(i) {
     var L = [];
@@ -3965,7 +3999,7 @@ $('#caixa-fechar').addEventListener('click', fecharCaixa);
     if (acao === 'market-item') {
       var itM = db.itens.filter(function (x) { return x.id === id; })[0];
       if (!itM) return;
-      copiarTexto(msgItem(itM), function (deu) {
+      copiarTexto(msgFacebook(itM), function (deu) {
         toast(deu ? 'Descrição copiada. Cole no anúncio do Marketplace e escolha as fotos.' : 'Toque e segure para copiar a descrição.');
       });
       var wM = window.open('https://www.facebook.com/marketplace/create/item', '_blank');

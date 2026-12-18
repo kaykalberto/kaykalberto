@@ -1,0 +1,29 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>diag3</title>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+</head><body><pre id="out">rodando</pre>
+<script>
+var L = [];
+function log(k, v) { L.push(k + ': ' + v); document.getElementById('out').textContent = L.join('\n'); }
+var CFG = {"apiKey":"AIzaSyBBaeykZP-8xQPS9Z1MBFzXFjIVACcRrno","authDomain":"brik-app-91c6a.firebaseapp.com","projectId":"brik-app-91c6a","storageBucket":"brik-app-91c6a.firebasestorage.app","messagingSenderId":"846453883027","appId":"1:846453883027:web:14bfe22852dbb49bd50d66"};
+firebase.initializeApp(CFG);
+var auth = firebase.auth(), db = firebase.firestore();
+auth.onAuthStateChanged(function (u) {
+  log('user', u ? u.email : 'nenhum');
+  if (!u) { log('fim', 'sem login'); return; }
+  db.collection('brik').doc('main').get().then(function (s) {
+    var d = s.data() || {};
+    log('main.itens', (d.itens || []).length);
+    log('main.atualizadoEm', d.atualizadoEm && d.atualizadoEm.toDate ? d.atualizadoEm.toDate().toISOString() : String(d.atualizadoEm));
+    log('main.nomes', (d.itens || []).map(function (i) { return (i.nome || i.modelo || '?') + '[' + ((i.fotosIds || []).length) + 'f]'; }).join(' | '));
+    log('main.imeiAvulsos', (d.imeiAvulsos || []).length);
+    return db.collection('brik_fotos').get().then(function (q) {
+      log('fotos.total', q.size);
+      var arr = [];
+      q.forEach(function (x) { var v = x.data() || {}; arr.push(x.id + ' ' + Math.round((v.b || 0) / 1024) + 'KB'); });
+      log('fotos.lista', arr.join(' ; '));
+    }).catch(function (e) { log('fotos.erro', e.code + ' ' + e.message); });
+  }).catch(function (e) { log('main.erro', e.code + ' ' + e.message); });
+});
+</script></body></html>

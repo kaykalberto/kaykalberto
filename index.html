@@ -3737,6 +3737,7 @@ function abrirFormItem() {
     var titulo = reg.titulo;
     titulo = titulo.replace(/\d+\s?GB/i, gb);
     if (bat && bat !== 'abaixo') titulo = titulo.replace(/Bateria \d+%/, 'Bateria ' + bat + '%');
+    else { titulo = titulo.replace(/Bateria \d+%/, 'Bateria a confirmar'); avisos.push('Bateria não cadastrada: confirme a saúde da bateria antes de publicar.'); }
     if (i.trocado === 'sim') titulo = titulo.replace(/Original/i, 'Trocado');
 
     var L = [];

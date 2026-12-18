@@ -864,6 +864,10 @@ window.__BRIK_DB = null;
 
   function gravar(estado) {
     if (!auth || !auth.currentUser) return;
+    if (window.__brikSemBanco) {
+      if (window.__brikToast) window.__brikToast('Não consegui carregar os dados do banco. Recarregue a página antes de salvar.');
+      return;
+    }
     var itens = (estado.itens || []).map(function (it) {
       var c = {};
       for (var k in it) { if (k !== 'fotos' && k !== 'semFotos') c[k] = it[k]; }
@@ -874,7 +878,7 @@ window.__BRIK_DB = null;
     (estado.itens || []).forEach(function (it) { (it.fotos || []).forEach(function (s) { atuais[hash(s)] = s; }); });
 
     var novas = [];
-    Object.keys(atuais).forEach(function (h) { if (!conhecidas[h]) { conhecidas[h] = true; novas.push([h, atuais[h]]); } });
+    Object.keys(atuais).forEach(function (h) { if (!conhecidas[h]) novas.push([h, atuais[h]]); });
     var fora = [];
     Object.keys(conhecidas).forEach(function (h) { if (!atuais[h] && lidas[h]) fora.push(h); });
 
@@ -888,19 +892,25 @@ window.__BRIK_DB = null;
       atualizadoEm: firebase.firestore.FieldValue.serverTimestamp()
     };
     var lote = db.batch();
+    var bytesNovos = 0;
     novas.forEach(function (par) {
       var b = bytesDe(par[1]);
-      bytesFotos += b;
+      bytesNovos += b;
       lote.set(db.collection('brik_fotos').doc(par[0]), { d: par[1], b: b });
     });
     fora.forEach(function (h) {
-      delete conhecidas[h];
       lote.delete(db.collection('brik_fotos').doc(h));
     });
     lote.set(db.collection('brik').doc('main'), principal);
-    atualizarUso();
-    lote.commit().catch(function () {
+    lote.commit().then(function () {
+      novas.forEach(function (par) { conhecidas[par[0]] = true; });
+      fora.forEach(function (h) { delete conhecidas[h]; });
+      bytesFotos += bytesNovos;
+      atualizarUso();
+    }).catch(function () {
       if (window.__brikToast) window.__brikToast('Não consegui salvar no banco. Confira a internet.');
+      clearTimeout(timer);
+      timer = setTimeout(function () { timer = null; gravar(ultimoEstado); }, 4000);
     });
   }
 
@@ -1513,7 +1523,6 @@ window.__BRIK_DB = null;
     <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="2.5" width="15" height="19" rx="2.5"/><path d="M8 6.5h8"/><path d="M8.5 11h.01M12 11h.01M15.5 11h.01M8.5 14.5h.01M12 14.5h.01M15.5 14.5h.01M8.5 18h.01M12 18h.01M15.5 18h.01"/></svg>
   </button>
   <button class="tab" data-view="imei" role="tab" aria-selected="false">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M10.5 5.5h3"/><path d="M11 18.5h2"/></svg>
     <span>IMEI</span>
   </button>
   <button class="tabb-aj" id="abrir-ajustes" type="button" aria-label="Abrir ajustes" aria-haspopup="dialog">
@@ -4319,19 +4328,21 @@ $('#caixa-fechar').addEventListener('click', fecharCaixa);
     function tentar(restam) {
       return window.BRIK.carregar().then(function (d) {
         if (d && Array.isArray(d.itens) && d.itens.length) return d;
-        if (restam > 0) return esperar(700).then(function () { return tentar(restam - 1); });
+        if (restam > 0) return esperar(1200).then(function () { return tentar(restam - 1); });
         return d;
       }).catch(function () {
-        if (restam > 0) return esperar(700).then(function () { return tentar(restam - 1); });
+        if (restam > 0) return esperar(1200).then(function () { return tentar(restam - 1); });
         return null;
       });
     }
     window.BRIK.pronto().then(function () {
-      return tentar(1);
+      return tentar(3);
     }).then(function (d) {
       window.__BRIK_DB = d;
+      window.__brikSemBanco = !d;
       clearTimeout(prazo);
       abrir();
+      if (!d && window.__brikToast) window.__brikToast('Não consegui carregar os dados do banco. Recarregue a página antes de salvar.');
     });
   }
 

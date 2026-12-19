@@ -5,7 +5,7 @@
 <script>
 /* atualizacao automatica: confere o index.html publicado e recarrega se houver versao nova */
 (function(){
-  var BUILD='2026-12-19-1420';
+  var BUILD='2026-12-19-1435';
   try{
     var ja=null; try{ ja=sessionStorage.getItem('brik-build-visto'); }catch(e){}
     fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(html){
@@ -693,6 +693,8 @@ textarea:focus{outline:none;border-color:var(--bk-neon)}
 .garantia .pill{margin-left:auto}
 
 .itens-topo{display:flex;justify-content:flex-end;margin:0 0 8px}
+.itens-contagem{font-size:13px;color:var(--bk-muted,#9a9a9a);margin:0 0 6px;font-weight:600}
+.itens-contagem b{color:#fff}
 .item.item-col{display:block;padding:0;overflow:hidden}
 .item-linha{display:flex;align-items:center;gap:10px;width:100%;background:transparent;border:0;color:inherit;text-align:left;padding:12px 14px;cursor:pointer;font:inherit}
 .item-linha .chev{flex:0 0 auto;width:16px;text-align:center;color:#39FF14;font-size:13px;line-height:1}
@@ -829,7 +831,7 @@ body.pin-lock{overflow:hidden}
 /* painel avançado */
 .kpi-link{cursor:pointer;transition:border-color .15s}
 .kpi-link:active{border-color:var(--bk-neon)}
-.kpi-link::after{content:'Ver detalhes ›';display:block;margin-top:6px;font-size:11px;color:var(--bk-neon);font-weight:600;letter-spacing:.02em}
+.kpi-link::after{content:'Ver detalhes ›';display:block;margin-top:6px;font-size:11px;color:#fff;font-weight:600;letter-spacing:.02em}
 .av-tabs{overflow-x:auto;flex-wrap:nowrap;-webkit-overflow-scrolling:touch;padding-bottom:2px}
 .av-tabs .subtab{white-space:nowrap;flex:0 0 auto}
 .av-kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:14px}
@@ -1588,6 +1590,7 @@ window.__BRIK_DB = null;
       </div>
     </div>
 
+    <div class="itens-contagem" id="itens-contagem"></div>
     <div class="list-head">
       <h2>Produtos</h2>
       <div class="chips" id="filtro-itens">
@@ -2838,6 +2841,8 @@ window.__brikStart = function () {
   var empsAbertos = {};
   function renderItens() {
     var itens = db.itens.slice();
+    var ct = $('#itens-contagem');
+    if (ct) ct.innerHTML = '<b>' + itens.length + '</b> ' + (itens.length === 1 ? 'produto no total' : 'produtos no total');
     var estoque = itens.filter(function (i) { return i.status === 'estoque'; });
     var saiu = itens.filter(function (i) { return i.status !== 'estoque'; });
     var unEstoque = estoque.reduce(function (s, i) { return s + itemQtd(i); }, 0);

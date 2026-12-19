@@ -5,7 +5,7 @@
 <script>
 /* atualizacao automatica: confere o index.html publicado e recarrega se houver versao nova */
 (function(){
-  var BUILD='2026-12-18-2150';
+  var BUILD='2026-12-18-2155';
   try{
     var ja=null; try{ ja=sessionStorage.getItem('brik-build-visto'); }catch(e){}
     fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(html){
@@ -743,6 +743,10 @@ textarea:focus{outline:none;border-color:var(--bk-neon)}
 .pin-gate{position:fixed;inset:0;z-index:9999;background:#0A0A0A;display:flex;align-items:center;justify-content:center;padding:24px}
 .pin-gate[hidden]{display:none}
 html.sessao-ok .pin-gate{display:none!important}
+.brik-load{position:fixed;inset:0;z-index:9998;background:#0A0A0A;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;color:#9C9C9C;font-size:14px;text-align:center;padding:24px}
+.brik-load[hidden]{display:none}
+.brik-spin{width:34px;height:34px;border-radius:50%;border:3px solid #262626;border-top-color:#39FF14;animation:brik-gira .8s linear infinite}
+@keyframes brik-gira{to{transform:rotate(360deg)}}
 .pin-box{width:100%;max-width:340px;text-align:center}
 .pin-logo{width:96px;height:96px;border-radius:22px;display:block;margin:0 auto 18px}
 .pin-box h1{font-size:20px;font-weight:700;margin:0 0 6px}
@@ -828,6 +832,7 @@ body.pin-lock{overflow:hidden}
     <p class="pin-note">Seus dados e as fotos ficam no banco do Brik, na sua conta. Só você entra.</p>
   </div>
 </div>
+<div class="brik-load" id="brik-load"><div class="brik-spin"></div><p>Carregando o painel…</p></div>
 <script>
 (function(){ try { var v=Number(localStorage.getItem('brik_sessao_ate')||0); if (v>Date.now()) document.documentElement.classList.add('sessao-ok'); } catch(e){} })();
 </script>
@@ -5024,6 +5029,7 @@ $('#caixa-fechar').addEventListener('click', fecharCaixa);
   function sessaoLer() { try { var v = localStorage.getItem(SESSAO_KEY); return v == null ? null : Number(v); } catch (e) { return null; } }
   function mostrarLogin() {
     document.documentElement.classList.remove('sessao-ok');
+    var ld3 = document.getElementById('brik-load'); if (ld3) ld3.hidden = true;
     gate.hidden = false;
     travar(true);
     ok.disabled = false;
@@ -5041,11 +5047,13 @@ $('#caixa-fechar').addEventListener('click', fecharCaixa);
       aberto = true;
       try { window.__brikStart(); } catch (e) { show('Deu erro ao abrir o painel. Recarregue a página.'); return; }
       gate.hidden = true;
+      var ld = document.getElementById('brik-load'); if (ld) ld.hidden = true;
       travar(false);
       if (window.BRIK) window.BRIK.atualizarUso();
     }
     var prazo = setTimeout(function () {
       if (window.__BRIK_DB) { abrir(); return; }
+      var ld2 = document.getElementById('brik-load'); if (ld2) ld2.hidden = true;
       show('Não consegui carregar os dados do painel. Confira a internet e recarregue a página.');
     }, 20000);
     function esperar(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }

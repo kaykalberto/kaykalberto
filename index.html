@@ -381,7 +381,7 @@ body{background:var(--bk-bg);color:var(--bk-text);font-size:15px;line-height:1.5
 h1,h2,h3,p{margin:0}
 .shell{max-width:980px;margin:0 auto;padding:0 16px}
 /* barra de abas fixa no rodapé */
-.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:30;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));background:rgba(10,10,10,.96);backdrop-filter:blur(12px);border-top:1px solid var(--bk-line);padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
+.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:30;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:rgba(10,10,10,.96);backdrop-filter:blur(12px);border-top:1px solid var(--bk-line);padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
 .tabbar button{appearance:none;border:0;background:transparent;color:var(--bk-muted);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:6px 2px;border-radius:12px;font-size:10.5px;font-weight:600;letter-spacing:.01em;line-height:1.1;cursor:pointer;min-height:54px}
 .tabbar button svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .tabbar .tab-logo{font-family:var(--font);font-weight:800;font-size:19px;letter-spacing:-.03em;line-height:1;color:inherit;text-transform:none}
@@ -416,7 +416,7 @@ body{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
 .brand{display:flex;align-items:center;gap:9px;font-weight:700;font-size:15px;letter-spacing:.16em;text-transform:uppercase}
 .brand i{width:9px;height:9px;border-radius:50%;background:var(--bk-neon);box-shadow:0 0 12px var(--bk-neon);display:block}
 .brand span{font-size:10.5px;letter-spacing:.14em;color:var(--bk-muted);border:1px solid var(--bk-line);border-radius:999px;padding:3px 8px;font-weight:600}
-.brand-logo{width:60px;height:28px;object-fit:cover;display:block;mix-blend-mode:screen}
+.brand-logo{width:60px;height:28px;object-fit:cover;display:block;mix-blend-mode:screen} .top-gear{appearance:none;display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;padding:0;border:1px solid var(--bk-line);border-radius:999px;background:transparent;color:var(--bk-muted);cursor:pointer;flex:0 0 auto} .top-gear svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round} .top-gear:active{background:rgba(255,255,255,.06);color:var(--bk-neon)}
 .tabs{display:flex;gap:4px;background:var(--bk-surface);border:1px solid var(--bk-line);border-radius:999px;padding:4px}
 .tab{appearance:none;border:0;background:transparent;color:var(--bk-muted);font-size:13.5px;font-weight:600;padding:8px 15px;border-radius:999px;cursor:pointer;min-height:38px}
 .tab.is-on{background:var(--bk-neon);color:#0A0A0A}
@@ -1087,7 +1087,9 @@ window.__BRIK_DB = null;
 
 <header class="top">
   <div class="top-in">
-    <div class="brand"><img class="brand-logo" src="brik-brand.png" alt="Brik" width="60" height="28"><button class="top-sair" type="button" id="topo-sair">Sair</button></div>
+    <div class="brand"><button class="top-gear" id="abrir-ajustes" type="button" aria-label="Abrir ajustes" aria-haspopup="dialog">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.1"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1.03 1.56V21a2 2 0 1 1-4 0v-.09A1.7 1.7 0 0 0 8.9 19.3a1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.7 15a1.7 1.7 0 0 0-1.56-1.03H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.7 8.9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.7a1.7 1.7 0 0 0 1.03-1.56V3a2 2 0 1 1 4 0v.09A1.7 1.7 0 0 0 15 4.7a1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.3 9v.09A1.7 1.7 0 0 0 20.86 10H21a2 2 0 1 1 0 4h-.09A1.7 1.7 0 0 0 19.4 15z"/></svg>
+  </button><img class="brand-logo" src="brik-brand.png" alt="Brik" width="60" height="28"><button class="top-sair" type="button" id="topo-sair">Sair</button></div>
     <span class="save-status" id="save-status" data-s="salvo" title="Estado do salvamento no banco do Brik">Salvo</span>
   </div>
 </header>
@@ -1714,9 +1716,6 @@ window.__BRIK_DB = null;
   </button>
   <button class="tab" data-view="imei" role="tab" aria-selected="false">
     <span>IMEI</span>
-  </button>
-  <button class="tabb-aj" id="abrir-ajustes" type="button" aria-label="Abrir ajustes" aria-haspopup="dialog">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.1"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1.03 1.56V21a2 2 0 1 1-4 0v-.09A1.7 1.7 0 0 0 8.9 19.3a1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.7 15a1.7 1.7 0 0 0-1.56-1.03H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.7 8.9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.7a1.7 1.7 0 0 0 1.03-1.56V3a2 2 0 1 1 4 0v.09A1.7 1.7 0 0 0 15 4.7a1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.3 9v.09A1.7 1.7 0 0 0 20.86 10H21a2 2 0 1 1 0 4h-.09A1.7 1.7 0 0 0 19.4 15z"/></svg>
   </button>
   <button class="tabb-market" id="abrir-market" type="button" aria-label="Marketplace">
     <span class="tab-market">Market<br>place</span>
@@ -4006,6 +4005,12 @@ function abrirFormItem() {
       var dx = t.clientX - x0, dy = t.clientY - y0;
       if (Math.abs(dx) < 60) return;
       if (Math.abs(dx) < Math.abs(dy) * 1.5) return;
+      if (dx > 0) {
+        var sm = document.getElementById('sair-modal');
+        if (sm && !sm.hidden) return;
+        if (document.body.classList.contains('aj-aberto')) return;
+        if (x0 <= 48 || abaAtual() === 'brique') { ajAbrir(); return; }
+      }
       deslizarAba(dx < 0 ? 1 : -1);
     }, { passive: true });
   })();

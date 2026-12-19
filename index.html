@@ -5,7 +5,7 @@
 <script>
 /* atualizacao automatica: confere o index.html publicado e recarrega se houver versao nova */
 (function(){
-  var BUILD='2026-12-19-1435';
+  var BUILD='2026-12-19-1450';
   try{
     var ja=null; try{ ja=sessionStorage.getItem('brik-build-visto'); }catch(e){}
     fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(html){
@@ -711,8 +711,15 @@ textarea:focus{outline:none;border-color:var(--bk-neon)}
 .emp-total b{color:var(--bk-neon);font-size:15px;font-variant-numeric:tabular-nums}
 .item-det{display:grid;grid-template-columns:minmax(0,2.2fr) repeat(3,minmax(0,1fr)) minmax(0,210px);gap:12px;align-items:center;padding:12px 14px 14px;border-top:1px solid var(--bk-line)}
 .item-det[hidden]{display:none}
+.item-det.det-receber{grid-template-columns:minmax(0,1.7fr) minmax(0,1fr) auto}
+#bloco-receber{padding:12px 14px}
+#bloco-receber .bloco-top{margin-bottom:8px}
+#bloco-receber .item:last-child{margin-bottom:0}
+.item-linha .linha-txt small.v-late{color:var(--bk-danger)}
+.item-linha .linha-txt small.v-soon{color:var(--bk-warn)}
 @media (max-width:760px){
   .item-det{grid-template-columns:1fr 1fr;gap:10px}
+  .item-det.det-receber{grid-template-columns:1fr 1fr}
   .item-det .name{grid-column:1/-1}
   .tabs{flex-wrap:wrap;justify-content:center}
   .tab{padding:8px 12px;font-size:12.5px}
@@ -3931,6 +3938,7 @@ function abrirFormItem() {
     toast('Venda registrada. Caixa do brique: ' + brl(cxB) + '.');
   }
 
+  var fiadosAbertos = {};
   function renderReceber() {
     var box = $('#receber-lista');
     if (!box) return;
@@ -3959,14 +3967,24 @@ function abrirFormItem() {
                      : '<button class="btn ghost mini" data-acao="msg-fiado">Copiar cobrança</button>';
       var quem = l.f.cliente ? esc(l.f.cliente) : esc(l.f.produto || 'Fiado');
       var prod = l.f.cliente ? esc(l.f.produto || 'Fiado') : '';
-      return '<div class="item item-receber" data-fiado="' + l.f.id + '" data-parcela="' + l.idx + '">' +
-        '<div class="name"><div class="txt"><b>' + quem + '</b>' +
-        '<small><span class="pill ' + cls + '">' + sit + '</span> ' + (prod ? prod + ' · ' : '') + (l.f.vezes > 1 ? (l.idx + 1) + 'ª de ' + l.f.vezes + ' · ' : '') + 'vence ' + dataBR(l.pc.vencimento) + '</small>' +
-        (l.f.endereco ? '<small>' + esc(l.f.endereco) + '</small>' : '') +
-        '</div></div>' +
-        '<div class="cell"><span>A receber</span><b class="' + cor + '">' + brl(l.pc.valor) + '</b></div>' +
-        '<div class="acts">' + zap + '<button class="btn primary mini" data-acao="receber-fiado">Recebido</button></div>' +
-        '</div>';
+      var chave = l.f.id + ':' + l.idx;
+      var aberto = !!fiadosAbertos[chave];
+      return '<div class="item item-col' + (aberto ? ' is-open' : '') + '" data-fiado="' + l.f.id + '" data-parcela="' + l.idx + '">' +
+        '<button class="item-linha" type="button" data-acao="toggle-fiado">' +
+          '<span class="chev">' + (aberto ? '▾' : '▸') + '</span>' +
+          '<span class="linha-txt"><b' + (atraso ? ' class="v-late"' : '') + '>' + quem + '</b>' +
+            '<small' + (atraso ? ' class="v-late"' : (perto ? ' class="v-soon"' : '')) + '>vence ' + dataBR(l.pc.vencimento) + '</small></span>' +
+          '<span class="linha-val"><span>A receber <b class="' + cor + '">' + brl(l.pc.valor) + '</b></span></span>' +
+        '</button>' +
+        '<div class="item-det det-receber"' + (aberto ? '' : ' hidden') + '>' +
+          '<div class="name"><div class="txt"><b>' + quem + '</b>' +
+            '<small><span class="pill ' + cls + '">' + sit + '</span> ' + (prod ? prod + ' · ' : '') + (l.f.vezes > 1 ? (l.idx + 1) + 'ª de ' + l.f.vezes + ' · ' : '') + 'vence ' + dataBR(l.pc.vencimento) + '</small>' +
+            (l.f.endereco ? '<small>' + esc(l.f.endereco) + '</small>' : '') +
+          '</div></div>' +
+          '<div class="cell"><span>A receber</span><b class="' + cor + '">' + brl(l.pc.valor) + '</b></div>' +
+          '<div class="acts">' + zap + '<button class="btn primary mini" data-acao="receber-fiado">Recebido</button></div>' +
+        '</div>' +
+      '</div>';
     }).join('');
   }
 
@@ -4016,6 +4034,12 @@ function abrirFormItem() {
       var fid = row.getAttribute('data-fiado'), pidx = Number(row.getAttribute('data-parcela'));
       var f = (db.fiados || []).filter(function (x) { return String(x.id) === String(fid); })[0];
       if (!f || !f.parcelas || !f.parcelas[pidx]) return;
+      if (acao === 'toggle-fiado') {
+        var chF = fid + ':' + pidx;
+        if (fiadosAbertos[chF]) delete fiadosAbertos[chF]; else fiadosAbertos[chF] = true;
+        renderReceber();
+        return;
+      }
       if (acao === 'zap-fiado') {
         var fone = String(f.fone || '').replace(/\D/g, '');
         if (!fone) { toast('Cadastre o WhatsApp de quem ficou fiado.'); return; }

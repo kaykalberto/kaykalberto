@@ -3787,6 +3787,7 @@ function abrirFormItem() {
   function fecharVenda() {
     $('#bloco-venda').hidden = true;
     vendaAtual = null;
+    vendaEditando = false;
   }
 
   function vendaTotal() {
@@ -4659,7 +4660,11 @@ function abrirFormItem() {
         var a = comVenda[q - 1].fat, b = comVenda[q].fat;
         if (a > 0) { soma += (b - a) / a; cnt++; }
       }
-      if (cnt) { cresc = soma / cnt * 100; proj = comVenda[comVenda.length - 1].fat * (1 + soma / cnt); }
+      if (cnt) {
+        cresc = soma / cnt * 100;
+        var g = Math.max(-0.5, Math.min(0.5, soma / cnt));
+        proj = comVenda[comVenda.length - 1].fat * (1 + g);
+      }
     }
     var diasNoMes = new Date(agora.getFullYear(), agora.getMonth() + 1, 0).getDate();
     var ritmo = (ehAnoAtual && agora.getDate() > 0) ? fatMes / agora.getDate() * diasNoMes : null;
@@ -4674,7 +4679,7 @@ function abrirFormItem() {
 
     html += '<div class="bloco av-sec"><h3>Estimativa de crescimento</h3><div class="av-kpis">' +
       avKpi('Crescimento médio', cresc != null ? avPct(cresc) : '—', cresc != null ? 'de um mês para o outro' : 'precisa de 2 meses com venda', cresc != null ? (cresc >= 0 ? 'up' : 'down') : '') +
-      avKpi('Projeção próximo mês', proj != null ? brl(proj) : '—', 'estimativa pelo ritmo dos meses') +
+      avKpi('Projeção próximo mês', proj != null ? brl(proj) : '—', 'estimativa pelo ritmo dos meses, variação limitada a 50%') +
       avKpi('No ritmo atual, ' + MESES_CURTO[mesAtual] + ' fecha em', ritmo != null ? brl(ritmo) : '—', 'até o dia ' + diasNoMes) +
       avKpi('Média por mês em ' + ano, brl(comVenda.length ? comVenda.reduce(function (s, x) { return s + x.fat; }, 0) / comVenda.length : 0), comVenda.length + (comVenda.length === 1 ? ' mês com venda' : ' meses com venda')) +
       '</div><p class="av-nota">Projeção é estimativa: usa a média de variação entre os meses com venda em ' + ano + '.</p></div>';
@@ -4897,6 +4902,9 @@ function abrirFormItem() {
     if (ab) ab.addEventListener('click', function () { abrirAvancado('geral'); });
     $$('.kpi-link').forEach(function (k) {
       k.addEventListener('click', function () { abrirAvancado(k.getAttribute('data-av'), k.getAttribute('data-av-foco')); });
+      k.addEventListener('keydown', function (ev) {
+        if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); abrirAvancado(k.getAttribute('data-av'), k.getAttribute('data-av-foco')); }
+      });
     });
   })();
 

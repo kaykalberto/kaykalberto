@@ -5,7 +5,7 @@
 <script>
 /* atualizacao automatica: confere o index.html publicado e recarrega se houver versao nova */
 (function(){
-  var BUILD='2026-12-18-2215';
+  var BUILD='2026-12-18-2220';
   try{
     var ja=null; try{ ja=sessionStorage.getItem('brik-build-visto'); }catch(e){}
     fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(html){
@@ -620,6 +620,7 @@ body.aj-aberto{overflow:hidden}
 .subtab{appearance:none;border:1px solid var(--bk-line);background:transparent;color:var(--bk-muted);font-size:12.5px;font-weight:600;padding:7px 13px;border-radius:999px;cursor:pointer;min-height:36px}
 .subtab.is-on{border-color:var(--bk-neon);color:var(--bk-neon);background:var(--bk-neon-soft)}
 .sub{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;grid-column:1/-1}
+.form[hidden]{display:none}
 .sub[hidden]{display:none}
 .field[hidden]{display:none}
 .btn[hidden]{display:none}
@@ -1650,7 +1651,7 @@ window.__BRIK_DB = null;
 
     <div class="bloco">
       <div class="bloco-top">
-        <h2>Registrar o resultado</h2>
+        <h2>Registro de aparelho</h2>
         <button class="btn ghost mini" type="button" id="imei-editar" aria-expanded="false" aria-controls="form-imei">Registrar</button>
       </div>
       <div class="form" id="form-imei" hidden>
@@ -1672,6 +1673,9 @@ window.__BRIK_DB = null;
     </div>
 
     <div class="list-head"><h2>Conferidos</h2></div>
+    <div class="field w2" style="margin-bottom:12px"><label for="imei-busca">Pesquisar IMEI</label>
+      <input id="imei-busca" inputmode="numeric" autocomplete="off" placeholder="Digite o IMEI ou o nome do aparelho">
+    </div>
     <div id="lista-imei"></div>
   </section>
 
@@ -2314,7 +2318,11 @@ window.__brikStart = function () {
     if (d.length < 15) return { cls: '', html: '<b>' + d.length + ' de 15 dígitos.</b> Faltam ' + (15 - d.length) + '.' };
     if (!imeiValido(d)) return { cls: 'bad', html: '<b>IMEI inválido.</b> Confira os 15 dígitos: o dígito verificador não fecha.' };
     var tac = imeiTac(d), mod = tacModelo(tac);
-    return { cls: 'ok', html: '<b>IMEI válido.</b> TAC ' + tac + (mod ? ' · ' + esc(mod) + ' (do seu estoque)' : ' · TAC ainda não reconhecido aqui') + '.' };
+    var reg = null;
+    db.itens.forEach(function (i) { if (i.imei === d) reg = { nome: i.nome + (i.gb ? ' ' + i.gb : ''), sit: i.imeiSit || 'nao', data: i.imeiData || '' }; });
+    (db.imeiAvulsos || []).forEach(function (a) { if (a.imei === d) reg = { nome: 'IMEI sem produto', sit: a.sit || 'nao', data: a.data || '' }; });
+    var extra = reg ? ' <b>Já registrado:</b> ' + esc(reg.nome) + ' · ' + sitRotulo(reg.sit) + (reg.data ? ' · ' + dataBR(reg.data) : '') + '.' : '';
+    return { cls: 'ok', html: '<b>IMEI válido.</b> TAC ' + tac + (mod ? ' · ' + esc(mod) + ' (do seu estoque)' : ' · TAC ainda não reconhecido aqui') + '.' + extra };
   }
   function atualizarResImei() {
     var r = imeiResumo(imeiDigitos($('#imei-num').value));
@@ -2343,8 +2351,24 @@ window.__brikStart = function () {
     var com = db.itens.filter(function (i) { return i.imei; });
     var avulsos = db.imeiAvulsos || [];
     var box = $('#lista-imei');
+    var buscaEl = $('#imei-busca');
+    var busca = buscaEl ? buscaEl.value.trim() : '';
+    var bd = busca.replace(/\D/g, '');
+    var bt = busca.toLowerCase();
+    function casa(imei, nome) {
+      if (!busca) return true;
+      if (bd && String(imei || '').indexOf(bd) > -1) return true;
+      if (bt && String(nome || '').toLowerCase().indexOf(bt) > -1) return true;
+      return false;
+    }
+    if (busca) {
+      com = com.filter(function (i) { return casa(i.imei, i.nome + ' ' + (i.gb || '')); });
+      avulsos = avulsos.filter(function (a) { return casa(a.imei, ''); });
+    }
     if (!com.length && !avulsos.length) {
-      box.innerHTML = '<div class="empty"><b>Nenhum IMEI registrado</b>Confira um produto e salve o resultado aqui.</div>';
+      box.innerHTML = busca
+        ? '<div class="empty"><b>Nenhum IMEI encontrado</b>Nada registrado com "' + esc(busca) + '".</div>'
+        : '<div class="empty"><b>Nenhum IMEI registrado</b>Confira um produto e salve o resultado aqui.</div>';
       return;
     }
     var html = com.map(function (i) {
@@ -4238,6 +4262,7 @@ $('#emp-fechar').addEventListener('click', function () { limparEmp(); });
 
   $('#imei-num').addEventListener('input', function () { var d = imeiDigitos(this.value); if (d !== this.value) this.value = d; atualizarResImei(); });
   $('#imei-consultar').addEventListener('click', function () { consultarImei($('#imei-num')); });
+  $('#imei-busca').addEventListener('input', renderImei);
   $('#imei-item').addEventListener('change', function () {
     var id = this.value;
     imeiAvulsoEdit = null;

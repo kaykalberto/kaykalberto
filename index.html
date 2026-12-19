@@ -5,7 +5,7 @@
 <script>
 /* atualizacao automatica: confere o index.html publicado e recarrega se houver versao nova */
 (function(){
-  var BUILD='2026-12-18-2245';
+  var BUILD='2026-12-18-2255';
   try{
     var ja=null; try{ ja=sessionStorage.getItem('brik-build-visto'); }catch(e){}
     fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(html){
@@ -1139,6 +1139,19 @@ window.__BRIK_DB = null;
         respostaEm: firebase.firestore.FieldValue.serverTimestamp()
       }, dados || {}), { merge: true });
     },
+    imeiApagar: function (imei) {
+      iniciar();
+      if (!auth || !auth.currentUser) return Promise.reject(new Error('sem-login'));
+      return db.collection('brik_imei_pedidos').doc(imei).delete();
+    },
+    imeiRespondidas: function (cb) {
+      iniciar();
+      return db.collection('brik_imei_pedidos').where('status', '==', 'ok').onSnapshot(function (snap) {
+        var lista = [];
+        snap.forEach(function (d) { lista.push(d.data()); });
+        cb(lista);
+      }, function () { cb([]); });
+    },
     imeiPendentes: function (cb) {
       iniciar();
       return db.collection('brik_imei_pedidos').where('status', '==', 'aguardando').onSnapshot(function (snap) {
@@ -2014,6 +2027,8 @@ window.__BRIK_DB = null;
     <div class="aj-body">
       <p class="aj-sec">Aguardando resposta</p>
       <div id="lista-imei-pedidos"></div>
+      <p class="aj-sec" style="margin-top:22px">Respondidas</p>
+      <div id="lista-imei-respondidas"></div>
       <p class="aj-nota">Quando o Kayk toca em Consultar na aba IMEI, o pedido aparece aqui. Responda com a situação e a observação: a resposta volta na hora para o painel dele.</p>
     </div>
   </div>
@@ -2480,7 +2495,22 @@ window.__brikStart = function () {
     imeiProgIniciar();
     imeiOuvirPedido(d);
   }
-  var imeiPedidosOff = null;
+  var imeiPedidosOff = null, imeiRespondidasOff = null;
+  function renderImeiRespondidas() {
+    var box = $('#lista-imei-respondidas');
+    if (!box) return;
+    if (!window.BRIK || !window.BRIK.imeiRespondidas) return;
+    if (imeiRespondidasOff) return;
+    imeiRespondidasOff = window.BRIK.imeiRespondidas(function (lista) {
+      if (!lista.length) { box.innerHTML = '<div class="empty"><b>Nenhuma resposta ainda</b>As consultas respondidas ficam aqui.</div>'; return; }
+      box.innerHTML = lista.map(function (p) {
+        return '<div class="imei-linha" data-imei="' + esc(p.imei) + '">' +
+          '<div class="txt"><b>' + esc(p.imei) + '</b><small>' + sitRotulo(p.situacao || 'nao') + (p.obs ? ' · ' + esc(p.obs) : '') + '</small></div>' +
+          '<div class="acts"><button class="btn ghost mini" type="button" data-acao="apagar-pedido">Apagar</button></div>' +
+        '</div>';
+      }).join('');
+    });
+  }
   function renderImeiPedidos() {
     var box = $('#lista-imei-pedidos');
     if (!box) return;
@@ -4437,6 +4467,21 @@ $('#emp-fechar').addEventListener('click', function () { limparEmp(); });
   $('#imei-num').addEventListener('input', function () { var d = imeiDigitos(this.value); if (d !== this.value) this.value = d; atualizarResImei(); });
   $('#imei-consultar').addEventListener('click', function () { consultarImei($('#imei-num')); });
   $('#imei-busca').addEventListener('input', renderImei);
+  var listaResp = $('#lista-imei-respondidas');
+  if (listaResp) listaResp.addEventListener('click', function (ev) {
+    var b = ev.target.closest('[data-acao="apagar-pedido"]');
+    if (!b) return;
+    var linha = b.closest('.imei-linha');
+    if (!linha) return;
+    var imei = linha.getAttribute('data-imei');
+    b.disabled = true;
+    window.BRIK.imeiApagar(imei).then(function () {
+      toast('Consulta apagada.');
+    }).catch(function () {
+      b.disabled = false;
+      toast('Não deu para apagar.');
+    });
+  });
   var listaPed = $('#lista-imei-pedidos');
   if (listaPed) listaPed.addEventListener('click', function (ev) {
     var b = ev.target.closest('[data-acao="responder"]');
@@ -4940,7 +4985,7 @@ $('#caixa-fechar').addEventListener('click', fecharCaixa);
       var bk = document.getElementById('backup');
       if (bk && !bk.value) bk.value = copiaDados();
     }
-    if (id === 'aj-imei') renderImeiPedidos();
+    if (id === 'aj-imei') { renderImeiPedidos(); renderImeiRespondidas(); }
   }
   function ajFechar() {
     if (!aj) return;

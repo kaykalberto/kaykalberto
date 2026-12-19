@@ -5,7 +5,7 @@
 <script>
 /* atualizacao automatica: confere o index.html publicado e recarrega se houver versao nova */
 (function(){
-  var BUILD='2026-12-18-2220';
+  var BUILD='2026-12-18-2245';
   try{
     var ja=null; try{ ja=sessionStorage.getItem('brik-build-visto'); }catch(e){}
     fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(html){
@@ -733,6 +733,11 @@ textarea:focus{outline:none;border-color:var(--bk-neon)}
 .imei-res.ok b{color:var(--bk-neon)}
 .imei-res.bad{border-color:var(--bk-danger);background:rgba(255,92,92,.1)}
 .imei-res.bad b{color:var(--bk-danger)}
+.imei-prog{margin-top:12px}
+.imei-prog[hidden]{display:none}
+.imei-resp{margin-top:12px}
+.imei-resp[hidden]{display:none}
+.imei-resp .form-actions{margin-top:10px}
 .imei-linha{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:13px 14px;border:1px solid var(--bk-line);border-radius:14px;background:var(--bk-surface);margin-bottom:9px}
 .imei-linha .txt{min-width:0}
 .imei-linha b{display:block;font-size:15px;font-weight:600;overflow-wrap:anywhere}
@@ -1106,6 +1111,41 @@ window.__BRIK_DB = null;
     publicar: function (id, doc) {
       iniciar();
       return db.collection('vitrine').doc(id).set(doc);
+    },
+    imeiPedir: function (imei) {
+      iniciar();
+      if (!auth || !auth.currentUser) return Promise.reject(new Error('sem-login'));
+      return db.collection('brik_imei_pedidos').doc(imei).set({
+        imei: imei,
+        status: 'aguardando',
+        pedidoEm: firebase.firestore.FieldValue.serverTimestamp(),
+        situacao: '',
+        obs: '',
+        mensagem: ''
+      });
+    },
+    imeiOuvir: function (imei, cb) {
+      iniciar();
+      return db.collection('brik_imei_pedidos').doc(imei).onSnapshot(function (snap) {
+        cb(snap.exists ? snap.data() : null);
+      }, function () {});
+    },
+    imeiResponder: function (imei, dados) {
+      iniciar();
+      if (!auth || !auth.currentUser) return Promise.reject(new Error('sem-login'));
+      return db.collection('brik_imei_pedidos').doc(imei).set(Object.assign({
+        imei: imei,
+        status: 'ok',
+        respostaEm: firebase.firestore.FieldValue.serverTimestamp()
+      }, dados || {}), { merge: true });
+    },
+    imeiPendentes: function (cb) {
+      iniciar();
+      return db.collection('brik_imei_pedidos').where('status', '==', 'aguardando').onSnapshot(function (snap) {
+        var lista = [];
+        snap.forEach(function (d) { lista.push(d.data()); });
+        cb(lista);
+      }, function () { cb([]); });
     },
     entrar: function (email, senha) {
       iniciar();
@@ -1622,8 +1662,6 @@ window.__BRIK_DB = null;
       <p class="nota">Vale para todo empréstimo vencido e não pago: a cada dia de atraso, esse valor em reais entra no total. O painel mostra a porcentagem que ele representa. No cadastro do empréstimo você pode colocar um valor só dele.</p>
     </div>
 
-    <div class="list-head"><h2>Atrasados hoje</h2></div>
-    <div id="lista-atraso"></div>
   </section>
 
   <!-- ══ IMEI ══ -->
@@ -1641,12 +1679,17 @@ window.__BRIK_DB = null;
         <div class="field w2"><label for="imei-num">IMEI (15 dígitos)</label>
           <input id="imei-num" inputmode="numeric" maxlength="40" autocomplete="off" placeholder="Digite ou cole o IMEI">
         </div>
-        <div class="field w2"><label for="imei-consultar">Consulta pelo WhatsApp</label>
-          <button class="btn primary" type="button" id="imei-consultar">Consultar no WhatsApp</button>
+        <div class="field w2"><label for="imei-consultar">Consulta</label>
+          <button class="btn primary" type="button" id="imei-consultar">Consultar</button>
         </div>
         <div class="imei-res" id="imei-res">Digite o IMEI para conferir os 15 dígitos.</div>
       </div>
-      <p class="nota">A consulta abre o WhatsApp com a mensagem do IMEI já escrita: é só enviar, conferir a resposta e registrar aqui o resultado.</p>
+      <div class="imei-prog" id="imei-prog" hidden>
+        <div class="fb-barra"><i id="imei-prog-fill"></i></div>
+        <div class="fb-pct"><b id="imei-prog-pct">0%</b><span id="imei-prog-txt">Preparando a consulta</span></div>
+      </div>
+      <div class="imei-resp" id="imei-resp" hidden></div>
+      <p class="nota">A consulta é feita pelo Jota e a resposta volta aqui no painel. Enquanto isso, a barra mostra o andamento.</p>
     </div>
 
     <div class="bloco">
@@ -1801,6 +1844,11 @@ window.__BRIK_DB = null;
         <span class="aj-txt"><b>Ajuda</b><span>Como deslizar entre as abas</span></span>
         <span class="aj-chev"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg></span>
       </button>
+      <button class="aj-row" type="button" data-aj="imei">
+        <span class="aj-ico"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2.5" width="12" height="19" rx="2.4"/><path d="M10.5 18.5h3"/></svg></span>
+        <span class="aj-txt"><b>Consultas de IMEI</b><span>Pedidos aguardando resposta</span></span>
+        <span class="aj-chev"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg></span>
+      </button>
       <button class="aj-row" type="button" data-aj="dados">
         <span class="aj-ico"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="6" rx="7.4" ry="3"/><path d="M4.6 6v6c0 1.7 3.3 3 7.4 3s7.4-1.3 7.4-3V6"/><path d="M4.6 12v6c0 1.7 3.3 3 7.4 3s7.4-1.3 7.4-3v-6"/></svg></span>
         <span class="aj-txt"><b>Cópia dos dados</b><span>Backup e armazenamento das fotos</span></span>
@@ -1953,6 +2001,20 @@ window.__BRIK_DB = null;
         <p class="nota"><b>Esquerda para a direita na aba Brik:</b> abre as Configurações.</p>
         <p class="nota"><b>Com as Configurações abertas:</b> deslizar para qualquer lado fecha e volta para a tela inicial.</p>
       </div>
+    </div>
+  </div>
+
+  <div class="aj-screen" id="aj-imei">
+    <div class="aj-top">
+      <button class="aj-back" type="button" data-aj-voltar aria-label="Voltar">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
+      </button>
+      <h2>Consultas de IMEI</h2>
+    </div>
+    <div class="aj-body">
+      <p class="aj-sec">Aguardando resposta</p>
+      <div id="lista-imei-pedidos"></div>
+      <p class="aj-nota">Quando o Kayk toca em Consultar na aba IMEI, o pedido aparece aqui. Responda com a situação e a observação: a resposta volta na hora para o painel dele.</p>
     </div>
   </div>
 
@@ -2330,12 +2392,123 @@ window.__brikStart = function () {
     box.className = 'imei-res' + (r.cls ? ' ' + r.cls : '');
     box.innerHTML = r.html;
   }
+  var imeiProgTimer = null, imeiProgInicio = 0, imeiOuvirOff = null, imeiPedidoAtual = null;
+  var IMEI_ESPERA = 120;
+  function imeiProgPintar(pct, txt) {
+    var f = $('#imei-prog-fill'); if (f) f.style.width = pct + '%';
+    var p = $('#imei-prog-pct'); if (p) p.textContent = Math.round(pct) + '%';
+    var t = $('#imei-prog-txt'); if (t) t.textContent = txt;
+  }
+  function imeiProgParar() { if (imeiProgTimer) { clearInterval(imeiProgTimer); imeiProgTimer = null; } }
+  function imeiProgIniciar() {
+    imeiProgParar();
+    imeiProgInicio = Date.now();
+    var box = $('#imei-prog'); if (box) box.hidden = false;
+    var resp = $('#imei-resp'); if (resp) { resp.hidden = true; resp.innerHTML = ''; }
+    imeiProgPintar(0, 'Preparando a consulta');
+    imeiProgTimer = setInterval(function () {
+      var s = (Date.now() - imeiProgInicio) / 1000;
+      var pct = Math.min(95, s / IMEI_ESPERA * 100);
+      var falta = Math.max(0, Math.ceil(IMEI_ESPERA - s));
+      var txt = falta > 0
+        ? 'Consultando... faltam ~' + (falta >= 60 ? Math.floor(falta / 60) + ' min ' + (falta % 60) + ' s' : falta + ' s')
+        : 'Aguardando a resposta do Jota...';
+      imeiProgPintar(pct, txt);
+    }, 500);
+  }
+  function imeiRespMostrar(d) {
+    imeiProgParar();
+    var box = $('#imei-prog'); if (box) box.hidden = true;
+    var resp = $('#imei-resp'); if (!resp) return;
+    resp.hidden = false;
+    if (d.status === 'erro') {
+      resp.innerHTML = '<div class="imei-res bad"><b>Não deu para consultar.</b> ' + esc(d.mensagem || 'Tente de novo.') + '</div>';
+      return;
+    }
+    var sit = d.situacao || 'nao';
+    var det = [];
+    if (d.obs) det.push(esc(d.obs));
+    resp.innerHTML = '<div class="imei-res ' + (sitClasse(sit) || 'ok') + '">' +
+      '<b>' + sitRotulo(sit) + '</b> · ' + esc(d.imei || '') +
+      (det.length ? '<br>' + det.join(' · ') : '') +
+      '</div>' +
+      '<div class="form-actions"><button class="btn primary" type="button" id="imei-usar-resp">Salvar no registro</button></div>';
+    var b = $('#imei-usar-resp');
+    if (b) b.addEventListener('click', function () {
+      $('#imei-num').value = d.imei || '';
+      $('#imei-sit').value = sit;
+      $('#imei-data').value = hoje();
+      $('#imei-obs').value = d.obs || '';
+      atualizarResImei();
+      abrirImei();
+      var f = $('#form-imei'); if (f) f.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    });
+  }
+  function imeiOuvirPedido(d) {
+    if (imeiOuvirOff) { try { imeiOuvirOff(); } catch (e) {} imeiOuvirOff = null; }
+    if (!window.BRIK || !window.BRIK.imeiOuvir) return;
+    imeiOuvirOff = window.BRIK.imeiOuvir(d, function (doc) {
+      if (!doc) { imeiProgParar(); var bx = $('#imei-prog'); if (bx) bx.hidden = true; return; }
+      if (doc.status === 'ok' || doc.status === 'erro') imeiRespMostrar(doc);
+    });
+  }
   function consultarImei(campo) {
     var d = imeiDigitos(campo.value);
     campo.value = d;
     if (!d) { toast('Digite o IMEI primeiro.'); return; }
     if (d.length !== 15) { toast('O IMEI tem 15 dígitos. Você digitou ' + d.length + '.'); return; }
-    window.open(linkConsultaWhats(d), '_blank');
+    if (!imeiValido(d)) { toast('IMEI inválido. Confira os 15 dígitos.'); return; }
+    if (!window.BRIK || !window.BRIK.imeiPedir) { toast('Não deu para enviar a consulta agora.'); return; }
+    imeiPedidoAtual = d;
+    try { localStorage.setItem('brik_imei_pedido', d); } catch (e) {}
+    imeiProgIniciar();
+    window.BRIK.imeiPedir(d).then(function () {
+      imeiOuvirPedido(d);
+    }).catch(function () {
+      imeiProgParar();
+      var box = $('#imei-prog'); if (box) box.hidden = true;
+      toast('Não deu para enviar a consulta. Confira a internet e tente de novo.');
+    });
+  }
+  function retomarPedidoImei() {
+    var d = '';
+    try { d = localStorage.getItem('brik_imei_pedido') || ''; } catch (e) {}
+    if (!d || d.length !== 15) return;
+    var campo = $('#imei-num');
+    if (campo && !campo.value) { campo.value = d; atualizarResImei(); }
+    imeiPedidoAtual = d;
+    imeiProgIniciar();
+    imeiOuvirPedido(d);
+  }
+  var imeiPedidosOff = null;
+  function renderImeiPedidos() {
+    var box = $('#lista-imei-pedidos');
+    if (!box) return;
+    if (!window.BRIK || !window.BRIK.imeiPendentes) { box.innerHTML = '<p class="aj-nota">Sem conexão com o banco.</p>'; return; }
+    if (imeiPedidosOff) return;
+    imeiPedidosOff = window.BRIK.imeiPendentes(function (lista) {
+      if (!lista.length) {
+        box.innerHTML = '<div class="empty"><b>Nenhum pedido aguardando</b>Quando o Kayk consultar um IMEI, ele aparece aqui.</div>';
+        return;
+      }
+      box.innerHTML = lista.map(function (p) {
+        var hora = '';
+        try { if (p.pedidoEm && p.pedidoEm.toDate) { var dt = p.pedidoEm.toDate(); hora = ('0' + dt.getHours()).slice(-2) + ':' + ('0' + dt.getMinutes()).slice(-2); } } catch (e) {}
+        return '<div class="imei-linha" data-imei="' + esc(p.imei) + '">' +
+          '<div class="txt"><b>' + esc(p.imei) + '</b><small>pedido' + (hora ? ' às ' + hora : '') + '</small></div>' +
+          '<div class="form" style="grid-column:1/-1;margin-top:10px">' +
+            '<div class="field"><label>Situação</label><select data-campo="sit">' +
+              '<option value="regular">Regular</option>' +
+              '<option value="bloqueado">Bloqueado</option>' +
+              '<option value="roubado">Roubado ou furtado</option>' +
+              '<option value="nao">Não consultado</option>' +
+            '</select></div>' +
+            '<div class="field w2"><label>Observação</label><input data-campo="obs" placeholder="Ex.: conferido no Celular Seguro, sem impedimento"></div>' +
+            '<div class="form-actions"><button class="btn primary" type="button" data-acao="responder">Responder</button></div>' +
+          '</div>' +
+        '</div>';
+      }).join('');
+    });
   }
   function renderImei() {
     var sel = $('#imei-item');
@@ -3771,6 +3944,7 @@ function abrirFormItem() {
     var atrasados = db.emprestimos.filter(function (e) { return !e.pago && dias(e.vencimento) < 0; })
       .sort(function (a, b) { return String(a.vencimento).localeCompare(String(b.vencimento)); });
     var box = $('#lista-atraso');
+    if (!box) return;
     if (!atrasados.length) {
       box.innerHTML = '<div class="empty"><b>Nenhum empréstimo atrasado</b>Quando um vencer sem pagamento, ele aparece aqui com os juros de cada dia.</div>';
       return;
@@ -4263,6 +4437,23 @@ $('#emp-fechar').addEventListener('click', function () { limparEmp(); });
   $('#imei-num').addEventListener('input', function () { var d = imeiDigitos(this.value); if (d !== this.value) this.value = d; atualizarResImei(); });
   $('#imei-consultar').addEventListener('click', function () { consultarImei($('#imei-num')); });
   $('#imei-busca').addEventListener('input', renderImei);
+  var listaPed = $('#lista-imei-pedidos');
+  if (listaPed) listaPed.addEventListener('click', function (ev) {
+    var b = ev.target.closest('[data-acao="responder"]');
+    if (!b) return;
+    var linha = b.closest('.imei-linha');
+    if (!linha) return;
+    var imei = linha.getAttribute('data-imei');
+    var sit = linha.querySelector('[data-campo="sit"]').value;
+    var obs = linha.querySelector('[data-campo="obs"]').value.trim();
+    b.disabled = true;
+    window.BRIK.imeiResponder(imei, { situacao: sit, obs: obs }).then(function () {
+      toast('Resposta enviada.');
+    }).catch(function () {
+      b.disabled = false;
+      toast('Não deu para enviar a resposta.');
+    });
+  });
   $('#imei-item').addEventListener('change', function () {
     var id = this.value;
     imeiAvulsoEdit = null;
@@ -4323,7 +4514,10 @@ $('#emp-fechar').addEventListener('click', function () { limparEmp(); });
     if (acao === 'imei-consultar') {
       var num = i ? i.imei : a.imei;
       if (!num) { toast('Esse aparelho ainda não tem IMEI.'); return; }
-      window.open(linkConsultaWhats(num), '_blank');
+      $('#imei-num').value = num;
+      atualizarResImei();
+      consultarImei($('#imei-num'));
+      window.scrollTo({ top: 0, behavior: 'smooth' });
       return;
     }
     if (acao === 'imei-apagar') {
@@ -4650,7 +4844,8 @@ $('#caixa-fechar').addEventListener('click', fecharCaixa);
     acaoEmp(e, b.getAttribute('data-acao'), b);
   });
 
-  $('#lista-atraso').addEventListener('click', function (ev) {
+  var listaAtrasoEl = $('#lista-atraso');
+  if (listaAtrasoEl) listaAtrasoEl.addEventListener('click', function (ev) {
     var b = ev.target.closest('[data-acao]'); if (!b) return;
     var id = b.closest('.item').getAttribute('data-id');
     var e = db.emprestimos.filter(function (x) { return x.id === id; })[0];
@@ -4745,6 +4940,7 @@ $('#caixa-fechar').addEventListener('click', fecharCaixa);
       var bk = document.getElementById('backup');
       if (bk && !bk.value) bk.value = copiaDados();
     }
+    if (id === 'aj-imei') renderImeiPedidos();
   }
   function ajFechar() {
     if (!aj) return;
@@ -5041,6 +5237,7 @@ $('#caixa-fechar').addEventListener('click', fecharCaixa);
   renderAtraso();
   renderImei();
   atualizarResImei();
+  retomarPedidoImei();
   calc();
 };
 </script>

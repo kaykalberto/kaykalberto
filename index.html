@@ -5,7 +5,7 @@
 <script>
 /* atualizacao automatica: confere o index.html publicado e recarrega se houver versao nova */
 (function(){
-  var BUILD='2026-12-19-1450';
+  var BUILD='2026-12-19-1500';
   try{
     var ja=null; try{ ja=sessionStorage.getItem('brik-build-visto'); }catch(e){}
     fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(html){
@@ -1597,7 +1597,6 @@ window.__BRIK_DB = null;
       </div>
     </div>
 
-    <div class="itens-contagem" id="itens-contagem"></div>
     <div class="list-head">
       <h2>Produtos</h2>
       <div class="chips" id="filtro-itens">
@@ -1606,6 +1605,7 @@ window.__BRIK_DB = null;
         <button class="chip" data-f="saiu">Vendidos e trocados</button>
       </div>
     </div>
+    <div class="itens-contagem" id="itens-contagem"></div>
     <div class="itens-topo">
       <button class="btn ghost mini" type="button" id="toggle-todos">Abrir todos</button>
     </div>

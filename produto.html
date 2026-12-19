@@ -60,6 +60,7 @@ h1{font-size:23px;line-height:1.25;margin:20px 0 6px;font-weight:800;letter-spac
 .cta a:active{transform:scale(.99)}
 .erro{padding:60px 0;text-align:center;color:var(--muted);line-height:1.6}
 .erro b{display:block;color:var(--text);font-size:18px;margin-bottom:8px}
+.erro button{margin:18px auto 0;display:block;min-height:48px;padding:0 22px;border:0;border-radius:12px;background:var(--neon);color:var(--neon-ink);font-size:15px;font-weight:800;font-family:inherit}
 .carregando{padding:70px 0;text-align:center;color:var(--muted);font-size:14px}
 .sk{background:var(--card);border-radius:18px;animation:pul 1.2s ease-in-out infinite}
 @keyframes pul{0%,100%{opacity:.5}50%{opacity:1}}
@@ -84,21 +85,14 @@ h1{font-size:23px;line-height:1.25;margin:20px 0 6px;font-weight:800;letter-spac
   <a id="falar" href="#" target="_blank" rel="noopener">Falar com o Kayk</a>
 </div>
 
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
 (function () {
   'use strict';
 
   var FONE = '5594981776862';
-  var CFG = {
-    "apiKey": "AIzaSyBBaeykZP-8xQPS9Z1MBFzXFjIVACcRrno",
-    "authDomain": "brik-app-91c6a.firebaseapp.com",
-    "projectId": "brik-app-91c6a",
-    "storageBucket": "brik-app-91c6a.firebasestorage.app",
-    "messagingSenderId": "846453883027",
-    "appId": "1:846453883027:web:14bfe22852dbb49bd50d66"
-  };
+  var PROJ = 'brik-app-91c6a';
+  var KEY = 'AIzaSyBBaeykZP-8xQPS9Z1MBFzXFjIVACcRrno';
+  var ESPERA = 12000;
 
   var app = document.getElementById('app');
 
@@ -117,8 +111,11 @@ h1{font-size:23px;line-height:1.25;margin:20px 0 6px;font-weight:800;letter-spac
     return new TextDecoder('utf-8').decode(bytes);
   }
 
-  function erro(msg) {
-    app.innerHTML = '<div class="erro"><b>Link incompleto</b>' + esc(msg) + '</div>';
+  function erro(msg, tentar) {
+    app.innerHTML = '<div class="erro"><b>Link incompleto</b>' + esc(msg) +
+      (tentar ? '<button id="tentar">Tentar de novo</button>' : '') + '</div>';
+    var b = document.getElementById('tentar');
+    if (b) b.addEventListener('click', tentar);
   }
 
   function desenhar(dados) {
@@ -175,6 +172,35 @@ h1{font-size:23px;line-height:1.25;margin:20px 0 6px;font-weight:800;letter-spac
     }
   }
 
+  /* lê o documento direto pela API REST do Firestore: sem SDK, sem espera longa */
+  function lerDoc(id) {
+    var url = 'https://firestore.googleapis.com/v1/projects/' + PROJ +
+      '/databases/(default)/documents/vitrine/' + encodeURIComponent(id) + '?key=' + KEY;
+    var ctl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+    var relogio = setTimeout(function () { if (ctl) ctl.abort(); }, ESPERA);
+    return fetch(url, { cache: 'no-store', signal: ctl ? ctl.signal : undefined })
+      .then(function (r) {
+        clearTimeout(relogio);
+        if (r.status === 404) return { naoExiste: true };
+        if (!r.ok) throw new Error('http ' + r.status);
+        return r.json();
+      }, function (e) { clearTimeout(relogio); throw e; })
+      .then(function (j) {
+        if (j.naoExiste) return null;
+        var f = j.fields || {};
+        var fotos = [];
+        if (f.f && f.f.arrayValue && f.f.arrayValue.values) {
+          fotos = f.f.arrayValue.values.map(function (v) { return v.stringValue || ''; });
+        }
+        return {
+          n: f.n && f.n.stringValue,
+          p: f.p && f.p.stringValue,
+          d: f.d && f.d.stringValue,
+          f: fotos
+        };
+      });
+  }
+
   var qs = new URLSearchParams(location.search);
   var id = qs.get('id');
 
@@ -190,17 +216,18 @@ h1{font-size:23px;line-height:1.25;margin:20px 0 6px;font-weight:800;letter-spac
 
   if (!/^[A-Za-z0-9_-]{4,40}$/.test(id)) { erro('Peça o link de novo para quem te mandou.'); return; }
 
-  try {
-    if (!firebase.apps.length) firebase.initializeApp(CFG);
-    firebase.firestore().collection('vitrine').doc(id).get().then(function (snap) {
-      if (!snap.exists) { erro('Esse produto saiu do ar. Peça o link de novo para quem te mandou.'); return; }
-      desenhar(snap.data());
+  function abrir(tentativa) {
+    app.innerHTML = '<div class="carregando">Carregando o produto…</div>';
+    lerDoc(id).then(function (dados) {
+      if (dados === null) { erro('Esse produto saiu do ar. Peça o link de novo para quem te mandou.'); return; }
+      desenhar(dados);
     }).catch(function () {
-      erro('Não consegui abrir agora. Confira a internet e recarregue.');
+      if (tentativa < 1) { abrir(tentativa + 1); return; }
+      erro('Não consegui abrir agora. Confira a internet e toque em tentar de novo.', function () { abrir(0); });
     });
-  } catch (e) {
-    erro('Não consegui abrir agora. Confira a internet e recarregue.');
   }
+
+  abrir(0);
 })();
 </script>
 </body>

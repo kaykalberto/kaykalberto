@@ -5,7 +5,7 @@
 <script>
 /* atualizacao automatica: confere o index.html publicado e recarrega se houver versao nova */
 (function(){
-  var BUILD='2026-12-18-2140';
+  var BUILD='2026-12-18-2150';
   try{
     var ja=null; try{ ja=sessionStorage.getItem('brik-build-visto'); }catch(e){}
     fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(html){
@@ -742,6 +742,7 @@ textarea:focus{outline:none;border-color:var(--bk-neon)}
 /* ── portão do PIN ── */
 .pin-gate{position:fixed;inset:0;z-index:9999;background:#0A0A0A;display:flex;align-items:center;justify-content:center;padding:24px}
 .pin-gate[hidden]{display:none}
+html.sessao-ok .pin-gate{display:none!important}
 .pin-box{width:100%;max-width:340px;text-align:center}
 .pin-logo{width:96px;height:96px;border-radius:22px;display:block;margin:0 auto 18px}
 .pin-box h1{font-size:20px;font-weight:700;margin:0 0 6px}
@@ -827,6 +828,9 @@ body.pin-lock{overflow:hidden}
     <p class="pin-note">Seus dados e as fotos ficam no banco do Brik, na sua conta. Só você entra.</p>
   </div>
 </div>
+<script>
+(function(){ try { var v=Number(localStorage.getItem('brik_sessao_ate')||0); if (v>Date.now()) document.documentElement.classList.add('sessao-ok'); } catch(e){} })();
+</script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
@@ -1088,6 +1092,7 @@ window.__BRIK_DB = null;
       auth.onAuthStateChanged(cb);
     },
     sair: function () {
+      try { localStorage.removeItem('brik_sessao_ate'); } catch (e) {}
       return auth.signOut().then(function () { location.reload(); });
     },
     resetar: function (email) { return auth.sendPasswordResetEmail(email); },
@@ -5012,6 +5017,18 @@ $('#caixa-fechar').addEventListener('click', fecharCaixa);
     }
     return t + '@brik.app';
   }
+  var SESSAO_KEY = 'brik_sessao_ate';
+  var TRES_DIAS = 3 * 24 * 60 * 60 * 1000;
+  function sessaoGravar() { try { localStorage.setItem(SESSAO_KEY, String(Date.now() + TRES_DIAS)); } catch (e) {} }
+  function sessaoLimpar() { try { localStorage.removeItem(SESSAO_KEY); } catch (e) {} }
+  function sessaoLer() { try { var v = localStorage.getItem(SESSAO_KEY); return v == null ? null : Number(v); } catch (e) { return null; } }
+  function mostrarLogin() {
+    document.documentElement.classList.remove('sessao-ok');
+    gate.hidden = false;
+    travar(true);
+    ok.disabled = false;
+    titulo.textContent = 'Entrar no Brik';
+  }
   function show(m) { msg.textContent = m || ''; }
   function travar(v) { document.body.classList.toggle('pin-lock', v); }
 
@@ -5075,6 +5092,7 @@ $('#caixa-fechar').addEventListener('click', fecharCaixa);
       if (fim) return;
       fim = true;
       clearTimeout(relogio);
+      sessaoGravar();
       show('Abrindo o painel...');
       setTimeout(function () {
         if (!window.__brikIniciado) { try { iniciarPainel(); } catch (e) {} }
@@ -5123,13 +5141,18 @@ $('#caixa-fechar').addEventListener('click', fecharCaixa);
   if (typeof firebase === 'undefined') show('O painel não carregou o banco. Confira a internet e recarregue a página.');
   try { window.BRIK.onAuth(function (user) {
     if (user) {
+      var ate = sessaoLer();
+      if (ate == null) { sessaoGravar(); }
+      else if (ate <= Date.now()) {
+        sessaoLimpar();
+        try { window.BRIK.sair(); } catch (e) {}
+        mostrarLogin();
+        return;
+      }
       ok.disabled = true;
       iniciarPainel();
     } else {
-      gate.hidden = false;
-      travar(true);
-      ok.disabled = false;
-      titulo.textContent = 'Entrar no Brik';
+      mostrarLogin();
     }
   }); } catch (e) { show('O painel não carregou o banco. Recarregue a página.'); }
 })();

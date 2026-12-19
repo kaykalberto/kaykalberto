@@ -5,7 +5,7 @@
 <script>
 /* atualizacao automatica: confere o index.html publicado e recarrega se houver versao nova */
 (function(){
-  var BUILD='2026-12-18-2305';
+  var BUILD='2026-12-18-2320';
   try{
     var ja=null; try{ ja=sessionStorage.getItem('brik-build-visto'); }catch(e){}
     fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(html){
@@ -738,6 +738,12 @@ textarea:focus{outline:none;border-color:var(--bk-neon)}
 .imei-resp{margin-top:12px}
 .imei-resp[hidden]{display:none}
 .imei-resp .form-actions{margin-top:10px}
+.imei-res-lin+.imei-res-lin{margin-top:4px}
+.imei-resp-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}
+.imei-resp-tit{font-size:15px;font-weight:600;color:var(--bk-text)}
+.imei-x{flex:none;width:32px;height:32px;border-radius:50%;border:1px solid var(--bk-line);background:var(--bk-surface);color:var(--bk-muted);font-size:15px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.imei-x:hover{color:var(--bk-text);border-color:var(--bk-neon)}
+.imei-resp .imei-res+.imei-res{margin-top:8px}
 .imei-linha{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:13px 14px;border:1px solid var(--bk-line);border-radius:14px;background:var(--bk-surface);margin-bottom:9px}
 .imei-linha .txt{min-width:0}
 .imei-linha b{display:block;font-size:15px;font-weight:600;overflow-wrap:anywhere}
@@ -1686,15 +1692,18 @@ window.__BRIK_DB = null;
     </div>
 
     <div class="bloco">
-      <h2>Conferir um IMEI</h2>
+      <h2>Conferir IMEI</h2>
       <div class="form">
-        <div class="field w2"><label for="imei-num">IMEI (15 dígitos)</label>
-          <input id="imei-num" inputmode="numeric" maxlength="40" autocomplete="off" placeholder="Digite ou cole o IMEI">
+        <div class="field"><label for="imei-num">IMEI 1</label>
+          <input id="imei-num" inputmode="numeric" maxlength="40" autocomplete="off" placeholder="Digite ou cole o IMEI 1">
+        </div>
+        <div class="field"><label for="imei-num2">IMEI 2</label>
+          <input id="imei-num2" inputmode="numeric" maxlength="40" autocomplete="off" placeholder="Digite ou cole o IMEI 2">
         </div>
         <div class="field w2"><label for="imei-consultar">Consulta</label>
           <button class="btn primary" type="button" id="imei-consultar">Consultar</button>
         </div>
-        <div class="imei-res" id="imei-res">Digite o IMEI para conferir os 15 dígitos.</div>
+        <div class="imei-res" id="imei-res">Digite os IMEIs para conferir os 15 dígitos.</div>
       </div>
       <div class="imei-prog" id="imei-prog" hidden>
         <div class="fb-barra"><i id="imei-prog-fill"></i></div>
@@ -2400,99 +2409,201 @@ window.__brikStart = function () {
     var extra = reg ? ' <b>Já registrado:</b> ' + esc(reg.nome) + ' · ' + sitRotulo(reg.sit) + (reg.data ? ' · ' + dataBR(reg.data) : '') + '.' : '';
     return { cls: 'ok', html: '<b>IMEI válido.</b> TAC ' + tac + (mod ? ' · ' + esc(mod) + ' (do seu estoque)' : ' · TAC ainda não reconhecido aqui') + '.' + extra };
   }
-  function atualizarResImei() {
-    var r = imeiResumo(imeiDigitos($('#imei-num').value));
-    var box = $('#imei-res');
-    box.className = 'imei-res' + (r.cls ? ' ' + r.cls : '');
-    box.innerHTML = r.html;
+  function imeiLinhaResumo(rot, d) {
+    if (!d) return '<div class="imei-res-lin"><b>' + rot + ':</b> ' + (rot === 'IMEI 2' ? 'vazio (opcional)' : 'digite o IMEI') + '</div>';
+    if (d.length < 15) return '<div class="imei-res-lin"><b>' + rot + ':</b> ' + d.length + ' de 15 dígitos. Faltam ' + (15 - d.length) + '.</div>';
+    if (!imeiValido(d)) return '<div class="imei-res-lin"><b>' + rot + ':</b> IMEI inválido. Confira os 15 dígitos: o dígito verificador não fecha.</div>';
+    var r = imeiResumo(d);
+    return '<div class="imei-res-lin"><b>' + rot + ':</b> ' + r.html.replace('<b>IMEI válido.</b> ', '') + '</div>';
   }
-  var imeiProgTimer = null, imeiProgInicio = 0, imeiOuvirOff = null, imeiPedidoAtual = null;
+  function atualizarResImei() {
+    var box = $('#imei-res');
+    if (!box) return;
+    var c1 = $('#imei-num'), c2 = $('#imei-num2');
+    var d1 = imeiDigitos(c1 ? c1.value : '');
+    var d2 = imeiDigitos(c2 ? c2.value : '');
+    var cls = '';
+    if ((d1.length === 15 && !imeiValido(d1)) || (d2.length === 15 && !imeiValido(d2))) cls = 'bad';
+    else if (d1.length === 15 && imeiValido(d1) && (!d2 || (d2.length === 15 && imeiValido(d2)))) cls = 'ok';
+    box.className = 'imei-res' + (cls ? ' ' + cls : '');
+    box.innerHTML = imeiLinhaResumo('IMEI 1', d1) + imeiLinhaResumo('IMEI 2', d2);
+  }
+  var imeiProgTimer = null, imeiProgInicio = 0, imeiOuvirOffs = [], imeiPedidoAtual = null;
   var IMEI_ESPERA = 120;
+  var IMEI_PEND_KEY = 'brik_imei_pedido';
+  function imeiPendLer() {
+    try {
+      var raw = localStorage.getItem(IMEI_PEND_KEY) || '';
+      if (!raw) return null;
+      if (raw.charAt(0) === '{') {
+        var o = JSON.parse(raw);
+        if (o && o.imeis && o.imeis.length) return o;
+        return null;
+      }
+      if (/^\d{15}$/.test(raw)) return { imeis: [raw], inicio: Date.now() };
+    } catch (e) {}
+    return null;
+  }
+  function imeiPendGravar(p) { try { localStorage.setItem(IMEI_PEND_KEY, JSON.stringify(p)); } catch (e) {} }
+  function imeiPendLimpar() { try { localStorage.removeItem(IMEI_PEND_KEY); } catch (e) {} }
   function imeiProgPintar(pct, txt) {
     var f = $('#imei-prog-fill'); if (f) f.style.width = pct + '%';
     var p = $('#imei-prog-pct'); if (p) p.textContent = Math.round(pct) + '%';
     var t = $('#imei-prog-txt'); if (t) t.textContent = txt;
   }
   function imeiProgParar() { if (imeiProgTimer) { clearInterval(imeiProgTimer); imeiProgTimer = null; } }
-  function imeiProgIniciar() {
+  function imeiProgTick() {
+    var s = (Date.now() - imeiProgInicio) / 1000;
+    var pct = Math.min(95, s / IMEI_ESPERA * 100);
+    var falta = Math.max(0, Math.ceil(IMEI_ESPERA - s));
+    var txt = falta > 0
+      ? 'Consultando... faltam ~' + (falta >= 60 ? Math.floor(falta / 60) + ' min ' + (falta % 60) + ' s' : falta + ' s')
+      : 'Aguardando a resposta do Jota...';
+    imeiProgPintar(pct, txt);
+  }
+  function imeiProgIniciar(inicio) {
     imeiProgParar();
-    imeiProgInicio = Date.now();
+    imeiProgInicio = inicio || Date.now();
     var box = $('#imei-prog'); if (box) box.hidden = false;
     var resp = $('#imei-resp'); if (resp) { resp.hidden = true; resp.innerHTML = ''; }
-    imeiProgPintar(0, 'Preparando a consulta');
-    imeiProgTimer = setInterval(function () {
-      var s = (Date.now() - imeiProgInicio) / 1000;
-      var pct = Math.min(95, s / IMEI_ESPERA * 100);
-      var falta = Math.max(0, Math.ceil(IMEI_ESPERA - s));
-      var txt = falta > 0
-        ? 'Consultando... faltam ~' + (falta >= 60 ? Math.floor(falta / 60) + ' min ' + (falta % 60) + ' s' : falta + ' s')
-        : 'Aguardando a resposta do Jota...';
-      imeiProgPintar(pct, txt);
-    }, 500);
+    imeiProgTick();
+    imeiProgTimer = setInterval(imeiProgTick, 500);
   }
-  function imeiRespMostrar(d) {
+  function imeiRespMostrar(imeis, respostas) {
     imeiProgParar();
     var box = $('#imei-prog'); if (box) box.hidden = true;
     var resp = $('#imei-resp'); if (!resp) return;
     resp.hidden = false;
-    if (d.status === 'erro') {
-      resp.innerHTML = '<div class="imei-res bad"><b>Não deu para consultar.</b> ' + esc(d.mensagem || 'Tente de novo.') + '</div>';
-      return;
-    }
-    var sit = d.situacao || 'nao';
-    var det = [];
-    if (d.obs) det.push(esc(d.obs));
-    resp.innerHTML = '<div class="imei-res ' + (sitClasse(sit) || 'ok') + '">' +
-      '<b>' + sitRotulo(sit) + '</b> · ' + esc(d.imei || '') +
-      (det.length ? '<br>' + det.join(' · ') : '') +
-      '</div>' +
+    var linhas = [], limpos = [], erros = 0;
+    imeis.forEach(function (d, idx) {
+      var r = respostas[d] || {};
+      var rot = 'IMEI ' + (idx + 1);
+      if (r.status === 'erro') {
+        erros++;
+        linhas.push('<div class="imei-res bad"><b>' + rot + ' · ' + esc(d) + '</b><br>Não deu para consultar. ' + esc(r.mensagem || 'Tente de novo.') + '</div>');
+        return;
+      }
+      var sit = r.situacao || 'nao';
+      var limpo = sit === 'regular';
+      if (limpo) limpos.push(rot);
+      var det = [];
+      if (r.obs) det.push(esc(r.obs));
+      linhas.push('<div class="imei-res ' + (sitClasse(sit) || 'ok') + '"><b>' + rot + ' · ' + esc(d) + '</b><br>' +
+        sitRotulo(sit) + (limpo ? ' · limpo' : '') + (det.length ? ' · ' + det.join(' · ') : '') + '</div>');
+    });
+    var titulo;
+    if (erros) titulo = 'Consulta com erro em ' + erros + (erros === 1 ? ' IMEI' : ' IMEIs') + '.';
+    else if (imeis.length === 2) {
+      if (limpos.length === 2) titulo = 'Os dois estão limpos.';
+      else if (limpos.length === 1) titulo = 'Só o ' + limpos[0] + ' está limpo.';
+      else titulo = 'Nenhum dos dois está limpo.';
+    } else titulo = limpos.length === 1 ? 'Está limpo.' : 'Não está limpo.';
+    resp.innerHTML = '<div class="imei-resp-top"><b class="imei-resp-tit">' + titulo + '</b>' +
+      '<button class="imei-x" type="button" id="imei-fechar" aria-label="Fechar" title="Fechar sem registrar">✕</button></div>' +
+      linhas.join('') +
       '<div class="form-actions"><button class="btn primary" type="button" id="imei-usar-resp">Salvar no registro</button></div>';
+    var x = $('#imei-fechar');
+    if (x) x.addEventListener('click', function () { imeiFecharResultado(); });
     var b = $('#imei-usar-resp');
-    if (b) b.addEventListener('click', function () {
-      $('#imei-num').value = d.imei || '';
-      $('#imei-sit').value = sit;
-      $('#imei-data').value = hoje();
-      $('#imei-obs').value = d.obs || '';
-      atualizarResImei();
-      abrirImei();
-      var f = $('#form-imei'); if (f) f.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    });
+    if (b) b.addEventListener('click', function () { imeiSalvarResultado(imeis, respostas); });
   }
-  function imeiOuvirPedido(d) {
-    if (imeiOuvirOff) { try { imeiOuvirOff(); } catch (e) {} imeiOuvirOff = null; }
+  function imeiFecharResultado() {
+    imeiProgParar();
+    var box = $('#imei-prog'); if (box) box.hidden = true;
+    var resp = $('#imei-resp'); if (resp) { resp.hidden = true; resp.innerHTML = ''; }
+    imeiPendLimpar();
+    imeiPedidoAtual = null;
+    var c1 = $('#imei-num'); if (c1) c1.value = '';
+    var c2 = $('#imei-num2'); if (c2) c2.value = '';
+    atualizarResImei();
+  }
+  function imeiSalvarResultado(imeis, respostas) {
+    var id = $('#imei-item') ? $('#imei-item').value : '';
+    var prod = id ? db.itens.filter(function (x) { return x.id === id; })[0] : null;
+    db.imeiAvulsos = db.imeiAvulsos || [];
+    var data = hoje();
+    var salvos = 0;
+    imeis.forEach(function (d, idx) {
+      var r = respostas[d] || {};
+      if (r.status !== 'ok') return;
+      var sit = r.situacao || 'nao';
+      if (prod && idx === 0) {
+        prod.imei = d; prod.imeiSit = sit; prod.imeiData = data; prod.imeiObs = r.obs || '';
+        aprenderTac(d, prod.nome);
+        salvos++;
+        return;
+      }
+      var reg = db.imeiAvulsos.filter(function (x) { return x.imei === d; })[0];
+      if (!reg) { reg = { id: 'ia' + Date.now() + idx }; db.imeiAvulsos.push(reg); }
+      reg.imei = d; reg.sit = sit; reg.data = data;
+      reg.obs = r.obs || (prod ? 'IMEI ' + (idx + 1) + ' de ' + prod.nome : '');
+      salvos++;
+    });
+    if (!salvos) { toast('Nada para salvar.'); return; }
+    if (!salvar()) return;
+    renderItens(); renderImei();
+    imeiFecharResultado();
+    toast(salvos === 1 ? 'Resultado salvo.' : 'Os ' + salvos + ' IMEIs foram salvos.');
+  }
+  function imeiOuvirParar() {
+    imeiOuvirOffs.forEach(function (off) { try { if (off) off(); } catch (e) {} });
+    imeiOuvirOffs = [];
+  }
+  function imeiOuvirPedido(imeis) {
+    imeiOuvirParar();
     if (!window.BRIK || !window.BRIK.imeiOuvir) return;
-    imeiOuvirOff = window.BRIK.imeiOuvir(d, function (doc) {
-      if (!doc) { imeiProgParar(); var bx = $('#imei-prog'); if (bx) bx.hidden = true; return; }
-      if (doc.status === 'ok' || doc.status === 'erro') imeiRespMostrar(doc);
+    var respostas = {}, restantes = imeis.length;
+    imeis.forEach(function (d) {
+      var off = window.BRIK.imeiOuvir(d, function (doc) {
+        if (!doc) return;
+        if (doc.status !== 'ok' && doc.status !== 'erro') return;
+        if (respostas[d]) return;
+        respostas[d] = doc;
+        restantes--;
+        if (restantes <= 0) imeiRespMostrar(imeis, respostas);
+      });
+      imeiOuvirOffs.push(off);
     });
   }
-  function consultarImei(campo) {
-    var d = imeiDigitos(campo.value);
-    campo.value = d;
-    if (!d) { toast('Digite o IMEI primeiro.'); return; }
-    if (d.length !== 15) { toast('O IMEI tem 15 dígitos. Você digitou ' + d.length + '.'); return; }
-    if (!imeiValido(d)) { toast('IMEI inválido. Confira os 15 dígitos.'); return; }
+  function consultarImei() {
+    var c1 = $('#imei-num'), c2 = $('#imei-num2');
+    var d1 = imeiDigitos(c1 ? c1.value : ''), d2 = imeiDigitos(c2 ? c2.value : '');
+    if (c1) c1.value = d1;
+    if (c2) c2.value = d2;
+    if (!d1) { toast('Digite o IMEI 1 primeiro.'); return; }
+    if (d1.length !== 15) { toast('O IMEI 1 tem 15 dígitos. Você digitou ' + d1.length + '.'); return; }
+    if (!imeiValido(d1)) { toast('IMEI 1 inválido. Confira os 15 dígitos.'); return; }
+    if (d2) {
+      if (d2.length !== 15) { toast('O IMEI 2 tem 15 dígitos. Você digitou ' + d2.length + '.'); return; }
+      if (!imeiValido(d2)) { toast('IMEI 2 inválido. Confira os 15 dígitos.'); return; }
+      if (d2 === d1) { toast('Os dois IMEIs estão iguais. Confira o IMEI 2.'); return; }
+    }
     if (!window.BRIK || !window.BRIK.imeiPedir) { toast('Não deu para enviar a consulta agora.'); return; }
-    imeiPedidoAtual = d;
-    try { localStorage.setItem('brik_imei_pedido', d); } catch (e) {}
-    imeiProgIniciar();
-    window.BRIK.imeiPedir(d).then(function () {
-      imeiOuvirPedido(d);
+    var imeis = d2 ? [d1, d2] : [d1];
+    imeiPedidoAtual = imeis;
+    var pend = { imeis: imeis, inicio: Date.now() };
+    imeiPendGravar(pend);
+    imeiProgIniciar(pend.inicio);
+    Promise.all(imeis.map(function (d) { return window.BRIK.imeiPedir(d); })).then(function () {
+      imeiOuvirPedido(imeis);
     }).catch(function () {
       imeiProgParar();
       var box = $('#imei-prog'); if (box) box.hidden = true;
+      imeiPendLimpar();
       toast('Não deu para enviar a consulta. Confira a internet e tente de novo.');
     });
   }
   function retomarPedidoImei() {
-    var d = '';
-    try { d = localStorage.getItem('brik_imei_pedido') || ''; } catch (e) {}
-    if (!d || d.length !== 15) return;
-    var campo = $('#imei-num');
-    if (campo && !campo.value) { campo.value = d; atualizarResImei(); }
-    imeiPedidoAtual = d;
-    imeiProgIniciar();
-    imeiOuvirPedido(d);
+    var p = imeiPendLer();
+    if (!p) return;
+    if (p.inicio && (Date.now() - p.inicio) > 12 * 3600 * 1000) { imeiPendLimpar(); return; }
+    var c1 = $('#imei-num'), c2 = $('#imei-num2');
+    if (c1 && !c1.value) c1.value = p.imeis[0] || '';
+    if (c2 && !c2.value && p.imeis[1]) c2.value = p.imeis[1];
+    atualizarResImei();
+    imeiPedidoAtual = p.imeis;
+    imeiProgIniciar(p.inicio);
+    imeiOuvirPedido(p.imeis);
   }
   var imeiPedidosOff = null, imeiRespondidasOff = null;
   function renderImeiRespondidas() {
@@ -4388,6 +4499,7 @@ function abrirFormItem() {
     });
   }
   colarImei($('#imei-num'));
+  colarImei($('#imei-num2'));
   colarImei($('#item-imei'));
 
   /* ── eventos ── */
@@ -4464,7 +4576,8 @@ $('#emp-fechar').addEventListener('click', function () { limparEmp(); });
   $('#item-imei').addEventListener('input', function () { var d = imeiDigitos(this.value); if (d !== this.value) this.value = d; });
 
   $('#imei-num').addEventListener('input', function () { var d = imeiDigitos(this.value); if (d !== this.value) this.value = d; atualizarResImei(); });
-  $('#imei-consultar').addEventListener('click', function () { consultarImei($('#imei-num')); });
+  $('#imei-num2').addEventListener('input', function () { var d = imeiDigitos(this.value); if (d !== this.value) this.value = d; atualizarResImei(); });
+  $('#imei-consultar').addEventListener('click', function () { consultarImei(); });
   $('#imei-busca').addEventListener('input', renderImei);
   var listaResp = $('#lista-imei-respondidas');
   if (listaResp) listaResp.addEventListener('click', function (ev) {
@@ -4504,6 +4617,7 @@ $('#emp-fechar').addEventListener('click', function () { limparEmp(); });
     var i = db.itens.filter(function (x) { return x.id === id; })[0];
     if (!i) return;
     $('#imei-num').value = i.imei || '';
+    $('#imei-num2').value = '';
     $('#imei-sit').value = i.imeiSit || 'nao';
     $('#imei-data').value = i.imeiData || '';
     $('#imei-obs').value = i.imeiObs || '';
@@ -4559,8 +4673,9 @@ $('#emp-fechar').addEventListener('click', function () { limparEmp(); });
       var num = i ? i.imei : a.imei;
       if (!num) { toast('Esse aparelho ainda não tem IMEI.'); return; }
       $('#imei-num').value = num;
+      $('#imei-num2').value = '';
       atualizarResImei();
-      consultarImei($('#imei-num'));
+      consultarImei();
       window.scrollTo({ top: 0, behavior: 'smooth' });
       return;
     }

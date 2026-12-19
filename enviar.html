@@ -28,17 +28,24 @@ button{width:100%;min-height:54px;border:0;border-radius:14px;font-size:16px;fon
 .erro{padding:60px 0;text-align:center;color:var(--muted);line-height:1.6}
 .erro b{display:block;color:var(--text);font-size:18px;margin-bottom:8px}
 .dica{font-size:12.5px;color:var(--muted);line-height:1.5;margin:6px 0 0;min-height:18px}
+.carregando{padding:70px 0;text-align:center;color:var(--muted);font-size:14px}
 </style>
 </head>
 <body>
 <div class="wrap">
   <header><img src="brik-brand.png" alt="Brik"><span>Brik e Empr&eacute;stimos K1</span></header>
-  <main id="app"></main>
+  <main id="app"><div class="carregando">Carregando as fotos…</div></main>
 </div>
 <script>
 (function(){
   var app = document.getElementById('app');
-  function esc(t){ return String(t==null?'':t).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+
+  function esc(t){
+    return String(t==null?'':t).replace(/[&<>"']/g, function(c){
+      return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+    });
+  }
+
   function dataUrlToFile(src, nome){
     var p = String(src).split(',');
     var mime = (p[0].match(/:(.*?);/) || [])[1] || 'image/jpeg';
@@ -47,73 +54,127 @@ button{width:100%;min-height:54px;border:0;border-radius:14px;font-size:16px;fon
     for (var k = 0; k < bin.length; k++) arr[k] = bin.charCodeAt(k);
     return new File([arr], nome, { type: mime });
   }
+
+  /* fotos ficam no IndexedDB (o localStorage é pequeno demais para elas) */
+  function lerFotosIdb(){
+    return new Promise(function(res){
+      try {
+        var r = indexedDB.open('brik-envio', 1);
+        r.onupgradeneeded = function(){ try { r.result.createObjectStore('pacote'); } catch(e){} };
+        r.onerror = function(){ res(null); };
+        r.onsuccess = function(){
+          try {
+            var dbx = r.result;
+            if (!dbx.objectStoreNames.contains('pacote')) { res(null); return; }
+            var tx = dbx.transaction('pacote', 'readonly');
+            var q = tx.objectStore('pacote').get('atual');
+            q.onsuccess = function(){ res(q.result || null); };
+            q.onerror = function(){ res(null); };
+          } catch(e){ res(null); }
+        };
+      } catch(e){ res(null); }
+    });
+  }
+
+  function esperarFotos(tentativas){
+    return lerFotosIdb().then(function(p){
+      if (p && p.fotos && p.fotos.length) return p.fotos;
+      if (tentativas > 0) {
+        return new Promise(function(res){ setTimeout(res, 250); }).then(function(){ return esperarFotos(tentativas - 1); });
+      }
+      return [];
+    });
+  }
+
   var pacote = null;
   try { pacote = JSON.parse(localStorage.getItem('brik-envio-v1') || 'null'); } catch (e) { pacote = null; }
+
   if (!pacote || !pacote.texto) {
     app.innerHTML = '<div class="erro"><b>Nada para enviar</b>Volte ao painel e toque em Compartilhar de novo.</div>';
     return;
   }
+
   var nome = pacote.nome || 'Produto';
   var texto = pacote.texto || '';
-  var fotos = (pacote.fotos || []).filter(function(x){ return typeof x === 'string' && x.indexOf('data:image') === 0; });
-  var html = '<h1>' + esc(nome) + '</h1><p class="sub">Confira as fotos e mande no WhatsApp.</p>';
-  if (fotos.length) {
-    html += '<div class="gal">';
-    fotos.forEach(function(s, k){ html += '<img src="' + s + '" alt="Foto ' + (k+1) + '">'; });
-    html += '</div>';
-  }
-  html += '<div class="txt">' + esc(texto) + '</div>';
-  html += '<button class="b1" id="zap">Mandar no WhatsApp</button>';
-  html += '<button class="b2" id="copiar">Copiar texto</button>';
-  if (fotos.length) html += '<button class="b3" id="baixar">Salvar as fotos no celular</button>';
-  html += '<p class="dica" id="dica"></p>';
-  app.innerHTML = html;
-  var dica = document.getElementById('dica');
-  function abrirZap(){
-    var w = window.open('https://wa.me/?text=' + encodeURIComponent(texto), '_blank');
-    if (!w) dica.textContent = 'Libere a janela nova no Safari e toque de novo.';
-  }
-  document.getElementById('zap').addEventListener('click', function(){
-    var files = [];
-    try { files = fotos.map(function(s, k){ return dataUrlToFile(s, 'brik-' + (k+1) + '.jpg'); }); } catch (e) { files = []; }
-    if (files.length && navigator.canShare && navigator.canShare({ files: files })) {
-      dica.textContent = 'Abrindo o compartilhamento...';
-      navigator.share({ files: files, text: texto }).then(function(){
-        dica.textContent = 'Pronto.';
-      }, function(err){
-        if (err && err.name === 'AbortError') { dica.textContent = ''; return; }
-        dica.textContent = 'Nao deu para anexar. Copie o texto e mande as fotos da galeria.';
+  var doLocal = (pacote.fotos || []).filter(function(x){ return typeof x === 'string' && x.indexOf('data:image') === 0; });
+
+  esperarFotos(12).then(function(doIdb){
+    var fotos = (doIdb && doIdb.length) ? doIdb : doLocal;
+    fotos = fotos.filter(function(x){ return typeof x === 'string' && x.indexOf('data:image') === 0; });
+    montar(fotos);
+  });
+
+  function montar(fotos){
+    var html = '<h1>' + esc(nome) + '</h1><p class="sub">Confira as fotos e mande no WhatsApp.</p>';
+    if (fotos.length) {
+      html += '<div class="gal">';
+      fotos.forEach(function(s, k){ html += '<img src="' + s + '" alt="Foto ' + (k+1) + '">'; });
+      html += '</div>';
+    }
+    html += '<div class="txt">' + esc(texto) + '</div>';
+    html += '<button class="b1" id="zap">Mandar no WhatsApp</button>';
+    html += '<button class="b2" id="copiar">Copiar texto</button>';
+    if (fotos.length) html += '<button class="b3" id="baixar">Salvar as fotos no celular</button>';
+    html += '<p class="dica" id="dica"></p>';
+    app.innerHTML = html;
+
+    var dica = document.getElementById('dica');
+
+    function abrirZap(){
+      var w = window.open('https://wa.me/?text=' + encodeURIComponent(texto), '_blank');
+      if (!w) dica.textContent = 'Libere a janela nova no Safari e toque de novo.';
+    }
+
+    document.getElementById('zap').addEventListener('click', function(){
+      var files = [];
+      try { files = fotos.map(function(s, k){ return dataUrlToFile(s, 'brik-' + (k+1) + '.jpg'); }); } catch (e) { files = []; }
+      if (files.length && navigator.canShare && navigator.canShare({ files: files })) {
+        dica.textContent = 'Abrindo o compartilhamento...';
+        navigator.share({ files: files, text: texto }).then(function(){
+          dica.textContent = 'Pronto.';
+        }, function(err){
+          if (err && err.name === 'AbortError') { dica.textContent = ''; return; }
+          dica.textContent = 'Nao deu para anexar. Copie o texto e mande as fotos da galeria.';
+          abrirZap();
+        });
+      } else {
+        dica.textContent = 'Seu navegador nao anexa as fotos. Copie o texto e mande as fotos da galeria.';
         abrirZap();
-      });
-    } else {
-      dica.textContent = 'Seu navegador nao anexa as fotos. Copie o texto e mande as fotos da galeria.';
-      abrirZap();
-    }
-  });
-  document.getElementById('copiar').addEventListener('click', function(){
-    function fallback(){
-      var ta = document.createElement('textarea');
-      ta.value = texto; ta.setAttribute('readonly','');
-      ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0;';
-      document.body.appendChild(ta); ta.select(); ta.setSelectionRange(0, texto.length);
-      var deu = false;
-      try { deu = document.execCommand('copy'); } catch (e) { deu = false; }
-      document.body.removeChild(ta);
-      dica.textContent = deu ? 'Texto copiado.' : 'Toque e segure no texto para copiar.';
-    }
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(texto).then(function(){ dica.textContent = 'Texto copiado.'; }, fallback);
-    } else { fallback(); }
-  });
-  var baixar = document.getElementById('baixar');
-  if (baixar) baixar.addEventListener('click', function(){
-    fotos.forEach(function(s, k){
-      var a = document.createElement('a');
-      a.href = s; a.download = 'brik-' + (k+1) + '.jpg';
-      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      }
     });
-    dica.textContent = 'Se abriu a foto, toque e segure para salvar.';
-  });
+
+    document.getElementById('copiar').addEventListener('click', function(){
+      function fallback(){
+        var ta = document.createElement('textarea');
+        ta.value = texto;
+        ta.setAttribute('readonly','');
+        ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0;';
+        document.body.appendChild(ta);
+        ta.select();
+        ta.setSelectionRange(0, texto.length);
+        var deu = false;
+        try { deu = document.execCommand('copy'); } catch (e) { deu = false; }
+        document.body.removeChild(ta);
+        dica.textContent = deu ? 'Texto copiado.' : 'Toque e segure no texto para copiar.';
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(texto).then(function(){ dica.textContent = 'Texto copiado.'; }, fallback);
+      } else { fallback(); }
+    });
+
+    var baixar = document.getElementById('baixar');
+    if (baixar) baixar.addEventListener('click', function(){
+      fotos.forEach(function(s, k){
+        var a = document.createElement('a');
+        a.href = s;
+        a.download = 'brik-' + (k+1) + '.jpg';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+      });
+      dica.textContent = 'Se abriu a foto, toque e segure para salvar.';
+    });
+  }
 })();
 </script>
 </body>

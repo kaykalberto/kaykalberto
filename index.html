@@ -5,7 +5,7 @@
 <script>
 /* atualizacao automatica: confere o index.html publicado e recarrega se houver versao nova */
 (function(){
-  var BUILD='2026-12-18-2320';
+  var BUILD='2026-12-18-2325';
   try{
     var ja=null; try{ ja=sessionStorage.getItem('brik-build-visto'); }catch(e){}
     fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(html){
@@ -2440,7 +2440,6 @@ window.__brikStart = function () {
         if (o && o.imeis && o.imeis.length) return o;
         return null;
       }
-      if (/^\d{15}$/.test(raw)) return { imeis: [raw], inicio: Date.now() };
     } catch (e) {}
     return null;
   }
@@ -2555,7 +2554,13 @@ window.__brikStart = function () {
     var respostas = {}, restantes = imeis.length;
     imeis.forEach(function (d) {
       var off = window.BRIK.imeiOuvir(d, function (doc) {
-        if (!doc) return;
+        if (!doc) {
+          if (respostas[d]) return;
+          respostas[d] = { status: 'erro', mensagem: 'O pedido foi apagado.' };
+          restantes--;
+          if (restantes <= 0) imeiRespMostrar(imeis, respostas);
+          return;
+        }
         if (doc.status !== 'ok' && doc.status !== 'erro') return;
         if (respostas[d]) return;
         respostas[d] = doc;

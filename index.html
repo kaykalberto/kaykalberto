@@ -2539,6 +2539,10 @@ window.__brikStart = function () {
     L.push('');
     L.push('*Valor:* ' + brl(preco != null ? preco : i.venda));
     L.push('');
+    L.push('Pego iPhone de entrada');
+    L.push('Acompanha capinha, película e carregador');
+    L.push('Parcelo até 18 vezes no crédito');
+    L.push('');
     L.push('Qualquer dúvida me chama aqui.');
     return L.join('\n');
   }
@@ -2636,6 +2640,10 @@ window.__brikStart = function () {
     if (i.chip) L.push('Chip: ' + (i.chip === 'sim' ? 'funcionando' : 'não funciona'));
     if (i.wifi) L.push('Wi-Fi: ' + (i.wifi === 'sim' ? 'funcionando' : 'não funciona'));
     if (i.caixa) L.push('Com caixa: ' + (i.caixa === 'sim' ? 'sim' : 'não'));
+    L.push('');
+    L.push('Pego iPhone de entrada');
+    L.push('Acompanha capinha, película e carregador');
+    L.push('Parcelo até 18 vezes no crédito');
     return L.join('\n');
   }
 
@@ -2683,12 +2691,13 @@ window.__brikStart = function () {
   }
 
   function gerarLinkPreco(i, preco) {
-    var src = (i.fotos && i.fotos[0]) || '';
-    var tentativas = [[800, 0.62], [640, 0.55], [480, 0.5], [360, 0.45]];
-    function publicar(foto) {
+    var fotos = (i.fotos || []).filter(Boolean);
+    var tentativas = [[800, 0.62], [640, 0.55], [480, 0.5], [360, 0.45], [280, 0.4], [200, 0.35]];
+    var LIMITE = 900000;
+    function publicar(lista) {
       var id = idCurto();
       var doc = { n: i.nome, p: brl(preco), d: descricaoItem(i), em: Date.now() };
-      if (foto) doc.f = [foto];
+      if (lista && lista.length) doc.f = lista;
       var url = linkDoAparelho(i, id);
       if (!window.BRIK || !window.BRIK.publicar) { abrirLinkModal(i, url, preco); return; }
       window.BRIK.publicar(id, doc).then(function () {
@@ -2697,12 +2706,15 @@ window.__brikStart = function () {
         toast('Não consegui publicar o link. Confira a internet.');
       });
     }
-    if (!src) { publicar(null); return; }
+    if (!fotos.length) { publicar(null); return; }
     (function tentar(k) {
-      fotoLink(src, tentativas[k][0], tentativas[k][1]).then(function (f) {
-        if (f && f.length > 700000 && k < tentativas.length - 1) { tentar(k + 1); return; }
-        publicar(f);
-      });
+      Promise.all(fotos.map(function (src) { return fotoLink(src, tentativas[k][0], tentativas[k][1]); }))
+        .then(function (lista) {
+          lista = lista.filter(Boolean);
+          var total = lista.reduce(function (a, f) { return a + f.length; }, 0);
+          if (total > LIMITE && k < tentativas.length - 1) { tentar(k + 1); return; }
+          publicar(lista);
+        });
     })(0);
   }
 
@@ -2871,6 +2883,17 @@ window.__brikStart = function () {
       x.fillStyle = '#9C9C9C'; x.font = '500 34px ' + fonte;
       quebra(x, cond.join(' · '), larg).slice(0, 2).forEach(function (l) { x.fillText(l, P, y); y += 44; });
     }
+
+    var info = ['Pego iPhone de entrada', 'Acompanha capinha, película e carregador', 'Parcelo até 18 vezes no crédito'];
+    var yi = Math.min(y + 16, H - 470);
+    x.fillStyle = '#F2F2F2';
+    info.forEach(function (l) {
+      var fs = 34;
+      x.font = '600 ' + fs + 'px ' + fonte;
+      while (x.measureText(l).width > larg && fs > 20) { fs -= 2; x.font = '600 ' + fs + 'px ' + fonte; }
+      x.fillText(l, P, yi);
+      yi += 44;
+    });
 
     x.fillStyle = '#39FF14';
     x.font = '800 116px ' + fonte;
@@ -3817,15 +3840,15 @@ function abrirFormItem() {
     if (i.trocado === 'sim') titulo = titulo.replace(/\s*—\s*Original/i, '');
 
     var L = [];
-    L.push('Pegando os iPhone de entrada 🔥');
+    L.push('Pego iPhone de entrada 🔥');
     L.push(nome + ' ' + gb + ' ' + reg.cor + (bat && bat !== 'abaixo' ? ', bateria ' + bat + '%' : '') + '.');
     var gancho = reg.gancho;
     if (i.trocado === 'sim') gancho = gancho.replace(/,?\s*original\b/gi, '').replace(/\boriginal,?\s*/gi, '');
     if (i.quebrado === 'sim') gancho = gancho.replace(/,?\s*sem detalhes\b/gi, '');
     gancho = gancho.replace(/\s+,/g, ',').replace(/,\s*\./g, '.').replace(/\s{2,}/g, ' ').replace(/,\s*$/, '.');
     L.push(bat && bat !== 'abaixo' ? gancho : gancho.replace(/bateria \d+%/i, 'bateria a confirmar'));
-    L.push('Acompanha capinha, película e carregador.');
-    L.push('Parcelamos em até 18 vezes ou no Pix com desconto.');
+    L.push('Acompanha capinha, película e carregador');
+    L.push('Parcelo até 18 vezes no crédito');
     L.push('Aceito seu iPhone usado na troca (avaliação na hora).');
     L.push('Entrega em Parauapebas e envio para todo o Brasil.');
     L.push('Chama no WhatsApp para ver fotos e vídeos do aparelho.');

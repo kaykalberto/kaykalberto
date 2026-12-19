@@ -5,7 +5,7 @@
 <script>
 /* atualizacao automatica: confere o index.html publicado e recarrega se houver versao nova */
 (function(){
-  var BUILD='2026-12-18-2205';
+  var BUILD='2026-12-18-2210';
   try{
     var ja=null; try{ ja=sessionStorage.getItem('brik-build-visto'); }catch(e){}
     fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(html){
@@ -4009,7 +4009,7 @@ function abrirFormItem() {
     if (i < 0) i = 0;
     var j = i + dir;
     if (j < 0) return;
-    if (j >= ORDEM_ABAS.length) { if (dir > 0) ajAbrir(); return; }
+    if (j >= ORDEM_ABAS.length) return;
     irPara(ORDEM_ABAS[j]);
   }
   (function () {
@@ -4042,7 +4042,7 @@ function abrirFormItem() {
         var sm = document.getElementById('sair-modal');
         if (sm && !sm.hidden) return;
         if (document.body.classList.contains('aj-aberto')) { ajFechar(); return; }
-        if (x0 <= 48 || abaAtual() === 'brique') { ajAbrir(); return; }
+        if (abaAtual() === 'brique') { ajAbrir(); return; }
       }
       deslizarAba(dx < 0 ? 1 : -1);
     }, { passive: true });

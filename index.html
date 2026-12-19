@@ -5,7 +5,7 @@
 <script>
 /* atualizacao automatica: confere o index.html publicado e recarrega se houver versao nova */
 (function(){
-  var BUILD='2026-12-18-2325';
+  var BUILD='2026-12-19-1100';
   try{
     var ja=null; try{ ja=sessionStorage.getItem('brik-build-visto'); }catch(e){}
     fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(html){
@@ -563,6 +563,9 @@ body.aj-aberto{overflow:hidden}
 .venda-soma .ok{color:var(--bk-neon)}
 .parcelas{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;grid-column:1/-1}
 .parcelas .field label{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--bk-muted)}
+.fiado-dados{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;grid-column:1/-1}
+.fiado-dados[hidden]{display:none}
+.fiado-dados .field label{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--bk-muted)}
 .item-receber{grid-template-columns:minmax(0,1.7fr) minmax(0,1fr) auto}
 .form{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
 .field{display:flex;flex-direction:column;gap:6px;min-width:0}
@@ -1524,6 +1527,11 @@ window.__BRIK_DB = null;
         <div class="field"><label for="venda-fiado-valor">Ficou fiado (R$)</label><input id="venda-fiado-valor" inputmode="decimal" placeholder="0,00"></div>
         <div class="field"><label for="venda-fiado-vezes">Em quantas vezes</label><input id="venda-fiado-vezes" inputmode="numeric" placeholder="1"></div>
         <div class="parcelas" id="venda-parcelas"></div>
+        <div class="fiado-dados" id="venda-fiado-dados" hidden>
+          <div class="field"><label for="venda-fiado-nome">Nome de quem ficou fiado</label><input id="venda-fiado-nome" placeholder="Ex.: João Silva"></div>
+          <div class="field"><label for="venda-fiado-fone">WhatsApp (com DDD)</label><input id="venda-fiado-fone" inputmode="tel" placeholder="Ex.: 94 99999-0000"></div>
+          <div class="field"><label for="venda-fiado-endereco">Endereço</label><input id="venda-fiado-endereco" placeholder="Rua, número, bairro"></div>
+        </div>
         <div class="field w2"><div class="venda-soma">Recebido + troca + fiado: <b id="venda-soma">R$ 0,00</b> <span id="venda-falta"></span></div></div>
         <div class="form-actions">
           <button class="btn primary" type="button" id="venda-salvar">Registrar venda</button>
@@ -3658,14 +3666,25 @@ function abrirFormItem() {
     $('#venda-id').value = it.id;
     $('#venda-produto').textContent = it.nome || 'Produto';
     $('#venda-preco').textContent = brl(it.venda);
-    ['venda-cartao', 'venda-pix', 'venda-dinheiro', 'venda-troca-valor', 'venda-troca-nome', 'venda-fiado-valor'].forEach(function (k) { $('#' + k).value = ''; });
+    ['venda-cartao', 'venda-pix', 'venda-dinheiro', 'venda-troca-valor', 'venda-troca-nome', 'venda-fiado-valor', 'venda-fiado-nome', 'venda-fiado-fone', 'venda-fiado-endereco'].forEach(function (k) { $('#' + k).value = ''; });
     $('#venda-fiado-vezes').value = '1';
     $('#venda-parcelas').innerHTML = '';
     renderParcelas();
     vendaSoma();
     $('#bloco-item').hidden = true;
     $('#bloco-venda').hidden = false;
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    irParaVenda();
+  }
+
+  function irParaVenda() {
+    var bv = $('#bloco-venda');
+    if (!bv) return;
+    requestAnimationFrame(function () {
+      var topo = document.querySelector('.top');
+      var h = topo ? topo.getBoundingClientRect().height : 0;
+      var y = bv.getBoundingClientRect().top + (window.pageYOffset || document.documentElement.scrollTop || 0) - h - 10;
+      window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' });
+    });
   }
 
   function fecharVenda() {
@@ -3680,6 +3699,8 @@ function abrirFormItem() {
   function vendaSoma() {
     var total = vendaTotal();
     var alvo = vendaAtual ? num(vendaAtual.venda) : 0;
+    var boxFiado = $('#venda-fiado-dados');
+    if (boxFiado) boxFiado.hidden = !(num($('#venda-fiado-valor').value) > 0);
     $('#venda-soma').textContent = brl(total);
     var falta = $('#venda-falta');
     if (alvo <= 0) { falta.textContent = ''; falta.className = ''; return; }
@@ -3714,6 +3735,10 @@ function abrirFormItem() {
     if (total <= 0) { toast('Coloque como a venda foi paga.'); return; }
     if (alvo > 0 && Math.abs(total - alvo) > 0.01) { toast('A soma deu ' + brl(total) + ' e a venda é ' + brl(alvo) + '.'); return; }
     if (trocaValor > 0 && !trocaNome) { toast('Escreva qual produto entrou na troca.'); return; }
+    var fiadoNome = ($('#venda-fiado-nome') ? $('#venda-fiado-nome').value : '').trim();
+    var fiadoFone = ($('#venda-fiado-fone') ? $('#venda-fiado-fone').value : '').trim();
+    var fiadoEnd = ($('#venda-fiado-endereco') ? $('#venda-fiado-endereco').value : '').trim();
+    if (fiadoValor > 0 && !fiadoNome) { toast('Escreva o nome de quem ficou fiado.'); return; }
     var parcelas = [];
     if (fiadoValor > 0) {
       var base = Math.floor(fiadoValor / vezes * 100) / 100;
@@ -3742,7 +3767,7 @@ function abrirFormItem() {
     if (pix > 0) mexerCaixaBrique(pix, 'pix', 'Venda: ' + nomeVenda);
     if (cartao > 0) mexerCaixaBrique(cartao, 'cartao', 'Venda: ' + nomeVenda);
     alvoItem.troca = trocaNome ? { nome: trocaNome, valor: trocaValor } : null;
-    alvoItem.fiado = fiadoValor > 0 ? { valor: fiadoValor, vezes: vezes, parcelas: parcelas } : null;
+    alvoItem.fiado = fiadoValor > 0 ? { valor: fiadoValor, vezes: vezes, parcelas: parcelas, cliente: fiadoNome, fone: fiadoFone, endereco: fiadoEnd } : null;
     if (alvo <= 0) alvoItem.venda = total;
     if (trocaNome) {
       var trocaItem = { id: uid(), nome: trocaNome, categoria: alvoItem.categoria || '', custo: trocaValor, custoadd: 0, custoaddDesc: '', venda: trocaValor, qtd: 1, status: 'estoque', origem: 'Troca (venda de ' + nomeVenda + ')', imeiSit: 'nao', criado: Date.now(), fotos: [] };
@@ -3750,7 +3775,7 @@ function abrirFormItem() {
       alvoItem.trocaItemId = trocaItem.id;
     }
     if (fiadoValor > 0) {
-      db.fiados.push({ id: uid(), itemId: alvoItem.id, produto: alvoItem.nome, valor: fiadoValor, vezes: vezes, parcelas: parcelas, criado: Date.now() });
+      db.fiados.push({ id: uid(), itemId: alvoItem.id, produto: alvoItem.nome, cliente: fiadoNome, fone: fiadoFone, endereco: fiadoEnd, valor: fiadoValor, vezes: vezes, parcelas: parcelas, criado: Date.now() });
     }
     salvar();
     renderItens();
@@ -3776,14 +3801,55 @@ function abrirFormItem() {
     $('#receber-total').textContent = brl(total);
     linhas.sort(function (a, b) { return String(a.pc.vencimento).localeCompare(String(b.pc.vencimento)); });
     box.innerHTML = linhas.map(function (l) {
-      var atraso = dias(l.pc.vencimento) < 0;
+      var d = dias(l.pc.vencimento);
+      var atraso = d < 0;
+      var perto = d >= 0 && d <= 1;
+      var cls = atraso ? 'late' : (perto ? 'soon' : 'ok');
+      var sit = atraso ? ('Atrasado ' + Math.abs(d) + 'd') : (d === 0 ? 'Vence hoje' : (d === 1 ? 'Vence amanhã' : 'Faltam ' + d + 'd'));
+      var cor = atraso ? 'v-late' : (perto ? 'v-soon' : 'v-ok');
+      var fone = String(l.f.fone || '').replace(/\D/g, '');
+      var zap = fone ? '<button class="btn ghost mini" data-acao="zap-fiado">WhatsApp</button>'
+                     : '<button class="btn ghost mini" data-acao="msg-fiado">Copiar cobrança</button>';
+      var quem = l.f.cliente ? esc(l.f.cliente) : esc(l.f.produto || 'Fiado');
+      var prod = l.f.cliente ? esc(l.f.produto || 'Fiado') : '';
       return '<div class="item item-receber" data-fiado="' + l.f.id + '" data-parcela="' + l.idx + '">' +
-        '<div class="name"><div class="txt"><b>' + esc(l.f.produto || 'Fiado') + '</b>' +
-        '<small>' + (l.f.vezes > 1 ? (l.idx + 1) + 'ª de ' + l.f.vezes + ' · ' : '') + 'vence ' + dataBR(l.pc.vencimento) + (atraso ? ' · atrasado' : '') + '</small></div></div>' +
-        '<div class="cell"><span>A receber</span><b>' + brl(l.pc.valor) + '</b></div>' +
-        '<div class="acts"><button class="btn primary mini" data-acao="receber-fiado">Recebido</button></div>' +
+        '<div class="name"><div class="txt"><b>' + quem + '</b>' +
+        '<small><span class="pill ' + cls + '">' + sit + '</span> ' + (prod ? prod + ' · ' : '') + (l.f.vezes > 1 ? (l.idx + 1) + 'ª de ' + l.f.vezes + ' · ' : '') + 'vence ' + dataBR(l.pc.vencimento) + '</small>' +
+        (l.f.endereco ? '<small>' + esc(l.f.endereco) + '</small>' : '') +
+        '</div></div>' +
+        '<div class="cell"><span>A receber</span><b class="' + cor + '">' + brl(l.pc.valor) + '</b></div>' +
+        '<div class="acts">' + zap + '<button class="btn primary mini" data-acao="receber-fiado">Recebido</button></div>' +
         '</div>';
     }).join('');
+  }
+
+  function msgCobrancaFiado(f, pc, idx) {
+    var d = dias(pc.vencimento);
+    var chave = String(db.cfg.chave || '').trim();
+    var code = pixCode(num(pc.valor), 'BRIK' + f.id + (idx + 1));
+    var L = [];
+    L.push('*Brik e Empréstimos K1*');
+    L.push('');
+    L.push('Oi, ' + (f.cliente || 'tudo bem') + '! Passando pra te avisar sobre o seu fiado.');
+    L.push('');
+    L.push('*Produto:* ' + (f.produto || 'Celular'));
+    if (f.vezes > 1) L.push('*Parcela:* ' + (idx + 1) + 'ª de ' + f.vezes);
+    L.push('*Valor:* ' + brl(pc.valor));
+    L.push('*Vencimento:* ' + dataBR(pc.vencimento));
+    if (d < 0) L.push('*Situação:* venceu há ' + diaTxt(Math.abs(d)) + ', em ' + dataBR(pc.vencimento));
+    else if (d === 0) L.push('*Situação:* vence hoje');
+    else L.push('*Situação:* ainda vai vencer, em ' + diaTxt(d) + ' (' + dataBR(pc.vencimento) + ')');
+    L.push('*Total a pagar:* ' + brl(pc.valor));
+    L.push('');
+    if (chave) {
+      L.push('*Pix (chave CNPJ):* ' + chave);
+      if (code) { L.push('*Pix copia e cola:*'); L.push(code); }
+    } else {
+      L.push('*Pix:* cadastre a chave em Ajustes no painel.');
+    }
+    L.push('');
+    L.push('Esta é uma mensagem automática do app Brik e Empréstimos K1.');
+    return L.join('\n');
   }
 
   ['venda-cartao', 'venda-pix', 'venda-dinheiro', 'venda-troca-valor', 'venda-fiado-valor'].forEach(function (id) {
@@ -3797,11 +3863,24 @@ function abrirFormItem() {
     var vx = document.getElementById('venda-fechar'); if (vx) vx.addEventListener('click', fecharVenda);
     var rl = document.getElementById('receber-lista');
     if (rl) rl.addEventListener('click', function (ev) {
-      var b = ev.target.closest('[data-acao="receber-fiado"]'); if (!b) return;
+      var b = ev.target.closest('[data-acao]'); if (!b) return;
+      var acao = b.getAttribute('data-acao');
       var row = b.closest('[data-fiado]');
       var fid = row.getAttribute('data-fiado'), pidx = Number(row.getAttribute('data-parcela'));
       var f = (db.fiados || []).filter(function (x) { return String(x.id) === String(fid); })[0];
       if (!f || !f.parcelas || !f.parcelas[pidx]) return;
+      if (acao === 'zap-fiado') {
+        var fone = String(f.fone || '').replace(/\D/g, '');
+        if (!fone) { toast('Cadastre o WhatsApp de quem ficou fiado.'); return; }
+        if (fone.length <= 11) fone = '55' + fone;
+        window.open('https://wa.me/' + fone + '?text=' + encodeURIComponent(msgCobrancaFiado(f, f.parcelas[pidx], pidx)), '_blank');
+        return;
+      }
+      if (acao === 'msg-fiado') {
+        copiar(msgCobrancaFiado(f, f.parcelas[pidx], pidx), 'Cobrança de ' + (f.cliente || 'fiado') + ' copiada.');
+        return;
+      }
+      if (acao !== 'receber-fiado') return;
       f.parcelas[pidx].pago = true;
       f.parcelas[pidx].pagoEm = hoje();
       salvar(); renderReceber(); toast('Parcela recebida.');

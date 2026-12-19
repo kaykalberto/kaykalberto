@@ -5,7 +5,7 @@
 <script>
 /* atualizacao automatica: confere o index.html publicado e recarrega se houver versao nova */
 (function(){
-  var BUILD='2026-12-18-2255';
+  var BUILD='2026-12-18-2305';
   try{
     var ja=null; try{ ja=sessionStorage.getItem('brik-build-visto'); }catch(e){}
     fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(html){
@@ -1556,11 +1556,10 @@ window.__BRIK_DB = null;
     </div>
 
     <div class="kpis">
-      <div class="kpi is-neon"><span>Faturamento previsto</span><b id="k-receber">R$ 0,00</b><small id="k-abertos">0 em aberto</small></div>
       <div class="kpi is-neon"><span>Lucro previsto</span><b id="k-lucro-prev">R$ 0,00</b><small id="k-lucro-prev-sub">juros a receber</small></div>
-      <div class="kpi"><span>Já recebido</span><b id="k-recebido">R$ 0,00</b><small id="k-pagos">0 pagos</small></div>
-      <div class="kpi"><span>Atrasado</span><b id="k-atraso">R$ 0,00</b><small id="k-atrasados">0 vencidos</small></div>
+      <div class="kpi is-neon"><span>Faturamento previsto</span><b id="k-receber">R$ 0,00</b><small id="k-abertos">0 em aberto</small></div>
       <div class="kpi"><span>Juros médio</span><b id="k-emp-juros">0%</b><small id="k-emp-juros-n">0 empréstimos</small></div>
+      <div class="kpi"><span>Atrasado</span><b id="k-atraso">R$ 0,00</b><small id="k-atrasados">0 vencidos</small></div>
     </div>
 
     <div class="caixa-hero">
@@ -3744,8 +3743,8 @@ function abrirFormItem() {
 
     $('#k-receber').textContent = brl(aReceber);
     $('#k-abertos').textContent = abertos.length + ' em aberto';
-    $('#k-recebido').textContent = brl(recebido);
-    $('#k-pagos').textContent = pagos.length + (pagos.length === 1 ? ' pago' : ' pagos');
+    var kr = $('#k-recebido'); if (kr) kr.textContent = brl(recebido);
+    var kp = $('#k-pagos'); if (kp) kp.textContent = pagos.length + (pagos.length === 1 ? ' pago' : ' pagos');
     $('#k-atraso').textContent = brl(atraso);
     $('#k-atrasados').textContent = atrasados.length + (atrasados.length === 1 ? ' vencido' : ' vencidos') +
       (jurosAtr > 0 ? ' · ' + brl(jurosAtr) + ' de juros' : '');

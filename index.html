@@ -392,6 +392,11 @@ h1,h2,h3,p{margin:0}
 body{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
 .top-sair{appearance:none;border:1px solid var(--bk-line);background:transparent;color:var(--bk-muted);font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;padding:7px 13px;border-radius:999px;cursor:pointer;min-height:34px}
 .top-sair:active{background:rgba(255,255,255,.06)}
+.top-refresh{appearance:none;border:1px solid var(--bk-line);background:transparent;color:var(--bk-muted);width:34px;height:34px;border-radius:999px;display:inline-grid;place-items:center;cursor:pointer;padding:0;flex:none}
+.top-refresh svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;display:block}
+.top-refresh:active{background:rgba(255,255,255,.06)}
+.top-refresh.girando svg{animation:top-girar .7s linear infinite}
+@keyframes top-girar{to{transform:rotate(360deg)}}
 .sair-modal{position:fixed;inset:0;z-index:90;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(0,0,0,.72);backdrop-filter:blur(4px)}
 .sair-modal[hidden]{display:none}
 .sair-box{width:100%;max-width:340px;background:var(--bk-surface);border:1px solid var(--bk-line);border-radius:18px;padding:20px}
@@ -1089,7 +1094,7 @@ window.__BRIK_DB = null;
   <div class="top-in">
     <div class="brand"><button class="top-gear" id="abrir-ajustes" type="button" aria-label="Abrir ajustes" aria-haspopup="dialog">
     <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.1"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1.03 1.56V21a2 2 0 1 1-4 0v-.09A1.7 1.7 0 0 0 8.9 19.3a1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.7 15a1.7 1.7 0 0 0-1.56-1.03H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.7 8.9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.7a1.7 1.7 0 0 0 1.03-1.56V3a2 2 0 1 1 4 0v.09A1.7 1.7 0 0 0 15 4.7a1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.3 9v.09A1.7 1.7 0 0 0 20.86 10H21a2 2 0 1 1 0 4h-.09A1.7 1.7 0 0 0 19.4 15z"/></svg>
-  </button><img class="brand-logo" src="brik-brand.png" alt="Brik" width="60" height="28"><button class="top-sair" type="button" id="topo-sair">Sair</button></div>
+  </button><img class="brand-logo" src="brik-brand.png" alt="Brik" width="60" height="28"><button class="top-sair" type="button" id="topo-sair">Sair</button><button class="top-refresh" type="button" id="topo-atualizar" aria-label="Atualizar página" title="Atualizar página"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 6.3"/><path d="M20 4v7h-7"/></svg></button></div>
     <span class="save-status" id="save-status" data-s="salvo" title="Estado do salvamento no banco do Brik">Salvo</span>
   </div>
 </header>
@@ -4901,6 +4906,24 @@ $('#caixa-fechar').addEventListener('click', fecharCaixa);
     });
   });
   (function () {
+    (function () {
+      var btn = document.getElementById('topo-atualizar');
+      if (!btn) return;
+      btn.addEventListener('click', function () {
+        var st = document.getElementById('save-status');
+        var s = st ? st.getAttribute('data-s') : 'salvo';
+        if (s && s !== 'salvo') {
+          var aviso = 'Ainda tem alteração não gravada no banco do Brik (' + (st.textContent || '') + '). Se atualizar agora, o que não foi salvo pode se perder. Atualizar mesmo assim?';
+          if (!window.confirm(aviso)) return;
+        }
+        btn.classList.add('girando');
+        try {
+          var u = new URL(location.href);
+          u.searchParams.set('v', String(Date.now()));
+          location.replace(u.toString());
+        } catch (e) { location.reload(); }
+      });
+    })();
     var topoSair = document.getElementById('topo-sair');
     var sairModal = document.getElementById('sair-modal');
     if (!topoSair || !sairModal) return;

@@ -5,7 +5,7 @@
 <script>
 /* atualizacao automatica: confere o index.html publicado e recarrega se houver versao nova */
 (function(){
-  var BUILD='2026-12-18-2210';
+  var BUILD='2026-12-18-2215';
   try{
     var ja=null; try{ ja=sessionStorage.getItem('brik-build-visto'); }catch(e){}
     fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(html){
@@ -1792,6 +1792,11 @@ window.__BRIK_DB = null;
         <span class="aj-txt"><b>Link de indicação do app</b><span>Mande o painel para outras pessoas</span></span>
         <span class="aj-chev"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg></span>
       </button>
+      <button class="aj-row" type="button" data-aj="ajuda">
+        <span class="aj-ico"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.4 9.2a2.7 2.7 0 1 1 3.6 2.5c-.7.3-1 .9-1 1.6v.4"/><path d="M12 17.2h.01"/></svg></span>
+        <span class="aj-txt"><b>Ajuda</b><span>Como deslizar entre as abas</span></span>
+        <span class="aj-chev"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg></span>
+      </button>
       <button class="aj-row" type="button" data-aj="dados">
         <span class="aj-ico"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="6" rx="7.4" ry="3"/><path d="M4.6 6v6c0 1.7 3.3 3 7.4 3s7.4-1.3 7.4-3V6"/><path d="M4.6 12v6c0 1.7 3.3 3 7.4 3s7.4-1.3 7.4-3v-6"/></svg></span>
         <span class="aj-txt"><b>Cópia dos dados</b><span>Backup e armazenamento das fotos</span></span>
@@ -1925,6 +1930,24 @@ window.__BRIK_DB = null;
           <button class="aj-btn ghost" type="button" id="btn-copiar-backup">Copiar</button>
           <button class="aj-btn ghost" type="button" id="btn-restaurar">Restaurar do texto</button>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="aj-screen" id="aj-ajuda">
+    <div class="aj-top">
+      <button class="aj-back" type="button" data-aj-voltar aria-label="Voltar">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
+      </button>
+      <h2>Ajuda</h2>
+    </div>
+    <div class="aj-body">
+      <p class="aj-sec">Deslizar o dedo</p>
+      <div class="aj-card">
+        <p class="nota"><b>Direita para a esquerda:</b> passa para a próxima aba (Brik, Empréstimos, Calculadora, IMEI).</p>
+        <p class="nota"><b>Esquerda para a direita:</b> volta para a aba anterior.</p>
+        <p class="nota"><b>Esquerda para a direita na aba Brik:</b> abre as Configurações.</p>
+        <p class="nota"><b>Com as Configurações abertas:</b> deslizar para qualquer lado fecha e volta para a tela inicial.</p>
       </div>
     </div>
   </div>
@@ -4038,12 +4061,10 @@ function abrirFormItem() {
       var dx = t.clientX - x0, dy = t.clientY - y0;
       if (Math.abs(dx) < 60) return;
       if (Math.abs(dx) < Math.abs(dy) * 1.5) return;
-      if (dx > 0) {
-        var sm = document.getElementById('sair-modal');
-        if (sm && !sm.hidden) return;
-        if (document.body.classList.contains('aj-aberto')) { ajFechar(); return; }
-        if (abaAtual() === 'brique') { ajAbrir(); return; }
-      }
+      var sm = document.getElementById('sair-modal');
+      if (sm && !sm.hidden) return;
+      if (document.body.classList.contains('aj-aberto')) { ajFechar(); return; }
+      if (dx > 0 && abaAtual() === 'brique') { ajAbrir(); return; }
       deslizarAba(dx < 0 ? 1 : -1);
     }, { passive: true });
   })();

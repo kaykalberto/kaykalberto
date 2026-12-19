@@ -5,7 +5,7 @@
 <script>
 /* atualizacao automatica: confere o index.html publicado e recarrega se houver versao nova */
 (function(){
-  var BUILD='2026-12-19-1500';
+  var BUILD='2026-12-19-1700';
   try{
     var ja=null; try{ ja=sessionStorage.getItem('brik-build-visto'); }catch(e){}
     fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(html){
@@ -2256,19 +2256,7 @@ window.__brikStart = function () {
 
   function espelhoGravar() {
     try {
-      var leve = {
-        itens: db.itens.map(function (it) {
-          var c = {};
-          for (var k in it) { if (k !== 'fotos') c[k] = it[k]; }
-          if (it.fotos && it.fotos.length) c.semFotos = it.fotos.length;
-          return c;
-        }),
-        emprestimos: db.emprestimos,
-        tacs: db.tacs,
-        imeiAvulsos: db.imeiAvulsos || [],
-        cfg: db.cfg
-      };
-      var txt = b64(JSON.stringify(leve));
+      var txt = b64(JSON.stringify(copiaLeve()));
       var n = Math.ceil(txt.length / CK_TAM);
       if (n > CK_MAX) {
         if (!espelhoAvisou) { espelhoAvisou = true; toast('Backup do aparelho cheio: as fotos não entram nele.'); }
@@ -2372,10 +2360,28 @@ window.__brikStart = function () {
     if (db.cfg.atrasoValorDia == null) db.cfg.atrasoValorDia = 0;
   }
   var avisouLocal = false;
+  function copiaLeve() {
+    return {
+      itens: db.itens.map(function (it) {
+        var c = {};
+        for (var k in it) { if (k !== 'fotos') c[k] = it[k]; }
+        if (it.fotos && it.fotos.length) c.semFotos = it.fotos.length;
+        return c;
+      }),
+      emprestimos: db.emprestimos,
+      tacs: db.tacs,
+      imeiAvulsos: db.imeiAvulsos || [],
+      cfg: db.cfg
+    };
+  }
   function salvar() {
     var ok = true;
     try { localStorage.setItem(KEY, JSON.stringify(db)); }
-    catch (e) { ok = false; }
+    catch (e) {
+      /* sem espaço para as fotos: a cópia local fica sem elas e o aparelho não enche */
+      try { localStorage.setItem(KEY, JSON.stringify(copiaLeve())); ok = true; }
+      catch (e2) { ok = false; }
+    }
     espelhoGravar();
     if (window.BRIK) window.BRIK.salvar(db, ok);
     if (!ok && !avisouLocal) {
@@ -3079,15 +3085,42 @@ window.__brikStart = function () {
     pedirPrecoDivulgar(i, 'MANDAR NO WHATSAPP', function (preco) { enviarItemPreco(i, preco); });
   }
 
+  /* fotos do envio vão para o IndexedDB: o localStorage é pequeno demais para elas */
+  function idbEnvioGravar(pacote) {
+    try {
+      var r = indexedDB.open('brik-envio', 1);
+      r.onupgradeneeded = function () { try { r.result.createObjectStore('pacote'); } catch (e) {} };
+      r.onsuccess = function () {
+        try {
+          var dbx = r.result;
+          if (!dbx.objectStoreNames.contains('pacote')) return;
+          var tx = dbx.transaction('pacote', 'readwrite');
+          tx.objectStore('pacote').put(pacote, 'atual');
+        } catch (e) {}
+      };
+    } catch (e) {}
+  }
+
   function enviarItemPreco(i, preco) {
+    var fotos = (i.fotos || []).slice(0, 6);
     var pacote = {
       nome: i.nome || 'Produto',
       texto: msgItem(i, preco),
-      fotos: (i.fotos || []).slice(0, 6)
+      fotos: []
     };
-    try {
-      localStorage.setItem('brik-envio-v1', JSON.stringify(pacote));
-    } catch (e) {
+    idbEnvioGravar({ nome: pacote.nome, texto: pacote.texto, fotos: fotos });
+    var gravou = false;
+    try { localStorage.setItem('brik-envio-v1', JSON.stringify(pacote)); gravou = true; } catch (e) { gravou = false; }
+    if (!gravou) {
+      try { localStorage.removeItem('brik-envio-v1'); } catch (e) {}
+      try { localStorage.setItem('brik-envio-v1', JSON.stringify(pacote)); gravou = true; } catch (e) {}
+    }
+    if (!gravou) {
+      /* libera espaço: a cópia local do painel fica sem as fotos */
+      try { localStorage.setItem(KEY, JSON.stringify(copiaLeve())); } catch (e) {}
+      try { localStorage.setItem('brik-envio-v1', JSON.stringify(pacote)); gravou = true; } catch (e) {}
+    }
+    if (!gravou) {
       toast('Sem espaço para preparar o envio. Apague fotos de produtos antigos.');
       return;
     }
@@ -3176,9 +3209,9 @@ window.__brikStart = function () {
   }
 
   function gerarLinkPreco(i, preco) {
-    var fotos = (i.fotos || []).filter(Boolean);
-    var tentativas = [[800, 0.62], [640, 0.55], [480, 0.5], [360, 0.45], [280, 0.4], [200, 0.35]];
-    var LIMITE = 900000;
+    var fotos = (i.fotos || []).filter(Boolean).slice(0, 6);
+    var tentativas = [[640, 0.55], [520, 0.5], [420, 0.45], [340, 0.4], [260, 0.35], [200, 0.3]];
+    var LIMITE = 300000;
     function publicar(lista) {
       var id = idCurto();
       var doc = { n: i.nome, p: brl(preco), d: descricaoItem(i), em: Date.now() };

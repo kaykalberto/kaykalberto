@@ -5,7 +5,7 @@
 <script>
 /* atualizacao automatica: confere o index.html publicado e recarrega se houver versao nova */
 (function(){
-  var BUILD='2026-12-18-2200';
+  var BUILD='2026-12-18-2205';
   try{
     var ja=null; try{ ja=sessionStorage.getItem('brik-build-visto'); }catch(e){}
     fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(html){
@@ -699,6 +699,7 @@ textarea:focus{outline:none;border-color:var(--bk-neon)}
 .item-linha .linha-val{flex:0 0 auto;display:flex;flex-direction:column;align-items:flex-end;gap:2px;font-size:11px;color:var(--bk-muted);white-space:nowrap}
 .item-linha .linha-val b{color:var(--bk-text);font-size:13px}
 .item-linha .linha-val b.v-late{color:var(--bk-danger)}
+.item-linha .linha-val b.v-ok{color:var(--bk-neon)}
 .item-linha .linha-txt b.v-late{color:var(--bk-danger)}
 .emp-total{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;margin:0 0 9px;border:1px solid var(--bk-line);border-radius:12px;background:var(--bk-surface);font-size:12.5px;color:var(--bk-muted)}
 .emp-total b{color:var(--bk-neon);font-size:15px;font-variant-numeric:tabular-nums}
@@ -2471,7 +2472,7 @@ window.__brikStart = function () {
         '<button class="item-linha" type="button" data-acao="toggle-item">' +
           '<span class="chev">' + (aberto ? '▾' : '▸') + '</span>' + foto +
           '<span class="linha-txt"><b>' + esc(i.nome) + '</b><small>' + rotulo + (itemQtd(i) > 1 ? ' · ' + itemQtd(i) + ' un' : '') + '</small></span>' +
-          '<span class="linha-val"><span>Custo <b>' + brl(itemCusto(i)) + '</b></span><span>Venda <b>' + brl(i.venda) + '</b></span></span>' +
+          '<span class="linha-val"><span>Custo <b>' + brl(itemCusto(i)) + '</b></span><span>Venda <b>' + brl(i.venda) + '</b></span><span>Lucro <b class="' + (lucro >= 0 ? 'v-ok' : 'v-late') + '">' + brl(lucro) + '</b></span></span>' +
         '</button>' +
         '<div class="item-det"' + (aberto ? '' : ' hidden') + '>' +
         '<div class="name">' + foto + '<div class="txt">' +

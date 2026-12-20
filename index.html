@@ -5,7 +5,7 @@
 <script>
 /* atualizacao automatica: confere o index.html publicado e recarrega se houver versao nova */
 (function(){
-  var BUILD='2026-12-20-2010';
+  var BUILD='2026-12-20-2030';
   try{
     var ja=null; try{ ja=sessionStorage.getItem('brik-build-visto'); }catch(e){}
     fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(html){
@@ -388,12 +388,17 @@ td.num, th.num { text-align: right; white-space: nowrap; }
 .cat-item{padding:14px 10px;border-radius:12px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);color:inherit;font:inherit;font-weight:600;text-align:left}
 .cat-item:active{background:rgba(57,255,20,.15)}
 /* IA por voz */
-.tabbar{grid-template-columns:repeat(7,minmax(0,1fr))}
-.tabbar .tab-mic{appearance:none;border:0;background:transparent;display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer;min-height:54px;position:relative}
-.tabbar .tab-mic i{width:52px;height:52px;border-radius:50%;background:var(--bk-neon);color:#0A0A0A;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 4px rgba(10,10,10,.96),0 0 16px rgba(57,255,20,.45);transform:translateY(-9px);transition:transform .15s ease,box-shadow .15s ease}
-.tabbar .tab-mic svg{width:25px;height:25px;stroke-width:2}
-.tabbar .tab-mic:active i{transform:translateY(-9px) scale(.94)}
-.tabbar .tab-mic.is-on i{box-shadow:0 0 0 4px rgba(10,10,10,.96),0 0 22px rgba(57,255,20,.85)}
+.tabbar.tabbar{grid-template-columns:repeat(7,minmax(0,1fr));padding:6px 2px calc(6px + env(safe-area-inset-bottom));gap:0}
+.tabbar.tabbar button{padding:4px 0;min-height:50px;gap:2px;font-size:9.5px;min-width:0}
+.tabbar.tabbar button svg{width:19px;height:19px}
+.tabbar.tabbar .tab-logo{font-size:17px}
+.tabbar.tabbar .tab-emoji{font-size:18px}
+.tabbar.tabbar .tab-market{font-size:8.5px;letter-spacing:-.02em;white-space:nowrap;line-height:1}
+.tabbar.tabbar .tab-mic{appearance:none;border:0;background:transparent;display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer;min-height:50px;height:50px;position:relative}
+.tabbar.tabbar .tab-mic i{width:46px;height:46px;border-radius:50%;background:var(--bk-neon);color:#0A0A0A;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 4px rgba(10,10,10,.96),0 0 16px rgba(57,255,20,.45);transform:translateY(-6px);transition:transform .15s ease,box-shadow .15s ease}
+.tabbar.tabbar .tab-mic svg{width:22px;height:22px;stroke-width:2}
+.tabbar.tabbar .tab-mic:active i{transform:translateY(-6px) scale(.94)}
+.tabbar.tabbar .tab-mic.is-on i{box-shadow:0 0 0 4px rgba(10,10,10,.96),0 0 22px rgba(57,255,20,.85)}
 .voz-top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:10px}
 .voz-top h1{font-size:clamp(22px,4.4vw,30px);font-weight:800;letter-spacing:-.02em}
 .voz-status{font-size:13px;color:var(--bk-muted);font-weight:600;margin-top:2px}
@@ -2088,7 +2093,7 @@ window.__BRIK_DB = null;
     <span class="tab-emoji" aria-hidden="true">📢</span>
   </button>
   <button class="tabb-market" id="abrir-market" type="button" aria-label="Marketplace">
-    <span class="tab-market">Market<br>place</span>
+    <span class="tab-market">Marketplace</span>
   </button>
 </nav>
 

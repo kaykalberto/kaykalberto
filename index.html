@@ -5,7 +5,7 @@
 <script>
 /* atualizacao automatica: confere o index.html publicado e recarrega se houver versao nova */
 (function(){
-  var BUILD='2026-12-20-1940';
+  var BUILD='2026-12-20-2010';
   try{
     var ja=null; try{ ja=sessionStorage.getItem('brik-build-visto'); }catch(e){}
     fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(html){
@@ -387,6 +387,41 @@ td.num, th.num { text-align: right; white-space: nowrap; }
 .cat-lista{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .cat-item{padding:14px 10px;border-radius:12px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);color:inherit;font:inherit;font-weight:600;text-align:left}
 .cat-item:active{background:rgba(57,255,20,.15)}
+/* IA por voz */
+.tabbar{grid-template-columns:repeat(7,minmax(0,1fr))}
+.tabbar .tab-mic{appearance:none;border:0;background:transparent;display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer;min-height:54px;position:relative}
+.tabbar .tab-mic i{width:52px;height:52px;border-radius:50%;background:var(--bk-neon);color:#0A0A0A;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 4px rgba(10,10,10,.96),0 0 16px rgba(57,255,20,.45);transform:translateY(-9px);transition:transform .15s ease,box-shadow .15s ease}
+.tabbar .tab-mic svg{width:25px;height:25px;stroke-width:2}
+.tabbar .tab-mic:active i{transform:translateY(-9px) scale(.94)}
+.tabbar .tab-mic.is-on i{box-shadow:0 0 0 4px rgba(10,10,10,.96),0 0 22px rgba(57,255,20,.85)}
+.voz-top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:10px}
+.voz-top h1{font-size:clamp(22px,4.4vw,30px);font-weight:800;letter-spacing:-.02em}
+.voz-status{font-size:13px;color:var(--bk-muted);font-weight:600;margin-top:2px}
+.voz-status.is-live{color:var(--bk-neon)}
+.voz-palco{display:flex;flex-direction:column;align-items:center;gap:12px;padding:14px 0 6px}
+.voz-mic{appearance:none;border:0;width:96px;height:96px;border-radius:50%;background:var(--bk-neon);color:#0A0A0A;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 0 0 6px rgba(57,255,20,.14),0 0 26px rgba(57,255,20,.35);transition:transform .15s ease,box-shadow .15s ease}
+.voz-mic svg{width:42px;height:42px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.voz-mic:active{transform:scale(.95)}
+.voz-mic.is-live{background:var(--bk-danger);color:#fff;box-shadow:0 0 0 6px rgba(255,92,92,.18),0 0 26px rgba(255,92,92,.45);animation:vozPulso 1.1s ease-in-out infinite}
+@keyframes vozPulso{0%,100%{transform:scale(1)}50%{transform:scale(1.05)}}
+.voz-dica{font-size:12.5px;color:var(--bk-muted);text-align:center;max-width:360px}
+.voz-transc{width:100%;min-height:54px;border:1px solid var(--bk-line);background:var(--bk-surface);border-radius:14px;padding:12px 14px;font-size:15px;color:var(--bk-text)}
+.voz-transc.is-vazio{color:var(--bk-muted)}
+.voz-form{display:flex;gap:8px;width:100%}
+.voz-form input{flex:1;min-width:0;border:1px solid var(--bk-line);background:var(--bk-surface);color:var(--bk-text);border-radius:12px;padding:11px 12px;font-size:14px}
+.voz-form button{flex:none}
+.voz-chat{display:flex;flex-direction:column;gap:10px;margin-top:16px}
+.voz-msg{border:1px solid var(--bk-line);background:var(--bk-surface);border-radius:14px;padding:11px 13px;font-size:14px;line-height:1.45}
+.voz-msg.eu{background:var(--bk-surface-2);border-color:#2e2e2e;color:var(--bk-muted)}
+.voz-msg.ia{border-color:rgba(57,255,20,.35)}
+.voz-msg.erro{border-color:rgba(255,92,92,.45);color:#ffb3b3}
+.voz-msg b{color:var(--bk-neon)}
+.voz-conf{margin-top:10px;border:1px solid rgba(57,255,20,.4);background:rgba(57,255,20,.06);border-radius:14px;padding:12px 13px}
+.voz-conf h4{margin:0 0 6px;font-size:12px;letter-spacing:.05em;text-transform:uppercase;color:var(--bk-neon)}
+.voz-conf ul{margin:0 0 10px;padding-left:18px;font-size:14px}
+.voz-conf .voz-conf-acts{display:flex;gap:8px;flex-wrap:wrap}
+.voz-ajuda{margin-top:16px;font-size:12.5px;color:var(--bk-muted);line-height:1.6}
+.voz-chave-ok{color:var(--bk-neon);font-weight:600}
 </style>
 <style>
 :root{
@@ -1977,7 +2012,32 @@ window.__BRIK_DB = null;
     <button class="btn ghost fb-voltar" type="button" id="an-voltar">Voltar para o Brik</button>
   </section>
 
-<section class="view" id="view-avancado">
+<!-- ══ IA POR VOZ ══ -->
+  <section class="view" id="view-voz">
+    <div class="voz-top">
+      <div>
+        <h1>IA do Brik</h1>
+        <p class="voz-status" id="voz-status">Toque no microfone e fale.</p>
+      </div>
+      <button class="btn ghost mini" type="button" id="voz-fechar">Fechar</button>
+    </div>
+    <div class="voz-palco">
+      <button class="voz-mic" type="button" id="voz-mic" aria-label="Falar com a IA">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2.5" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0"/><path d="M12 18v3.5"/><path d="M8.5 21.5h7"/></svg>
+      </button>
+      <p class="voz-dica" id="voz-dica">Fale o que quer saber ou mandar fazer. Ex.: "qual é o meu faturamento previsto?"</p>
+      <div class="voz-transc is-vazio" id="voz-transc">A transcrição aparece aqui.</div>
+      <form class="voz-form" id="voz-form" autocomplete="off">
+        <input id="voz-texto" placeholder="Ou digite aqui e envie" aria-label="Mensagem para a IA">
+        <button class="btn primary mini" type="submit">Enviar</button>
+      </form>
+      <button class="btn ghost mini" type="button" id="voz-som">Resposta falada: ligada</button>
+    </div>
+    <div class="voz-chat" id="voz-chat"></div>
+    <p class="voz-ajuda" id="voz-ajuda"></p>
+  </section>
+
+  <section class="view" id="view-avancado">
     <div class="head">
       <div>
         <h1>Painel avançado</h1>
@@ -2017,6 +2077,9 @@ window.__BRIK_DB = null;
   </button>
   <button class="tab" data-view="juros" role="tab" aria-selected="false" aria-label="Calculadora">
     <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="2.5" width="15" height="19" rx="2.5"/><path d="M8 6.5h8"/><path d="M8.5 11h.01M12 11h.01M15.5 11h.01M8.5 14.5h.01M12 14.5h.01M15.5 14.5h.01M8.5 18h.01M12 18h.01M15.5 18h.01"/></svg>
+  </button>
+  <button class="tab-mic" id="abrir-voz" type="button" aria-label="IA por voz" title="IA por voz">
+    <i><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2.5" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0"/><path d="M12 18v3.5"/><path d="M8.5 21.5h7"/></svg></i>
   </button>
   <button class="tab" data-view="imei" role="tab" aria-selected="false">
     <span>IMEI</span>
@@ -2064,6 +2127,11 @@ window.__BRIK_DB = null;
       <button class="aj-row" type="button" data-aj="indica">
         <span class="aj-ico"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5.5" r="2.6"/><circle cx="6" cy="12" r="2.6"/><circle cx="18" cy="18.5" r="2.6"/><path d="M8.3 10.7l7.4-3.9M8.3 13.3l7.4 3.9"/></svg></span>
         <span class="aj-txt"><b>Link de indicação do app</b><span>Mande o painel para outras pessoas</span></span>
+        <span class="aj-chev"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg></span>
+      </button>
+      <button class="aj-row" type="button" data-aj="ia">
+        <span class="aj-ico"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2.5" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0"/><path d="M12 18v3.5"/><path d="M8.5 21.5h7"/></svg></span>
+        <span class="aj-txt"><b>IA por voz</b><span>Chave grátis do Google Gemini</span></span>
         <span class="aj-chev"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg></span>
       </button>
       <button class="aj-row" type="button" data-aj="ajuda">
@@ -2209,6 +2277,38 @@ window.__BRIK_DB = null;
           <button class="aj-btn ghost" type="button" id="btn-copiar-backup">Copiar</button>
           <button class="aj-btn ghost" type="button" id="btn-restaurar">Restaurar do texto</button>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="aj-screen" id="aj-ia">
+    <div class="aj-top">
+      <button class="aj-back" type="button" data-aj-voltar aria-label="Voltar">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
+      </button>
+      <h2>IA por voz</h2>
+    </div>
+    <div class="aj-body">
+      <p class="aj-sec">Chave da IA (grátis)</p>
+      <div class="aj-card">
+        <p class="nota">A IA por voz usa a camada grátis do Google Gemini. A chave fica guardada só neste navegador e nunca vai para o código do site.</p>
+        <div class="aj-campo" style="margin-top:12px">
+          <label for="ia-chave">Chave da API</label>
+          <input id="ia-chave" type="password" autocomplete="off" spellcheck="false" placeholder="Cole aqui a chave (AIza... ou gsk_...)">
+        </div>
+        <div class="aj-acts">
+          <button class="aj-btn primary" type="button" id="ia-salvar">Salvar chave</button>
+          <button class="aj-btn ghost" type="button" id="ia-apagar">Apagar chave</button>
+        </div>
+        <p class="aj-nota" id="ia-status"></p>
+      </div>
+      <p class="aj-sec" style="margin-top:22px">Como pegar a chave grátis</p>
+      <div class="aj-card">
+        <p class="nota">1. Abra <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" style="color:var(--bk-neon)">aistudio.google.com/apikey</a> no computador, com a conta do Google.</p>
+        <p class="nota">2. Toque em <b>Create API key</b> (Criar chave de API) e copie a chave que começa com AIza.</p>
+        <p class="nota">3. Em <b>Restrict key</b>, escolha restringir por site (HTTP referrer) e coloque <b>kaykalberto.github.io</b>. Assim a chave só funciona no seu painel.</p>
+        <p class="nota">4. Volte aqui, cole a chave e toque em Salvar chave.</p>
+        <p class="nota">Não pede cartão. A cota grátis é diária: se acabar, a IA avisa e volta a funcionar no dia seguinte.</p>
       </div>
     </div>
   </div>
@@ -5576,6 +5676,7 @@ function abrirFormItem() {
   /* ── navegação ── */
   function irPara(v) {
     if (document.body.classList.contains('aj-aberto')) ajFechar();
+    if (v !== 'voz' && typeof vozSair === 'function') vozSair();
     $$('.tab').forEach(function (b) {
       var on = b.getAttribute('data-view') === v;
       b.classList.toggle('is-on', on);
@@ -5602,6 +5703,7 @@ function abrirFormItem() {
     if (document.body.classList.contains('aj-aberto')) return;
     if (abaAtual() === 'facebook' || abaAtual() === 'anunciar-todos' || abaAtual() === 'anunciando') { if (dir < 0) irPara('brique'); return; }
     if (abaAtual() === 'avancado') { if (dir < 0) irPara('brique'); return; }
+    if (abaAtual() === 'voz') { irPara(vozVoltar || 'brique'); return; }
     var i = ORDEM_ABAS.indexOf(abaAtual());
     if (i < 0) i = 0;
     var j = i + dir;
@@ -6623,6 +6725,525 @@ $('#caixa-fechar').addEventListener('click', fecharCaixa);
     var txt = 'Dá uma olhada no painel do Brik: ' + linkIndicacao();
     window.open('https://wa.me/?text=' + encodeURIComponent(txt), '_blank');
   });
+
+  /* ── IA POR VOZ ── */
+  var IA_KEY = 'brik_ia_chave';
+  var IA_MODELOS = ['gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-flash-latest'];
+  var iaModeloOk = '';
+  var vozRec = null, vozOuvindo = false, vozFalar = true, vozPensando = false;
+  var vozVoltar = 'brique';
+
+  function iaChave() { try { return String(localStorage.getItem(IA_KEY) || '').trim(); } catch (e) { return ''; } }
+  function iaGuardarChave(k) { try { if (k) localStorage.setItem(IA_KEY, k); else localStorage.removeItem(IA_KEY); } catch (e) {} }
+  function iaEhGroq(k) { return /^gsk_/.test(k); }
+
+  function vozResumo() {
+    var itens = db.itens || [];
+    var estoque = itens.filter(function (i) { return i.status === 'estoque'; });
+    var vendidos = itens.filter(function (i) { return i.status === 'vendido'; });
+    var custoEst = 0, vendaEst = 0, lucroEst = 0;
+    estoque.forEach(function (i) { custoEst += itemTotal(i); vendaEst += num(i.venda) * itemQtd(i); lucroEst += itemLucroTotal(i); });
+    var L = [];
+    L.push('Hoje: ' + hoje() + '.');
+    L.push('Negócio: Brik, compra, venda e troca de celulares (iPhone), venda a prazo (fiado) e empréstimo com aparelho em garantia.');
+    L.push('PRODUTOS CADASTRADOS: ' + itens.length + ' no total (' + estoque.length + ' em estoque, ' + vendidos.length + ' vendidos, ' + (itens.length - estoque.length - vendidos.length) + ' trocados).');
+    L.push('ESTOQUE (' + estoque.length + ' aparelhos):');
+    estoque.forEach(function (i) {
+      var d = i.criado ? Math.max(0, Math.round((Date.now() - i.criado) / 86400000)) : null;
+      L.push('- id ' + i.id + ' | ' + i.nome + (i.gb ? ' ' + i.gb : '') + (i.bateria ? ' | bateria ' + i.bateria + '%' : '') + ' | custo ' + brl(itemCusto(i)) + ' | venda ' + brl(num(i.venda)) + ' | lucro ' + brl(itemLucro(i)) + (d != null ? ' | ' + d + ' dias em estoque' : ''));
+    });
+    L.push('FATURAMENTO PREVISTO (vendendo todo o estoque): ' + brl(vendaEst) + '. Lucro previsto: ' + brl(lucroEst) + '. Custo parado no estoque: ' + brl(custoEst) + '.');
+    var vendas = avVendas();
+    var fatTotal = 0, lucroTotal = 0;
+    vendas.forEach(function (i) { fatTotal += avFat(i); lucroTotal += avLucro(i); });
+    var nV = vendas.length;
+    L.push('VENDAS REALIZADAS: ' + nV + ' vendas | faturamento total ' + brl(fatTotal) + ' | lucro total ' + brl(lucroTotal) + (nV ? ' | ticket médio ' + brl(fatTotal / nV) + ' | lucro médio por venda ' + brl(lucroTotal / nV) : '') + '.');
+    var ano = new Date().getFullYear();
+    var porMes = [];
+    for (var m = 0; m < 12; m++) porMes.push({ fat: 0, lucro: 0, n: 0 });
+    vendas.forEach(function (i) {
+      var d = avData(i); if (!d) return;
+      var p = d.split('-'); if (Number(p[0]) !== ano) return;
+      var k = Number(p[1]) - 1; if (k < 0 || k > 11) return;
+      porMes[k].fat += avFat(i); porMes[k].lucro += avLucro(i); porMes[k].n++;
+    });
+    var meses = [];
+    for (var k2 = 0; k2 < 12; k2++) if (porMes[k2].n) meses.push(MESES_CURTO[k2] + '/' + ano + ': ' + brl(porMes[k2].fat) + ' (' + porMes[k2].n + ' vendas, lucro ' + brl(porMes[k2].lucro) + ')');
+    L.push('VENDAS POR MÊS EM ' + ano + ': ' + (meses.length ? meses.join('; ') : 'nenhuma venda ainda') + '.');
+    var comVenda = [];
+    for (var k3 = 0; k3 < 12; k3++) if (porMes[k3].fat > 0) comVenda.push(porMes[k3].fat);
+    if (comVenda.length >= 2) {
+      var soma = 0, cnt = 0;
+      for (var q = 1; q < comVenda.length; q++) { if (comVenda[q - 1] > 0) { soma += (comVenda[q] - comVenda[q - 1]) / comVenda[q - 1]; cnt++; } }
+      if (cnt) {
+        var cresc = soma / cnt * 100;
+        var g = Math.max(-0.5, Math.min(0.5, soma / cnt));
+        L.push('CRESCIMENTO: média de ' + avPct(cresc) + ' de um mês para o outro; projeção do próximo mês ' + brl(comVenda[comVenda.length - 1] * (1 + g)) + '.');
+      }
+    } else {
+      L.push('CRESCIMENTO: ainda não dá para calcular (precisa de pelo menos 2 meses com venda).');
+    }
+    var fiadoAberto = 0, fiadoAtrasado = 0;
+    (db.fiados || []).forEach(function (f) {
+      (f.parcelas || []).forEach(function (pc) {
+        if (pc.pago) return;
+        fiadoAberto += num(pc.valor);
+        if (pc.vencimento && dias(pc.vencimento) < 0) fiadoAtrasado += num(pc.valor);
+      });
+    });
+    var empAberto = 0;
+    (db.emprestimos || []).forEach(function (e) { if (!e.pago) empAberto += totalEmp(e); });
+    L.push('FIADO A RECEBER: ' + brl(fiadoAberto) + ' (atrasado ' + brl(fiadoAtrasado) + '). EMPRÉSTIMOS A RECEBER: ' + brl(empAberto) + '.');
+    var ads = (fbPedidos || []);
+    if (ads.length) {
+      L.push('ANÚNCIOS NO FACEBOOK (' + ads.length + '):');
+      ads.slice(0, 12).forEach(function (p) {
+        L.push('- ' + p.nome + (p.gb ? ' ' + p.gb : '') + ' | ' + brl(num(p.valor)) + ' | ' + (p.status === 'ok' ? 'anunciado com sucesso' : (p.status === 'erro' ? 'falhou: ' + (p.mensagem || '') : 'em andamento ' + (p.progresso || 0) + '%')) + ' | ' + ((p.anuncios || []).length) + ' anúncios');
+      });
+    } else {
+      L.push('ANÚNCIOS NO FACEBOOK: nenhum ainda.');
+    }
+    L.push('O painel NÃO tem acesso a cliques, visualizações ou métricas do Facebook. Se pedirem isso, diga que não consegue ver os cliques e ofereça listar os anúncios publicados e o status de cada um.');
+    return L.join('\n');
+  }
+
+  function vozPrompt() {
+    return [
+      'Você é a IA do painel do Brik, o negócio de celulares do Kayk (compra, venda e troca de iPhone, fiado e empréstimo com aparelho em garantia).',
+      'Responda em português do Brasil, curto e direto, como quem fala: no máximo 2 ou 3 frases, sem markdown, sem listas, sem emoji. Valores em reais.',
+      'Use SOMENTE os dados do resumo abaixo para números. Se faltar dado, diga o que falta. Projeções são estimativas: diga que é estimativa.',
+      'Você pode pedir UMA ação do painel. Responda SEMPRE com um JSON válido, sem texto fora dele, neste formato:',
+      '{"resposta":"o que você diria ao Kayk","acao":"nenhuma","item":"","valor":0,"produto":{"nome":"","gb":"","custo":0,"venda":0,"bateria":"","qtd":1,"imei":""}}',
+      'Valores de "acao":',
+      '- "nenhuma": só responder.',
+      '- "cadastrar_produto": quando ele mandar cadastrar um produto. Preencha "produto" com o que ele falou (nome do modelo, gb, custo, venda, bateria, qtd, imei). O painel mostra o que entendeu e só salva depois que ele confirmar.',
+      '- "anunciar": quando ele mandar anunciar um aparelho específico no Facebook. Coloque em "item" o id ou o nome do aparelho do estoque e em "valor" o preço do anúncio (0 se for o preço do painel).',
+      '- "anunciar_todos": quando ele mandar anunciar todos os aparelhos do estoque.',
+      '- "abrir_anuncios": quando ele quiser ver os anúncios em andamento.',
+      'Para "lança no Facebook" ou "faz o anúncio novo" de um aparelho, use "anunciar". Para perguntas, use "nenhuma".',
+      'Nunca invente produto que não está no estoque. Se o aparelho não existir no estoque, use "nenhuma" e diga que não achou.',
+      '',
+      'RESUMO DOS DADOS DO PAINEL:',
+      vozResumo()
+    ].join('\n');
+  }
+
+  function vozErroHttp(status, txt) {
+    var t = String(txt || '');
+    if (status === 429 || /RESOURCE_EXHAUSTED|quota|rate.?limit/i.test(t)) return { tipo: 'cota' };
+    if (status === 400 && /API_KEY_INVALID|API key not valid|API key expired/i.test(t)) return { tipo: 'chave' };
+    if (status === 401 || status === 403) return { tipo: 'chave' };
+    return { tipo: 'rede', status: status };
+  }
+
+  function vozChamarIA(texto) {
+    var chave = iaChave();
+    if (!chave) return Promise.reject({ tipo: 'sem-chave' });
+    var sys = vozPrompt();
+    if (iaEhGroq(chave)) {
+      return fetch('https://api.groq.com/openai/v1/chat/completions', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + chave },
+        body: JSON.stringify({
+          model: 'llama-3.3-70b-versatile',
+          temperature: 0.2,
+          response_format: { type: 'json_object' },
+          messages: [{ role: 'system', content: sys }, { role: 'user', content: texto }]
+        })
+      }).then(function (r) { return r.text().then(function (t) { return { ok: r.ok, status: r.status, txt: t }; }); })
+        .then(function (res) {
+          if (!res.ok) throw vozErroHttp(res.status, res.txt);
+          var j = JSON.parse(res.txt);
+          return (j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content) || '';
+        });
+    }
+    var modelos = iaModeloOk ? [iaModeloOk] : IA_MODELOS.slice();
+    function tentar(i) {
+      if (i >= modelos.length) return Promise.reject({ tipo: 'modelo' });
+      var mod = modelos[i];
+      return fetch('https://generativelanguage.googleapis.com/v1beta/models/' + mod + ':generateContent?key=' + encodeURIComponent(chave), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: sys }] },
+          contents: [{ role: 'user', parts: [{ text: texto }] }],
+          generationConfig: { temperature: 0.2, responseMimeType: 'application/json' }
+        })
+      }).then(function (r) { return r.text().then(function (t) { return { ok: r.ok, status: r.status, txt: t }; }); })
+        .then(function (res) {
+          if (res.ok) {
+            iaModeloOk = mod;
+            var j = JSON.parse(res.txt);
+            var c = j.candidates && j.candidates[0];
+            var parts = (c && c.content && c.content.parts) || [];
+            return parts.map(function (p) { return p.text || ''; }).join('');
+          }
+          if (res.status === 404) return tentar(i + 1);
+          throw vozErroHttp(res.status, res.txt);
+        });
+    }
+    return tentar(0);
+  }
+
+  function vozParse(txt) {
+    var s = String(txt || '').trim();
+    s = s.replace(/^```(?:json)?\s*/i, '').replace(/```\s*$/, '');
+    var a = s.indexOf('{'), b = s.lastIndexOf('}');
+    if (a >= 0 && b > a) s = s.slice(a, b + 1);
+    try { return JSON.parse(s); } catch (e) { return { resposta: String(txt || '').trim(), acao: 'nenhuma' }; }
+  }
+
+  function vozStatus(txt, live) {
+    var el = document.getElementById('voz-status');
+    if (!el) return;
+    el.textContent = txt;
+    el.classList.toggle('is-live', !!live);
+  }
+  function vozTransc(txt, vazio) {
+    var el = document.getElementById('voz-transc');
+    if (!el) return;
+    el.textContent = txt || 'A transcrição aparece aqui.';
+    el.classList.toggle('is-vazio', !!vazio || !txt);
+  }
+  function vozAdd(cls, html) {
+    var box = document.getElementById('voz-chat');
+    if (!box) return null;
+    var d = document.createElement('div');
+    d.className = 'voz-msg ' + cls;
+    d.innerHTML = html;
+    box.appendChild(d);
+    try { d.scrollIntoView({ behavior: 'smooth', block: 'end' }); } catch (e) {}
+    return d;
+  }
+  function vozEsc(s) { return esc(String(s == null ? '' : s)); }
+
+  function vozFalarTexto(txt) {
+    if (!vozFalar || !window.speechSynthesis || !txt) return;
+    try {
+      window.speechSynthesis.cancel();
+      var u = new SpeechSynthesisUtterance(String(txt));
+      u.lang = 'pt-BR';
+      u.rate = 1.05;
+      var vs = window.speechSynthesis.getVoices() || [];
+      for (var i = 0; i < vs.length; i++) { if (/pt[-_]BR/i.test(vs[i].lang)) { u.voice = vs[i]; break; } }
+      window.speechSynthesis.speak(u);
+    } catch (e) {}
+  }
+
+  function vozMicPintar(on) {
+    var b = document.getElementById('voz-mic');
+    if (b) b.classList.toggle('is-live', !!on);
+  }
+
+  function vozIniciarOuvir() {
+    if (vozOuvindo || vozPensando) return;
+    var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) { vozStatus('Este navegador não tem reconhecimento de voz. Digite abaixo.'); return; }
+    if (window.speechSynthesis) { try { window.speechSynthesis.cancel(); } catch (e) {} }
+    try {
+      vozRec = new SR();
+      vozRec.lang = 'pt-BR';
+      vozRec.interimResults = true;
+      vozRec.continuous = false;
+      vozRec.maxAlternatives = 1;
+    } catch (e) { vozStatus('Não consegui abrir o microfone.'); return; }
+    var finalTxt = '';
+    vozRec.onstart = function () { vozOuvindo = true; vozMicPintar(true); vozStatus('Ouvindo... fale agora.', true); vozTransc('', true); };
+    vozRec.onresult = function (ev) {
+      var inter = '';
+      for (var i = ev.resultIndex; i < ev.results.length; i++) {
+        var r = ev.results[i];
+        if (r.isFinal) finalTxt += r[0].transcript;
+        else inter += r[0].transcript;
+      }
+      vozTransc((finalTxt + ' ' + inter).trim(), false);
+    };
+    vozRec.onerror = function (ev) {
+      var c = ev && ev.error;
+      vozOuvindo = false; vozMicPintar(false);
+      if (c === 'not-allowed' || c === 'service-not-allowed') vozStatus('Permita o microfone no navegador para falar.');
+      else if (c === 'no-speech') vozStatus('Não ouvi nada. Toque no microfone e fale de novo.');
+      else if (c === 'network') vozStatus('Sem internet para o reconhecimento de voz. Digite abaixo.');
+      else if (c === 'aborted') vozStatus('Toque no microfone e fale.');
+      else vozStatus('Não consegui ouvir. Tente de novo ou digite abaixo.');
+    };
+    vozRec.onend = function () {
+      vozOuvindo = false; vozMicPintar(false);
+      var t = finalTxt.trim();
+      if (t) { vozTransc(t, false); vozEnviar(t); }
+      else { var st = document.getElementById('voz-status'); if (st && /Ouvindo/.test(st.textContent)) vozStatus('Toque no microfone e fale.'); }
+    };
+    try { vozRec.start(); } catch (e) { vozOuvindo = false; vozMicPintar(false); }
+  }
+
+  function vozPararOuvir() {
+    if (vozRec) { try { vozRec.stop(); } catch (e) {} }
+    vozOuvindo = false; vozMicPintar(false);
+  }
+
+  function vozSair() {
+    if (vozOuvindo && vozRec) { try { vozRec.abort(); } catch (e) {} }
+    vozOuvindo = false; vozMicPintar(false);
+    if (window.speechSynthesis) { try { window.speechSynthesis.cancel(); } catch (e) {} }
+    var mb = document.getElementById('abrir-voz');
+    if (mb) mb.classList.remove('is-on');
+  }
+
+  function vozEnviar(texto) {
+    texto = String(texto || '').trim();
+    if (!texto || vozPensando) return;
+    vozAdd('eu', vozEsc(texto));
+    vozTransc(texto, false);
+    if (!iaChave()) {
+      vozAdd('erro', 'Falta colar a chave grátis da IA. Toque em <b>Colocar a chave</b> aqui embaixo e siga o passo a passo.');
+      vozStatus('Sem chave da IA.');
+      return;
+    }
+    vozPensando = true;
+    vozStatus('Pensando...', true);
+    vozChamarIA(texto).then(function (raw) {
+      vozPensando = false;
+      var j = vozParse(raw);
+      var resp = String(j.resposta || '').trim() || 'Pronto.';
+      vozAdd('ia', vozEsc(resp));
+      vozFalarTexto(resp);
+      vozStatus('Toque no microfone e fale.');
+      vozTratarAcao(j);
+    }).catch(function (e) {
+      vozPensando = false;
+      vozMicPintar(false);
+      var t = e && e.tipo;
+      if (t === 'cota') {
+        vozAdd('erro', 'A cota grátis da IA acabou por hoje. Ela volta a funcionar amanhã.');
+        vozStatus('Cota diária acabou. Volta amanhã.');
+      } else if (t === 'chave') {
+        vozAdd('erro', 'A chave da IA não foi aceita. Confira se colou a chave inteira e se ela está liberada para o Gemini.');
+        vozStatus('Chave inválida.');
+      } else if (t === 'modelo') {
+        vozAdd('erro', 'Não achei um modelo grátis disponível para essa chave. Tente de novo em instantes.');
+        vozStatus('Modelo indisponível.');
+      } else if (t === 'sem-chave') {
+        vozAdd('erro', 'Falta colar a chave grátis da IA.');
+      } else {
+        vozAdd('erro', 'Não consegui falar com a IA agora. Confira a internet e tente de novo.');
+        vozStatus('Sem resposta da IA.');
+      }
+    });
+  }
+
+  function vozNorm(s) { return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim(); }
+
+  function vozAcharItem(termo) {
+    var t = vozNorm(termo);
+    var est = (db.itens || []).filter(function (i) { return i.status === 'estoque'; });
+    if (!t) return null;
+    var porId = est.filter(function (i) { return String(i.id) === String(termo).trim(); })[0];
+    if (porId) return porId;
+    var exato = est.filter(function (i) { return vozNorm(i.nome + ' ' + (i.gb || '')) === t; })[0];
+    if (exato) return exato;
+    var cont = est.filter(function (i) { var n = vozNorm(i.nome + ' ' + (i.gb || '')); return n.indexOf(t) >= 0 || t.indexOf(vozNorm(i.nome)) >= 0; });
+    if (cont.length === 1) return cont[0];
+    if (cont.length > 1) {
+      var comGb = cont.filter(function (i) { return i.gb && t.indexOf(vozNorm(i.gb)) >= 0; });
+      if (comGb.length === 1) return comGb[0];
+      return cont[0];
+    }
+    return null;
+  }
+
+  function vozConfirmar(titulo, linhas, aoConfirmar) {
+    var box = document.getElementById('voz-chat');
+    if (!box) return;
+    var d = document.createElement('div');
+    d.className = 'voz-conf';
+    d.innerHTML = '<h4>' + vozEsc(titulo) + '</h4><ul>' + linhas.map(function (l) { return '<li>' + vozEsc(l) + '</li>'; }).join('') + '</ul>' +
+      '<div class="voz-conf-acts"><button class="btn primary mini" type="button" data-voz-ok>Confirmar</button><button class="btn ghost mini" type="button" data-voz-no>Cancelar</button></div>';
+    box.appendChild(d);
+    try { d.scrollIntoView({ behavior: 'smooth', block: 'end' }); } catch (e) {}
+    d.querySelector('[data-voz-ok]').addEventListener('click', function () {
+      d.querySelector('.voz-conf-acts').innerHTML = '<span class="voz-status">Feito.</span>';
+      try { aoConfirmar(); } catch (e) { toast('Não deu para concluir.'); }
+    });
+    d.querySelector('[data-voz-no]').addEventListener('click', function () {
+      d.querySelector('.voz-conf-acts').innerHTML = '<span class="voz-status">Cancelado.</span>';
+    });
+  }
+
+  function vozCadastrar(p) {
+    var nome = String(p.nome || '').trim();
+    var gb = String(p.gb || '').trim();
+    var m = gb.match(/(\d+)\s*(gb|tb)?/i);
+    if (m) gb = m[1] + ' ' + ((m[2] || 'gb').toUpperCase());
+    var dados = {
+      id: uid(), criado: Date.now(),
+      nome: nome, categoria: 'Celulares iPhone', gb: gb,
+      bateria: num(p.bateria) > 0 ? String(Math.round(num(p.bateria))) : '',
+      qtd: Math.max(1, Math.round(num(p.qtd) || 1)),
+      custo: num(p.custo), custoadd: 0, custoaddDesc: '',
+      venda: num(p.venda), origem: 'IA por voz', status: 'estoque',
+      imei: String(p.imei || '').replace(/\D/g, ''), imeiSit: 'nao', imeiData: '', imeiObs: '',
+      trocado: '', trocadoDesc: '', quebrado: '', quebradoDesc: '',
+      faceid: '', chip: '', wifi: '', caixa: '', fotos: []
+    };
+    db.itens.push(dados);
+    if (dados.imei) aprenderTac(dados.imei, nome);
+    if (!salvar()) { db.itens.pop(); return; }
+    renderItens(); renderImei();
+    toast('Produto cadastrado.');
+    vozAdd('ia', 'Cadastrei <b>' + vozEsc(nome + (gb ? ' ' + gb : '')) + '</b> no estoque. Abra o produto no painel para colocar as fotos.');
+  }
+
+  function vozAnunciar(it, valor) {
+    var grupos = fbGruposTxt();
+    var n = fbNAds(fbListaGrupos(grupos).length);
+    var r = fbAnalisar(it);
+    var tits = fbTitulos(it, r.reg, n);
+    var descs = fbDescricoes(it, r.reg, n);
+    var ads = [];
+    for (var k = 0; k < n; k++) ads.push({ titulo: tits[k] || '', descricao: descs[k] || '' });
+    vozAdd('ia', 'Preparando as fotos e enviando o anúncio...');
+    fbPrepararFotos(it).then(function (fotos) {
+      return fbThumb((it.fotos || [])[0] || '').then(function (th) {
+        var doc = fbMontarPedido(it, valor, ads, grupos, fotos, th);
+        return fbEnviarPedido(doc).then(function () {
+          fbGuardarPedido(doc);
+          irPara('anuncios');
+          fbRenderCards();
+          toast('Anúncio enviado.');
+        });
+      });
+    }).catch(function () {
+      vozAdd('erro', 'Não consegui enviar o anúncio. Confira a internet e tente de novo.');
+    });
+  }
+
+  function vozTratarAcao(j) {
+    var acao = String(j.acao || 'nenhuma');
+    if (!acao || acao === 'nenhuma') return;
+    if (acao === 'abrir_anuncios') { irPara('anuncios'); return; }
+    if (acao === 'anunciar_todos') {
+      vozConfirmar('Anunciar todos os aparelhos do estoque', ['Abre a lista de todos os aparelhos em estoque para você conferir e confirmar.'], function () { abrirAnunciarTodos(); });
+      return;
+    }
+    if (acao === 'anunciar') {
+      var it = vozAcharItem(j.item);
+      if (!it) { vozAdd('erro', 'Não achei esse aparelho no estoque. Confira o nome e fale de novo.'); return; }
+      var r = fbAnalisar(it);
+      var valor = num(j.valor) > 0 ? num(j.valor) : r.ideal;
+      var grupos = fbGruposTxt();
+      var n = fbNAds(fbListaGrupos(grupos).length);
+      vozConfirmar('Anunciar ' + it.nome + (it.gb ? ' ' + it.gb : '') + ' no Facebook', [
+        'Preço do anúncio: ' + brl(valor),
+        n + ' anúncio' + (n > 1 ? 's' : '') + ' com título e descrição prontos',
+        'Fotos do aparelho e grupos do Facebook'
+      ], function () { vozAnunciar(it, valor); });
+      return;
+    }
+    if (acao === 'cadastrar_produto') {
+      var p = j.produto || {};
+      var nome = String(p.nome || '').trim();
+      if (!nome) { vozAdd('erro', 'Não entendi qual é o produto. Fale o modelo, o custo e o preço de venda.'); return; }
+      var gb = String(p.gb || '').trim();
+      var custo = num(p.custo), venda = num(p.venda);
+      var linhas = ['Produto: ' + nome + (gb ? ' ' + gb : '')];
+      if (num(p.bateria) > 0) linhas.push('Bateria: ' + Math.round(num(p.bateria)) + '%');
+      linhas.push('Custo: ' + brl(custo));
+      linhas.push('Venda: ' + brl(venda) + (custo > 0 && venda > 0 ? ' (lucro ' + brl(venda - custo) + ')' : ''));
+      if (num(p.qtd) > 1) linhas.push('Quantidade: ' + Math.round(num(p.qtd)));
+      if (p.imei) linhas.push('IMEI: ' + String(p.imei).replace(/\D/g, ''));
+      vozConfirmar('Cadastrar produto', linhas, function () { vozCadastrar(p); });
+      return;
+    }
+  }
+
+  function vozAjudaPintar() {
+    var el = document.getElementById('voz-ajuda');
+    if (!el) return;
+    el.innerHTML = iaChave()
+      ? 'IA com a chave grátis guardada neste navegador. <button class="btn ghost mini" type="button" data-voz-chave>Trocar a chave</button>'
+      : 'A IA usa a chave grátis do Google Gemini. <button class="btn ghost mini" type="button" data-voz-chave>Colocar a chave</button>';
+  }
+
+  function vozAbrir() {
+    var atual = abaAtual();
+    if (atual !== 'voz') vozVoltar = atual;
+    irPara('voz');
+    var mb = document.getElementById('abrir-voz');
+    if (mb) mb.classList.add('is-on');
+    vozAjudaPintar();
+    vozStatus('Toque no microfone e fale.');
+    if (!iaChave()) {
+      vozAdd('erro', 'Ainda falta a chave grátis da IA. Toque em <b>Colocar a chave</b> aqui embaixo: o passo a passo está lá.');
+    }
+    vozIniciarOuvir();
+  }
+
+  function vozFecharTela() {
+    vozSair();
+    irPara(vozVoltar || 'brique');
+  }
+
+  function iaPintarStatus() {
+    var el = document.getElementById('ia-status');
+    var inp = document.getElementById('ia-chave');
+    var k = iaChave();
+    if (inp) inp.value = k;
+    if (el) el.innerHTML = k ? '<span class="voz-chave-ok">Chave salva neste navegador.</span>' : 'Nenhuma chave salva ainda.';
+  }
+
+  (function () {
+    var mb = document.getElementById('abrir-voz');
+    if (mb) mb.addEventListener('click', function () {
+      if (abaAtual() === 'voz') { if (vozOuvindo) vozPararOuvir(); else vozIniciarOuvir(); return; }
+      vozAbrir();
+    });
+    var mic = document.getElementById('voz-mic');
+    if (mic) mic.addEventListener('click', function () { if (vozOuvindo) vozPararOuvir(); else vozIniciarOuvir(); });
+    var fec = document.getElementById('voz-fechar');
+    if (fec) fec.addEventListener('click', vozFecharTela);
+    var form = document.getElementById('voz-form');
+    if (form) form.addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      var inp = document.getElementById('voz-texto');
+      var t = inp ? inp.value.trim() : '';
+      if (!t) return;
+      if (inp) inp.value = '';
+      if (vozOuvindo) vozPararOuvir();
+      vozEnviar(t);
+    });
+    var som = document.getElementById('voz-som');
+    if (som) som.addEventListener('click', function () {
+      vozFalar = !vozFalar;
+      som.textContent = 'Resposta falada: ' + (vozFalar ? 'ligada' : 'desligada');
+      if (!vozFalar && window.speechSynthesis) { try { window.speechSynthesis.cancel(); } catch (e) {} }
+    });
+    var ajuda = document.getElementById('voz-ajuda');
+    if (ajuda) ajuda.addEventListener('click', function (ev) {
+      if (!ev.target.closest('[data-voz-chave]')) return;
+      ajAbrir(); ajIr('aj-ia'); iaPintarStatus();
+    });
+    var salvarBtn = document.getElementById('ia-salvar');
+    if (salvarBtn) salvarBtn.addEventListener('click', function () {
+      var v = String(document.getElementById('ia-chave').value || '').trim();
+      if (!v) { toast('Cole a chave primeiro.'); return; }
+      iaGuardarChave(v);
+      iaModeloOk = '';
+      iaPintarStatus();
+      vozAjudaPintar();
+      toast('Chave salva.');
+    });
+    var apBtn = document.getElementById('ia-apagar');
+    if (apBtn) apBtn.addEventListener('click', function () {
+      iaGuardarChave('');
+      iaModeloOk = '';
+      iaPintarStatus();
+      vozAjudaPintar();
+      toast('Chave apagada.');
+    });
+    var rowIa = document.querySelector('[data-aj="ia"]');
+    if (rowIa) rowIa.addEventListener('click', function () { setTimeout(iaPintarStatus, 30); });
+    iaPintarStatus();
+  })();
 
   /* ── início ── */
   carregar();

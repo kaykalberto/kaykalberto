@@ -5,7 +5,7 @@
 <script>
 /* atualizacao automatica: confere o index.html publicado e recarrega se houver versao nova */
 (function(){
-  var BUILD='2026-12-20-2100';
+  var BUILD='2026-12-20-2110';
   try{
     var ja=null; try{ ja=sessionStorage.getItem('brik-build-visto'); }catch(e){}
     fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(html){
@@ -6283,6 +6283,7 @@ $('#caixa-fechar').addEventListener('click', fecharCaixa);
   });
 
   $('#lista-itens').addEventListener('click', function (ev) {
+    if (ev.target.closest('#bloco-venda')) return;
     var f = ev.target.closest('[data-foto]');
     if (f) {
       var it = db.itens.filter(function (x) { return x.id === f.getAttribute('data-foto'); })[0];

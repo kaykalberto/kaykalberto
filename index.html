@@ -5,7 +5,7 @@
 <script>
 /* atualizacao automatica: confere o index.html publicado e recarrega se houver versao nova */
 (function(){
-  var BUILD='2026-12-19-1700';
+  var BUILD='2026-12-20-1700';
   try{
     var ja=null; try{ ja=sessionStorage.getItem('brik-build-visto'); }catch(e){}
     fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(html){
@@ -824,6 +824,20 @@ body.pin-lock{overflow:hidden}
 #bloco-caixa[hidden]{display:none}
 </style>
 <style>
+.an-card{display:flex;gap:12px;align-items:center;background:#121212;border:1px solid #262626;border-radius:16px;padding:12px;margin:0 0 10px}
+.an-card img{width:64px;height:80px;object-fit:cover;border-radius:10px;flex:0 0 auto;background:#1A1A1A}
+.an-info{flex:1;min-width:0}
+.an-info b{display:block;font-size:14px;color:#F2F2F2}
+.an-info span{display:block;font-size:12px;color:#9C9C9C;margin:2px 0 6px}
+.an-linha{display:flex;gap:8px;align-items:baseline;margin-top:4px}
+.an-linha b{font-size:13px;color:#39FF14}
+.an-linha span{font-size:12px;color:#9C9C9C;margin:0}
+.at-top{display:flex;gap:12px;align-items:flex-end;margin:0 0 10px}
+.at-top img{width:72px;height:90px;object-fit:cover;border-radius:10px;background:#1A1A1A}
+.at-top .field{flex:1}
+.at-ad{border-top:1px solid #222;padding-top:10px;margin-top:10px}
+.at-ad h3{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#9C9C9C;margin:0 0 8px}
+#view-facebook textarea,#view-anunciar-todos textarea,#view-facebook input[type=text],#view-anunciar-todos input[type=text]{width:100%;box-sizing:border-box;background:#111;border:1px solid #2A2A2A;border-radius:10px;color:#F2F2F2;padding:10px;font:500 14px -apple-system,system-ui,sans-serif;line-height:1.45}
 .fb-barra{height:14px;border-radius:99px;background:#1b1b1b;border:1px solid var(--bk-line);overflow:hidden;margin:14px 0 10px}
 .fb-barra i{display:block;height:100%;width:0;background:var(--bk-neon);border-radius:99px;transition:width .18s linear}
 .fb-pct{display:flex;align-items:baseline;gap:10px}
@@ -1222,6 +1236,17 @@ window.__BRIK_DB = null;
         cb(lista);
       }, function () { cb([]); });
     },
+    fbPedir: function (id, doc) {
+      iniciar();
+      if (!auth || !auth.currentUser) return Promise.reject(new Error('sem-login'));
+      return db.collection('publish_requests').doc(id).set(doc);
+    },
+    fbOuvir: function (id, cb) {
+      iniciar();
+      return db.collection('publish_requests').doc(id).onSnapshot(function (snap) {
+        cb(snap.exists ? snap.data() : null);
+      }, function () {});
+    },
     entrar: function (email, senha) {
       iniciar();
       if (!auth) throw { code: 'sem-auth' };
@@ -1597,6 +1622,8 @@ window.__BRIK_DB = null;
       </div>
     </div>
 
+    <button class="btn primary" type="button" id="abrir-anunciar-todos" style="width:100%;margin:14px 0 4px">Anunciar todos</button>
+
     <div class="list-head">
       <h2>Produtos</h2>
       <div class="chips" id="filtro-itens">
@@ -1827,18 +1854,21 @@ window.__BRIK_DB = null;
     <div id="fb-resultado" hidden>
       <div class="bloco">
         <div class="bloco-top">
-          <h2>Título do anúncio</h2>
-          <button class="btn ghost mini" type="button" id="fb-copiar-titulo">Copiar</button>
+          <h2>Anúncio 1</h2>
+          <span class="fb-nota" id="fb-n-ads"></span>
         </div>
-        <p class="fb-titulo" id="fb-titulo"></p>
+        <div class="field"><label for="fb-titulo">Título</label><input id="fb-titulo" type="text" autocomplete="off"></div>
+        <div class="field"><label for="fb-desc">Descrição</label><textarea id="fb-desc" rows="7"></textarea></div>
       </div>
-
-      <div class="bloco">
-        <div class="bloco-top">
-          <h2>Descrição</h2>
-          <button class="btn ghost mini" type="button" id="fb-copiar-desc">Copiar</button>
-        </div>
-        <pre class="fb-desc" id="fb-desc"></pre>
+      <div class="bloco" id="fb-bloco-2" hidden>
+        <h2>Anúncio 2</h2>
+        <div class="field"><label for="fb-titulo2">Título</label><input id="fb-titulo2" type="text" autocomplete="off"></div>
+        <div class="field"><label for="fb-desc2">Descrição</label><textarea id="fb-desc2" rows="7"></textarea></div>
+      </div>
+      <div class="bloco" id="fb-bloco-3" hidden>
+        <h2>Anúncio 3</h2>
+        <div class="field"><label for="fb-titulo3">Título</label><input id="fb-titulo3" type="text" autocomplete="off"></div>
+        <div class="field"><label for="fb-desc3">Descrição</label><textarea id="fb-desc3" rows="7"></textarea></div>
       </div>
 
       <div class="bloco">
@@ -1854,9 +1884,55 @@ window.__BRIK_DB = null;
         <p class="fb-nota">Só muda neste anúncio. O preço do aparelho no estoque não muda.</p>
       </div>
 
-      <button class="btn primary fb-go" type="button" id="fb-divulgar">Divulgar no Facebook</button>
+      <div class="bloco">
+        <div class="bloco-top">
+          <h2>Grupos do Facebook</h2>
+          <span class="fb-nota" id="fb-grupos-n"></span>
+        </div>
+        <textarea id="fb-grupos" rows="4" placeholder="Um grupo por linha"></textarea>
+        <p class="fb-nota">Cada anúncio vai para até 20 grupos. Com mais de 20, o painel cria mais um anúncio com outro título.</p>
+      </div>
+
+      <button class="btn primary fb-go" type="button" id="fb-divulgar">Anunciar</button>
       <button class="btn ghost fb-voltar" type="button" id="fb-voltar">Voltar para o Brik</button>
     </div>
+  </section>
+
+  <!-- ══ ANUNCIAR TODOS ══ -->
+  <section class="view" id="view-anunciar-todos">
+    <div class="head">
+      <div>
+        <h1>Anunciar todos</h1>
+        <p>Revise os anúncios de cada aparelho em estoque.</p>
+      </div>
+    </div>
+    <div class="bloco" id="at-carregando">
+      <h2 id="at-etapa">Preparando...</h2>
+      <div class="fb-barra"><i id="at-barra-fill"></i></div>
+      <div class="fb-pct"><b id="at-pct">0%</b><span>Fotos e textos de cada aparelho</span></div>
+    </div>
+    <div id="at-form" hidden>
+      <div class="bloco">
+        <div class="bloco-top"><h2>Grupos do Facebook</h2><span class="fb-nota" id="at-grupos-n"></span></div>
+        <textarea id="at-grupos" rows="4" placeholder="Um grupo por linha"></textarea>
+        <p class="fb-nota">Cada anúncio vai para até 20 grupos. Com mais de 20, o painel cria mais um anúncio com outro título.</p>
+      </div>
+      <div id="at-lista"></div>
+      <button class="btn primary fb-go" type="button" id="at-confirmar">Confirmar e anunciar</button>
+      <button class="btn ghost fb-voltar" type="button" id="at-voltar">Voltar para o Brik</button>
+    </div>
+  </section>
+
+  <!-- ══ ANUNCIANDO ══ -->
+  <section class="view" id="view-anunciando">
+    <div class="head">
+      <div>
+        <h1>Anunciando</h1>
+        <p>Os anúncios em andamento e os recém-anunciados.</p>
+      </div>
+    </div>
+    <div id="an-cards"></div>
+    <button class="btn ghost fb-voltar" type="button" id="an-voltar">Voltar para o Brik</button>
   </section>
 
 <section class="view" id="view-avancado">
@@ -4485,6 +4561,43 @@ function abrirFormItem() {
     return reg.faixas[melhor];
   }
 
+  function fbBase(i, r) {
+    var nome = String(i.nome || 'Produto').trim();
+    var gb = r && r.gb ? String(r.gb).replace(/(\d+)\s*(GB|TB)/i, '$1 $2') : '';
+    if (gb && fbNorm(nome).indexOf(fbNorm(gb)) < 0) nome += ' ' + gb;
+    return nome;
+  }
+  function fbTitulos(i, r, n) {
+    var base = fbBase(i, r);
+    var bat = (i.bateria && i.bateria !== 'abaixo') ? String(i.bateria) : '';
+    var orig = i.trocado !== 'sim';
+    var inteiro = i.quebrado !== 'sim' && i.trocado !== 'sim';
+    var ganchos = [];
+    if (orig) ganchos.push('original');
+    if (inteiro) ganchos.push('impecável');
+    if (bat) ganchos.push('bateria ' + bat + '%');
+    ganchos.push('aceito iPhone de entrada');
+    ganchos.push('troco em superior com volta');
+    var out = [];
+    for (var k = 0; k < (n || 2); k++) out.push(base + ' — ' + ganchos[k % ganchos.length]);
+    return out;
+  }
+  function fbDescricao(i, r) {
+    var L = [fbBase(i, r)];
+    var l2 = [];
+    if (i.bateria === 'abaixo') l2.push('Bateria abaixo de 40%');
+    else if (i.bateria) l2.push('Bateria ' + i.bateria + '%');
+    if (i.faceid === 'sim') l2.push('Face ID funcionando');
+    else if (i.faceid === 'nao') l2.push('Face ID não funciona');
+    if (l2.length) L.push(l2.join(' · '));
+    if (i.trocado === 'sim') L.push('Já troquei: ' + (String(i.trocadoDesc || '').trim() || 'peça'));
+    else L.push('Todo original');
+    if (i.quebrado === 'sim') L.push('Detalhe: ' + (String(i.quebradoDesc || '').trim() || 'com defeito'));
+    L.push(i.caixa === 'sim' ? 'Acompanha caixa, capinha, película e carregador' : 'Acompanha capinha, película e carregador');
+    L.push('Pego iPhone de entrada');
+    L.push('Parcelo até 18x no crédito');
+    return L.join('\n');
+  }
   function fbAnalisar(i) {
     var nome = String(i.nome || '').trim();
     var reg = fbAchar(nome);
@@ -4514,27 +4627,12 @@ function abrirFormItem() {
     var lo = Math.max(100, faixa[0] * f - desc);
     var hi = Math.max(lo, faixa[1] * f - desc);
 
-    var titulo = reg.titulo;
-    titulo = titulo.replace(/\d+\s?GB/i, gb);
-    if (bat && bat !== 'abaixo') titulo = titulo.replace(/Bateria \d+%/, 'Bateria ' + bat + '%');
-    else { titulo = titulo.replace(/Bateria \d+%/, 'Bateria a confirmar'); avisos.push('Bateria não cadastrada: confirme a saúde da bateria antes de publicar.'); }
-    if (i.trocado === 'sim') titulo = titulo.replace(/\s*—\s*Original/i, '');
+    var titulos = fbTitulos(i, reg, 2);
+    var titulo = titulos[0];
+    var descTxt = fbDescricao(i, reg);
+    if (!bat || bat === 'abaixo') avisos.push('Bateria não cadastrada: confirme a saúde da bateria antes de publicar.');
 
-    var L = [];
-    L.push('Pego iPhone de entrada 🔥');
-    L.push(nome + ' ' + gb + ' ' + reg.cor + (bat && bat !== 'abaixo' ? ', bateria ' + bat + '%' : '') + '.');
-    var gancho = reg.gancho;
-    if (i.trocado === 'sim') gancho = gancho.replace(/,?\s*original\b/gi, '').replace(/\boriginal,?\s*/gi, '');
-    if (i.quebrado === 'sim') gancho = gancho.replace(/,?\s*sem detalhes\b/gi, '');
-    gancho = gancho.replace(/\s+,/g, ',').replace(/,\s*\./g, '.').replace(/\s{2,}/g, ' ').replace(/,\s*$/, '.');
-    L.push(bat && bat !== 'abaixo' ? gancho : gancho.replace(/bateria \d+%/i, 'bateria a confirmar'));
-    L.push('Acompanha capinha, película e carregador');
-    L.push('Parcelo até 18 vezes no crédito');
-    L.push('Aceito seu iPhone usado na troca (avaliação na hora).');
-    L.push('Entrega em Parauapebas e envio para todo o Brasil.');
-    L.push('Chama no WhatsApp para ver fotos e vídeos do aparelho.');
-
-    return { reg: reg, gb: gb, titulo: titulo, desc: L.join('\n'), ideal: ideal, lo: lo, hi: hi, avisos: avisos };
+    return { reg: reg, gb: gb, titulo: titulo, titulos: titulos, desc: descTxt, ideal: ideal, lo: lo, hi: hi, avisos: avisos };
   }
 
   var fbItem = null, fbTimer = null, fbRes = null;
@@ -4587,8 +4685,21 @@ function abrirFormItem() {
     if (!fbItem) return;
     var r = fbAnalisar(fbItem);
     fbRes = r;
-    document.getElementById('fb-titulo').textContent = r.titulo;
-    document.getElementById('fb-desc').textContent = r.desc;
+    var grupos = fbGruposTxt();
+    var n = fbNAds(fbListaGrupos(grupos).length);
+    var tits = fbTitulos(fbItem, r.reg, n);
+    var desc = fbDescricao(fbItem, r.reg);
+    for (var k = 0; k < 3; k++) {
+      var bl = document.getElementById('fb-bloco-' + (k + 1));
+      if (!bl) continue;
+      bl.hidden = k >= n;
+      if (k < n) {
+        document.getElementById('fb-titulo' + (k ? k + 1 : '')).value = tits[k] || '';
+        document.getElementById('fb-desc' + (k ? k + 1 : '')).value = desc;
+      }
+    }
+    var nAds = document.getElementById('fb-n-ads');
+    if (nAds) nAds.textContent = n + ' anúncios nesse aparelho';
     document.getElementById('fb-preco').textContent = brl(r.ideal);
     var inpV = document.getElementById('fb-valor');
     if (inpV) inpV.value = String(r.ideal).replace('.', ',');
@@ -4599,6 +4710,10 @@ function abrirFormItem() {
     else nota += ' Está na medida do que gira.';
     if (r.avisos.length) nota += ' ' + r.avisos.join(' ');
     document.getElementById('fb-preco-nota').textContent = nota;
+    var gr = document.getElementById('fb-grupos');
+    if (gr) gr.value = grupos;
+    var gn = document.getElementById('fb-grupos-n');
+    if (gn) gn.textContent = fbListaGrupos(grupos).length + ' grupos';
     document.getElementById('fb-pesquisa').hidden = true;
     document.getElementById('fb-resultado').hidden = false;
   }
@@ -4614,12 +4729,7 @@ function abrirFormItem() {
       copiarTexto(fbRes.desc, function (deu) { toast(deu ? 'Descrição copiada.' : 'Toque e segure para copiar a descrição.'); });
     });
     var bGo = document.getElementById('fb-divulgar');
-    if (bGo) bGo.addEventListener('click', function () {
-      if (!fbRes) return;
-      copiarTexto(fbRes.desc, function (deu) { toast(deu ? 'Descrição copiada. Cole no anúncio e escolha as fotos.' : 'Toque e segure para copiar a descrição.'); });
-      var w = window.open('https://www.facebook.com/marketplace/create/item', '_blank');
-      if (!w) toast('Libere a janela nova no Safari e toque de novo.');
-    });
+    if (bGo) bGo.addEventListener('click', function () { fbAnunciarItem(); });
     var inpV = document.getElementById('fb-valor');
     if (inpV) inpV.addEventListener('input', function () {
       var v = valorDigitado(inpV.value);
@@ -4629,6 +4739,290 @@ function abrirFormItem() {
     if (bVol) bVol.addEventListener('click', function () { irPara('brique'); });
   })();
 
+
+  /* ── anúncio no Facebook: pedido para o Jota publicar ── */
+  var FB_GRUPOS_KEY = 'brik_fb_grupos', FB_PEDIDOS_KEY = 'brik_fb_pedidos';
+  var fbPedidos = [];
+  try { fbPedidos = JSON.parse(localStorage.getItem(FB_PEDIDOS_KEY) || '[]') || []; } catch (e) { fbPedidos = []; }
+  var fbOuvindo = {};
+  function fbSalvarPedidos() { try { localStorage.setItem(FB_PEDIDOS_KEY, JSON.stringify(fbPedidos.slice(0, 30))); } catch (e) {} }
+  function fbGruposTxt() {
+    var t = '';
+    try { t = localStorage.getItem(FB_GRUPOS_KEY) || ''; } catch (e) {}
+    if (!t && db.cfg && db.cfg.fbGrupos) t = db.cfg.fbGrupos;
+    return t;
+  }
+  function fbListaGrupos(txt) {
+    return String(txt || '').split(/\n+/).map(function (l) { return l.trim(); }).filter(Boolean);
+  }
+  function fbNAds(nGrupos) { return Math.min(3, Math.max(2, Math.ceil((nGrupos || 0) / 20))); }
+  function fbSalvarGrupos(txt) {
+    try { localStorage.setItem(FB_GRUPOS_KEY, txt); } catch (e) {}
+    if (db.cfg) { db.cfg.fbGrupos = txt; salvar(); }
+  }
+  function fbFotoAnuncio(src, maxW, q) {
+    return new Promise(function (resolve) {
+      var img = new Image();
+      img.onload = function () {
+        var w = img.width, h = img.height;
+        var cw = Math.round(w * 0.84), ch = Math.round(h * 0.84);
+        var sx = Math.round((w - cw) / 2), sy = Math.round((h - ch) / 2);
+        var dw = Math.min(cw, maxW), dh = Math.max(1, Math.round(ch * dw / cw));
+        var c = document.createElement('canvas');
+        c.width = dw; c.height = dh;
+        c.getContext('2d').drawImage(img, sx, sy, cw, ch, 0, 0, dw, dh);
+        try { resolve(c.toDataURL('image/jpeg', q)); } catch (e) { resolve(null); }
+      };
+      img.onerror = function () { resolve(null); };
+      img.src = src;
+    });
+  }
+  function fbPrepararFotos(it) {
+    var fotos = (it.fotos || []).filter(Boolean).slice(0, 6);
+    if (!fotos.length) return Promise.resolve([]);
+    var niveis = [[900, 0.72], [760, 0.62], [640, 0.55], [520, 0.5]];
+    function tentar(k) {
+      return Promise.all(fotos.map(function (s) { return fbFotoAnuncio(s, niveis[k][0], niveis[k][1]); })).then(function (lista) {
+        lista = lista.filter(Boolean);
+        var total = lista.reduce(function (a, f) { return a + f.length; }, 0);
+        if (total > 600000 && k < niveis.length - 1) return tentar(k + 1);
+        return lista;
+      });
+    }
+    return tentar(0);
+  }
+  function fbThumb(src) { return src ? fbFotoAnuncio(src, 240, 0.6) : Promise.resolve(''); }
+  function fbMontarPedido(it, valor, ads, grupos, fotos, thumb) {
+    var id = 'fb' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    var lista = fbListaGrupos(grupos);
+    var n = ads.length;
+    var por = lista.length ? Math.ceil(lista.length / n) : 0;
+    var anuncios = ads.map(function (a, k) {
+      return {
+        titulo: String(a.titulo || '').trim(),
+        descricao: String(a.descricao || '').trim(),
+        valor: valor,
+        grupos: lista.slice(k * por, (k + 1) * por)
+      };
+    });
+    return {
+      id: id,
+      itemId: it.id || '',
+      nome: it.nome || 'Produto',
+      gb: it.gb || '',
+      valor: valor,
+      foto: thumb || '',
+      fotos: fotos || [],
+      anuncios: anuncios,
+      status: 'pendente',
+      progresso: 0,
+      mensagem: 'Aguardando o Jota publicar',
+      criadoEm: Date.now()
+    };
+  }
+  function fbEnviarPedido(doc) {
+    if (!window.BRIK || !window.BRIK.fbPedir) return Promise.reject(new Error('sem-banco'));
+    return window.BRIK.fbPedir(doc.id, doc);
+  }
+  function fbGuardarPedido(doc) {
+    fbPedidos = fbPedidos.filter(function (p) { return p.id !== doc.id; });
+    fbPedidos.unshift(doc);
+    fbSalvarPedidos();
+    fbOuvir(doc.id);
+  }
+  function fbOuvir(id) {
+    if (fbOuvindo[id] || !window.BRIK || !window.BRIK.fbOuvir) return;
+    fbOuvindo[id] = true;
+    window.BRIK.fbOuvir(id, function (d) {
+      if (!d) return;
+      var p = fbPedidos.filter(function (x) { return x.id === id; })[0];
+      if (!p) return;
+      p.status = d.status || p.status;
+      p.progresso = d.progresso != null ? d.progresso : p.progresso;
+      p.mensagem = d.mensagem || p.mensagem;
+      fbSalvarPedidos();
+      fbRenderCards();
+    });
+  }
+  function fbRenderCards() {
+    var box = document.getElementById('an-cards');
+    if (!box) return;
+    var lista = fbPedidos.slice().sort(function (a, b) { return (b.criadoEm || 0) - (a.criadoEm || 0); });
+    if (!lista.length) { box.innerHTML = '<p class="fb-nota">Nenhum anúncio ainda. Toque em Facebook num aparelho ou em Anunciar todos.</p>'; return; }
+    box.innerHTML = lista.map(function (p) {
+      var pct = p.status === 'ok' ? 100 : Math.max(0, Math.min(100, Number(p.progresso) || 0));
+      var desc = p.status === 'ok' ? 'Anunciado com sucesso' : (p.mensagem || 'Aguardando o Jota publicar');
+      var nAds = (p.anuncios || []).length;
+      return '<div class="an-card">' +
+        (p.foto ? '<img src="' + p.foto + '" alt="">' : '') +
+        '<div class="an-info"><b>' + esc(p.nome + (p.gb ? ' ' + p.gb : '')) + '</b>' +
+        '<span>' + nAds + ' anúncio' + (nAds > 1 ? 's' : '') + ' nesse aparelho</span>' +
+        '<div class="fb-barra"><i style="width:' + pct + '%"></i></div>' +
+        '<div class="an-linha"><b>' + pct + '%</b><span>' + esc(desc) + '</span></div>' +
+        '</div></div>';
+    }).join('');
+  }
+  function fbAnunciarItem() {
+    if (!fbItem) return;
+    var valor = valorDigitado(document.getElementById('fb-valor').value);
+    if (!(valor > 0)) { toast('Digite o valor do anúncio.'); return; }
+    var grupos = document.getElementById('fb-grupos').value;
+    var n = fbNAds(fbListaGrupos(grupos).length);
+    var ads = [];
+    for (var k = 0; k < n; k++) {
+      var t = document.getElementById('fb-titulo' + (k ? k + 1 : '')).value.trim();
+      var d = document.getElementById('fb-desc' + (k ? k + 1 : '')).value.trim();
+      if (!t || !d) { toast('Preencha o título e a descrição do anúncio ' + (k + 1) + '.'); return; }
+      ads.push({ titulo: t, descricao: d });
+    }
+    fbSalvarGrupos(grupos);
+    var btn = document.getElementById('fb-divulgar');
+    btn.disabled = true; btn.textContent = 'Preparando as fotos...';
+    fbPrepararFotos(fbItem).then(function (fotos) {
+      return fbThumb((fbItem.fotos || [])[0] || '').then(function (th) {
+        var doc = fbMontarPedido(fbItem, valor, ads, grupos, fotos, th);
+        return fbEnviarPedido(doc).then(function () {
+          fbGuardarPedido(doc);
+          btn.disabled = false; btn.textContent = 'Anunciar';
+          irPara('anunciando');
+          fbRenderCards();
+        });
+      });
+    }).catch(function () {
+      btn.disabled = false; btn.textContent = 'Anunciar';
+      toast('Não consegui enviar o anúncio. Confira a internet.');
+    });
+  }
+
+  /* ── anunciar todos ── */
+  var atItens = [];
+  function atPintar(p, txt) {
+    var f = document.getElementById('at-barra-fill'); if (f) f.style.width = p + '%';
+    var b = document.getElementById('at-pct'); if (b) b.textContent = p + '%';
+    var e = document.getElementById('at-etapa'); if (e) e.textContent = txt || '';
+  }
+  function abrirAnunciarTodos() {
+    irPara('anunciar-todos');
+    var car = document.getElementById('at-carregando'), form = document.getElementById('at-form');
+    car.hidden = false; form.hidden = true;
+    atItens = [];
+    var estoque = (db.itens || []).filter(function (i) { return i.status === 'estoque'; });
+    var grupos = fbGruposTxt();
+    var n = fbNAds(fbListaGrupos(grupos).length);
+    if (!estoque.length) {
+      car.hidden = true; form.hidden = false;
+      document.getElementById('at-lista').innerHTML = '<p class="fb-nota">Nenhum aparelho em estoque para anunciar.</p>';
+      document.getElementById('at-confirmar').hidden = true;
+      return;
+    }
+    document.getElementById('at-confirmar').hidden = false;
+    atPintar(0, 'Preparando os aparelhos...');
+    var k = 0;
+    function passo() {
+      if (k >= estoque.length) {
+        document.getElementById('at-grupos').value = grupos;
+        document.getElementById('at-grupos-n').textContent = fbListaGrupos(grupos).length + ' grupos';
+        atRender();
+        car.hidden = true; form.hidden = false;
+        return;
+      }
+      var it = estoque[k];
+      var r = fbAnalisar(it);
+      fbPrepararFotos(it).then(function (fotos) {
+        var tits = fbTitulos(it, r.reg, n);
+        var desc = fbDescricao(it, r.reg);
+        var ads = [];
+        for (var a = 0; a < n; a++) ads.push({ titulo: tits[a] || '', descricao: desc });
+        atItens.push({ it: it, r: r, valor: r.ideal, fotos: fotos, ads: ads });
+        k++;
+        atPintar(Math.round(k / estoque.length * 100), 'Preparando ' + k + ' de ' + estoque.length + ': ' + (it.nome || ''));
+        setTimeout(passo, 30);
+      });
+    }
+    passo();
+  }
+  function atRender() {
+    var box = document.getElementById('at-lista');
+    var grupos = fbListaGrupos(document.getElementById('at-grupos').value);
+    var n = fbNAds(grupos.length);
+    box.innerHTML = atItens.map(function (x, k) {
+      var ads = '';
+      for (var a = 0; a < n; a++) {
+        var ad = x.ads[a] || { titulo: '', descricao: '' };
+        ads += '<div class="at-ad"><h3>Anúncio ' + (a + 1) + '</h3>' +
+          '<div class="field"><label>Título</label><input class="at-tit" data-k="' + k + '" data-a="' + a + '" value="' + esc(ad.titulo) + '"></div>' +
+          '<div class="field"><label>Descrição</label><textarea class="at-desc" data-k="' + k + '" data-a="' + a + '" rows="6">' + esc(ad.descricao) + '</textarea></div></div>';
+      }
+      return '<div class="bloco at-item">' +
+        '<div class="bloco-top"><h2>' + esc(x.it.nome + (x.it.gb ? ' ' + x.it.gb : '')) + '</h2><span class="fb-nota">' + n + ' anúncios nesse aparelho</span></div>' +
+        '<div class="at-top">' + (x.fotos[0] ? '<img src="' + x.fotos[0] + '" alt="">' : '') +
+        '<div class="field"><label>Valor (R$)</label><input class="at-valor" data-k="' + k + '" inputmode="decimal" value="' + String(x.valor).replace('.', ',') + '"></div></div>' +
+        ads + '</div>';
+    }).join('');
+  }
+  function atConfirmar() {
+    if (!atItens.length) return;
+    var grupos = document.getElementById('at-grupos').value;
+    var n = fbNAds(fbListaGrupos(grupos).length);
+    for (var k = 0; k < atItens.length; k++) {
+      var x = atItens[k];
+      if (!(x.valor > 0)) { toast('Digite o valor de ' + (x.it.nome || 'um aparelho') + '.'); return; }
+      for (var a = 0; a < n; a++) {
+        var ad = x.ads[a] || {};
+        if (!String(ad.titulo || '').trim() || !String(ad.descricao || '').trim()) { toast('Preencha o título e a descrição de ' + (x.it.nome || 'um aparelho') + '.'); return; }
+      }
+    }
+    fbSalvarGrupos(grupos);
+    var btn = document.getElementById('at-confirmar');
+    btn.disabled = true;
+    var feitos = 0;
+    function proximo() {
+      if (feitos >= atItens.length) {
+        btn.disabled = false; btn.textContent = 'Confirmar e anunciar';
+        irPara('anunciando');
+        fbRenderCards();
+        return;
+      }
+      var x = atItens[feitos];
+      btn.textContent = 'Enviando ' + (feitos + 1) + ' de ' + atItens.length + '...';
+      var ads = x.ads.slice(0, n);
+      fbThumb((x.it.fotos || [])[0] || '').then(function (th) {
+        var doc = fbMontarPedido(x.it, x.valor, ads, grupos, x.fotos, th);
+        return fbEnviarPedido(doc).then(function () {
+          fbGuardarPedido(doc);
+          feitos++;
+          proximo();
+        });
+      }).catch(function () {
+        btn.disabled = false; btn.textContent = 'Confirmar e anunciar';
+        toast('Não consegui enviar o anúncio de ' + (x.it.nome || 'um aparelho') + '. Confira a internet.');
+      });
+    }
+    proximo();
+  }
+  (function () {
+    var lista = document.getElementById('at-lista');
+    if (lista) lista.addEventListener('input', function (ev) {
+      var t = ev.target;
+      var k = Number(t.getAttribute('data-k'));
+      if (isNaN(k) || !atItens[k]) return;
+      if (t.classList.contains('at-valor')) atItens[k].valor = valorDigitado(t.value);
+      else if (t.classList.contains('at-tit')) { var a = Number(t.getAttribute('data-a')); if (atItens[k].ads[a]) atItens[k].ads[a].titulo = t.value; }
+      else if (t.classList.contains('at-desc')) { var a2 = Number(t.getAttribute('data-a')); if (atItens[k].ads[a2]) atItens[k].ads[a2].descricao = t.value; }
+    });
+    var gr = document.getElementById('at-grupos');
+    if (gr) gr.addEventListener('input', function () {
+      document.getElementById('at-grupos-n').textContent = fbListaGrupos(gr.value).length + ' grupos';
+    });
+    var conf = document.getElementById('at-confirmar');
+    if (conf) conf.addEventListener('click', atConfirmar);
+    var vol = document.getElementById('at-voltar');
+    if (vol) vol.addEventListener('click', function () { irPara('brique'); });
+    var anv = document.getElementById('an-voltar');
+    if (anv) anv.addEventListener('click', function () { irPara('brique'); });
+    var ab = document.getElementById('abrir-anunciar-todos');
+    if (ab) ab.addEventListener('click', abrirAnunciarTodos);
+  })();
 
   /* ── PAINEL AVANÇADO ── */
   var avAba = 'geral';
@@ -4981,6 +5375,7 @@ function abrirFormItem() {
     $$('.view').forEach(function (s) { s.classList.toggle('is-on', s.id === 'view-' + v); });
     if (v === 'imei') renderImei();
     if (v === 'avancado') renderAvancado();
+    if (v === 'anunciando') { fbRenderCards(); fbPedidos.forEach(function (p) { if (p.status !== 'ok') fbOuvir(p.id); }); }
     if (v === 'juros') { renderAtraso(); calc(); }
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
@@ -4995,7 +5390,7 @@ function abrirFormItem() {
     var sm = document.getElementById('sair-modal');
     if (sm && !sm.hidden) return;
     if (document.body.classList.contains('aj-aberto')) return;
-    if (abaAtual() === 'facebook') { if (dir < 0) irPara('brique'); return; }
+    if (abaAtual() === 'facebook' || abaAtual() === 'anunciar-todos' || abaAtual() === 'anunciando') { if (dir < 0) irPara('brique'); return; }
     if (abaAtual() === 'avancado') { if (dir < 0) irPara('brique'); return; }
     var i = ORDEM_ABAS.indexOf(abaAtual());
     if (i < 0) i = 0;

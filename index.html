@@ -5,7 +5,7 @@
 <script>
 /* atualizacao automatica: confere o index.html publicado e recarrega se houver versao nova */
 (function(){
-  var BUILD='2026-12-20-1915';
+  var BUILD='2026-12-20-1930';
   try{
     var ja=null; try{ ja=sessionStorage.getItem('brik-build-visto'); }catch(e){}
     fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(html){
@@ -1255,6 +1255,21 @@ window.__BRIK_DB = null;
       return db.collection('publish_requests').doc(id).onSnapshot(function (snap) {
         cb(snap.exists ? snap.data() : null);
       }, function () {});
+    },
+    fbAtualizar: function (id, dados) {
+      iniciar();
+      if (!auth || !auth.currentUser) return Promise.reject(new Error('sem-login'));
+      return db.collection('publish_requests').doc(id).set(dados, { merge: true });
+    },
+    fbListar: function () {
+      iniciar();
+      return db.collection('publish_requests')
+        .select(['id', 'itemId', 'nome', 'gb', 'valor', 'foto', 'anuncios', 'status', 'progresso', 'mensagem', 'criadoEm'])
+        .get().then(function (snap) {
+          var lista = [];
+          snap.forEach(function (d) { var o = d.data() || {}; o.id = o.id || d.id; lista.push(o); });
+          return lista;
+        });
     },
     entrar: function (email, senha) {
       iniciar();
@@ -4617,11 +4632,8 @@ function abrirFormItem() {
     if (i.bateria === 'abaixo') l2.push('Bateria abaixo de 40%');
     else if (i.bateria) l2.push('Bateria ' + i.bateria + '%');
     if (i.faceid === 'sim') l2.push('Face ID funcionando');
-    else if (i.faceid === 'nao') l2.push('Face ID não funciona');
     if (l2.length) L.push(l2.join(' · '));
-    if (i.trocado === 'sim') L.push('Já troquei: ' + (String(i.trocadoDesc || '').trim() || 'peça'));
-    else L.push('Todo original');
-    if (i.quebrado === 'sim') L.push('Detalhe: ' + (String(i.quebradoDesc || '').trim() || 'com defeito'));
+    if (i.trocado !== 'sim') L.push('Todo original');
     L.push(i.caixa === 'sim' ? 'Acompanha caixa, capinha, película e carregador' : 'Acompanha capinha, película e carregador');
     L.push('Pego iPhone de entrada');
     L.push('Parcelo até 18x no crédito');
@@ -4633,10 +4645,8 @@ function abrirFormItem() {
     if (i.bateria === 'abaixo') l2.push('Bateria abaixo de 40%');
     else if (i.bateria) l2.push('Bateria ' + i.bateria + '%');
     if (i.faceid === 'sim') l2.push('Face ID funcionando');
-    else if (i.faceid === 'nao') l2.push('Face ID não funciona');
     var l2t = l2.join(' · ');
-    var orig = i.trocado === 'sim' ? ('Já troquei: ' + (String(i.trocadoDesc || '').trim() || 'peça')) : 'Todo original';
-    var det = i.quebrado === 'sim' ? ('Detalhe: ' + (String(i.quebradoDesc || '').trim() || 'com defeito')) : '';
+    var orig = i.trocado === 'sim' ? '' : 'Todo original';
     var acomp = [
       i.caixa === 'sim' ? 'Acompanha caixa, capinha, película e carregador' : 'Acompanha capinha, película e carregador',
       i.caixa === 'sim' ? 'Vai com caixa, capinha, película e carregador' : 'Vai com capinha, película e carregador',
@@ -4651,8 +4661,7 @@ function abrirFormItem() {
     for (var k = 0; k < (n || 2); k++) {
       var L = [base];
       if (l2t) L.push(l2t);
-      L.push(orig);
-      if (det) L.push(det);
+      if (orig) L.push(orig);
       L.push(acomp[k % acomp.length]);
       L = L.concat(fech[k % fech.length]);
       out.push(L.join('\n'));
@@ -4961,11 +4970,70 @@ function abrirFormItem() {
     if (box) box.innerHTML = html;
     if (box2) box2.innerHTML = html;
   }
+  function fbLimparDesc(txt, d) {
+    var linhas = String(txt || '').split('\n').map(function (l) { return l.trim(); }).filter(Boolean);
+    var gancho = '', out = [];
+    linhas.forEach(function (s) {
+      if (/^Já troquei:/i.test(s)) return;
+      if (/^Detalhe:/i.test(s)) return;
+      if (/Face ID não funciona/i.test(s)) return;
+      if (/^(Pego|Aceito) iPhone de entrada/i.test(s) && /E (aceito|negocio)/i.test(s)) {
+        gancho = /^Aceito/i.test(s) ? 'Aceito iPhone de entrada na troca' : 'Pego iPhone de entrada';
+        return;
+      }
+      out.push(s);
+    });
+    if (out.length && d && d.gb && fbNorm(out[0]) === fbNorm(d.nome || '')) out[0] = out[0] + ' ' + d.gb;
+    var temGancho = out.some(function (s) { return /iPhone de entrada/i.test(s); });
+    if (!temGancho) {
+      var frase = gancho || 'Pego iPhone de entrada';
+      var iPag = -1;
+      for (var k = 0; k < out.length; k++) if (/^Parcelo até 18x/i.test(out[k])) { iPag = k; break; }
+      if (iPag >= 0) out.splice(iPag, 0, frase); else out.push(frase);
+    }
+    return out.join('\n');
+  }
+  function fbLimparAnuncios(d) {
+    if (!d || !d.anuncios || !d.anuncios.length) return null;
+    var mudou = false;
+    var novos = d.anuncios.map(function (a) {
+      var limpa = fbLimparDesc(a.descricao, d);
+      if (limpa !== a.descricao) { mudou = true; return Object.assign({}, a, { descricao: limpa }); }
+      return a;
+    });
+    return mudou ? novos : null;
+  }
+  function fbCarregarNuvem() {
+    if (!window.BRIK || !window.BRIK.fbListar) return;
+    window.BRIK.fbListar().then(function (lista) {
+      var mudou = false;
+      (lista || []).forEach(function (d) {
+        if (!d || !d.id) return;
+        var limpos = fbLimparAnuncios(d);
+        if (limpos) {
+          d.anuncios = limpos;
+          if (window.BRIK.fbAtualizar) window.BRIK.fbAtualizar(d.id, { anuncios: limpos }).catch(function () {});
+        }
+        var p = fbPedidos.filter(function (x) { return x.id === d.id; })[0];
+        if (!p) { fbPedidos.push(d); mudou = true; return; }
+        if (d.status && d.status !== p.status) { p.status = d.status; mudou = true; }
+        if (d.progresso != null && d.progresso !== p.progresso) { p.progresso = d.progresso; mudou = true; }
+        if (d.mensagem && d.mensagem !== p.mensagem) { p.mensagem = d.mensagem; mudou = true; }
+        if (!p.foto && d.foto) p.foto = d.foto;
+        if (!p.anuncios && d.anuncios) p.anuncios = d.anuncios;
+        if (!p.nome && d.nome) p.nome = d.nome;
+        if (!p.gb && d.gb) p.gb = d.gb;
+        if (!p.criadoEm && d.criadoEm) p.criadoEm = d.criadoEm;
+      });
+      if (mudou) { fbSalvarPedidos(); fbRenderCards(); }
+    }).catch(function () {});
+  }
   function renderAnuncios() {
     var escBox = document.getElementById('an-escolher'), lis = document.getElementById('an-lista');
     if (escBox) escBox.hidden = true;
     if (lis) lis.hidden = false;
     fbRenderCards();
+    fbCarregarNuvem();
     fbPedidos.forEach(function (p) { if (p.status !== 'ok') fbOuvir(p.id); });
   }
   function abrirEscolherAparelho() {

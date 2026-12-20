@@ -5,7 +5,7 @@
 <script>
 /* atualizacao automatica: confere o index.html publicado e recarrega se houver versao nova */
 (function(){
-  var BUILD='2026-12-20-2040';
+  var BUILD='2026-12-20-2050';
   try{
     var ja=null; try{ ja=sessionStorage.getItem('brik-build-visto'); }catch(e){}
     fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(html){
@@ -1304,7 +1304,7 @@ window.__BRIK_DB = null;
     fbListar: function () {
       iniciar();
       var col = db.collection('publish_requests');
-      var campos = ['id', 'itemId', 'nome', 'gb', 'valor', 'foto', 'anuncios', 'status', 'progresso', 'mensagem', 'criadoEm'];
+      var campos = ['id', 'itemId', 'nome', 'gb', 'valor', 'foto', 'anuncios', 'status', 'progresso', 'mensagem', 'criadoEm', 'etapas', 'atualizadoEm', 'tentativas'];
       var q;
       try { q = col.select.apply(col, campos); } catch (e) { q = col; }
       return q.get().then(function (snap) {
@@ -2090,7 +2090,7 @@ window.__BRIK_DB = null;
     <span>IMEI</span>
   </button>
   <button class="tab" data-view="anuncios" role="tab" aria-selected="false" aria-label="Anúncios">
-    <span class="tab-emoji" aria-hidden="true">📢</span>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 10.4 19.5 5v14L3.5 13.6a1.6 1.6 0 0 1 0-3.2z"/><path d="M11.4 16.4a3 3 0 1 1-5.7-1.5"/><path d="M22 9.8a3.6 3.6 0 0 1 0 4.4"/></svg>
   </button>
   <button class="tabb-market" id="abrir-market" type="button" aria-label="Marketplace">
     <span class="tab-market">Market<br>place</span>
@@ -5027,6 +5027,9 @@ function abrirFormItem() {
       anuncios: anuncios,
       status: 'pendente',
       progresso: 0,
+      etapas: anuncios.map(function () { return { titulo: false, descricao: false, grupos: 0 }; }),
+      tentativas: 0,
+      atualizadoEm: Date.now(),
       mensagem: 'Aguardando o Jota publicar',
       criadoEm: Date.now()
     };
@@ -5047,13 +5050,84 @@ function abrirFormItem() {
     window.BRIK.fbOuvir(id, function (d) {
       if (!d) return;
       var p = fbPedidos.filter(function (x) { return x.id === id; })[0];
-      if (!p) return;
-      p.status = d.status || p.status;
-      p.progresso = d.progresso != null ? d.progresso : p.progresso;
-      p.mensagem = d.mensagem || p.mensagem;
+      if (!p) { p = { id: id }; fbPedidos.unshift(p); }
+      if (d.status) p.status = d.status;
+      if (d.progresso != null) p.progresso = d.progresso;
+      if (d.mensagem) p.mensagem = d.mensagem;
+      if (d.etapas) p.etapas = d.etapas;
+      if (d.atualizadoEm) p.atualizadoEm = d.atualizadoEm;
+      if (d.tentativas != null) p.tentativas = d.tentativas;
+      if (d.anuncios && !p.anuncios) p.anuncios = d.anuncios;
+      if (d.nome && !p.nome) p.nome = d.nome;
+      if (d.gb && !p.gb) p.gb = d.gb;
+      if (d.foto && !p.foto) p.foto = d.foto;
+      if (d.criadoEm && !p.criadoEm) p.criadoEm = d.criadoEm;
+      p._vistoEm = Date.now();
       fbSalvarPedidos();
       fbRenderCards();
     });
+  }
+  function fbEtapasNorm(p) {
+    var ads = p.anuncios || [];
+    var et = p.etapas || [];
+    var out = [];
+    for (var i = 0; i < ads.length; i++) {
+      var g = (ads[i].grupos || []).length;
+      var e = et[i] || {};
+      out.push({
+        titulo: !!e.titulo,
+        descricao: !!e.descricao,
+        grupos: Math.max(0, Math.min(g, Number(e.grupos) || 0)),
+        totalGrupos: g
+      });
+    }
+    return out;
+  }
+  function fbProgresso(p) {
+    if (p.status === 'anunciado' || p.status === 'ok') return { pct: 100, texto: 'Anunciado' };
+    var et = fbEtapasNorm(p);
+    var total = 0, feitas = 0, gr = 0, grTot = 0;
+    et.forEach(function (e) {
+      total += 2 + e.totalGrupos;
+      feitas += (e.titulo ? 1 : 0) + (e.descricao ? 1 : 0) + e.grupos;
+      gr += e.grupos; grTot += e.totalGrupos;
+    });
+    if (!total) return { pct: 0, texto: p.mensagem || 'Aguardando o Jota publicar' };
+    var pct = Math.round(feitas / total * 100);
+    if (pct > 100) pct = 100;
+    var texto = p.mensagem || '';
+    if (p.status === 'pendente' && feitas === 0) texto = 'Aguardando o Jota publicar';
+    else if (!texto) texto = grTot ? ('Grupo ' + gr + ' de ' + grTot + ' publicado' + (gr === 1 ? '' : 's')) : 'Título e descrição prontos';
+    return { pct: pct, texto: texto };
+  }
+  var fbVigia = null;
+  function fbVigiar() {
+    if (fbVigia) return;
+    fbVigia = setInterval(function () {
+      var agora = Date.now();
+      fbPedidos.forEach(function (p) {
+        if (p.status !== 'publicando' && p.status !== 'erro') return;
+        var visto = Number(p.atualizadoEm) || Number(p._vistoEm) || Number(p.criadoEm) || 0;
+        var limite = p.status === 'erro' ? 8000 : 120000;
+        if (agora - visto < limite) return;
+        fbReiniciar(p);
+      });
+    }, 10000);
+  }
+  function fbReiniciar(p) {
+    var ads = p.anuncios || [];
+    var etapas = ads.map(function () { return { titulo: false, descricao: false, grupos: 0 }; });
+    var tent = (Number(p.tentativas) || 0) + 1;
+    var agora = Date.now();
+    var dados = {
+      status: 'pendente', progresso: 0, etapas: etapas,
+      mensagem: 'Reiniciando do começo (tentativa ' + tent + ')',
+      tentativas: tent, atualizadoEm: agora
+    };
+    p.status = 'pendente'; p.progresso = 0; p.etapas = etapas;
+    p.mensagem = dados.mensagem; p.tentativas = tent; p.atualizadoEm = agora; p._vistoEm = agora;
+    fbSalvarPedidos(); fbRenderCards();
+    if (window.BRIK && window.BRIK.fbAtualizar) window.BRIK.fbAtualizar(p.id, dados).catch(function () {});
   }
   function fbRenderCards() {
     var box = document.getElementById('an-cards');
@@ -5063,8 +5137,9 @@ function abrirFormItem() {
     var html = !lista.length
       ? '<p class="fb-nota">Nenhum anúncio ainda. Toque em "+ Novo anúncio" para anunciar um aparelho.</p>'
       : lista.map(function (p) {
-      var pct = p.status === 'ok' ? 100 : Math.max(0, Math.min(100, Number(p.progresso) || 0));
-      var desc = p.status === 'ok' ? 'Anunciado com sucesso' : (p.mensagem || 'Aguardando o Jota publicar');
+      var pr = fbProgresso(p);
+      var pct = pr.pct;
+      var desc = pr.texto;
       var nAds = (p.anuncios || []).length;
       return '<div class="an-card">' +
         (p.foto ? '<img src="' + p.foto + '" alt="">' : '') +
@@ -5076,6 +5151,7 @@ function abrirFormItem() {
     }).join('');
     if (box) box.innerHTML = html;
     if (box2) box2.innerHTML = html;
+    fbVigiar();
   }
   function fbLimparDesc(txt, d) {
     var linhas = String(txt || '').split('\n').map(function (l) { return l.trim(); }).filter(Boolean);
@@ -5121,11 +5197,19 @@ function abrirFormItem() {
           d.anuncios = limpos;
           if (window.BRIK.fbAtualizar) window.BRIK.fbAtualizar(d.id, { anuncios: limpos }).catch(function () {});
         }
+        if (!d.etapas && d.status === 'pendente') {
+          var z = (d.anuncios || []).map(function () { return { titulo: false, descricao: false, grupos: 0 }; });
+          d.etapas = z;
+          if (window.BRIK.fbAtualizar) window.BRIK.fbAtualizar(d.id, { etapas: z, progresso: 0, atualizadoEm: Date.now() }).catch(function () {});
+        }
         var p = fbPedidos.filter(function (x) { return x.id === d.id; })[0];
         if (!p) { fbPedidos.push(d); mudou = true; return; }
         if (d.status && d.status !== p.status) { p.status = d.status; mudou = true; }
         if (d.progresso != null && d.progresso !== p.progresso) { p.progresso = d.progresso; mudou = true; }
         if (d.mensagem && d.mensagem !== p.mensagem) { p.mensagem = d.mensagem; mudou = true; }
+        if (d.etapas && JSON.stringify(d.etapas) !== JSON.stringify(p.etapas)) { p.etapas = d.etapas; mudou = true; }
+        if (d.atualizadoEm && d.atualizadoEm !== p.atualizadoEm) { p.atualizadoEm = d.atualizadoEm; mudou = true; }
+        if (d.tentativas != null && d.tentativas !== p.tentativas) { p.tentativas = d.tentativas; mudou = true; }
         if (!p.foto && d.foto) p.foto = d.foto;
         if (!p.anuncios && d.anuncios) p.anuncios = d.anuncios;
         if (!p.nome && d.nome) p.nome = d.nome;
@@ -5141,7 +5225,7 @@ function abrirFormItem() {
     if (lis) lis.hidden = false;
     fbRenderCards();
     fbCarregarNuvem();
-    fbPedidos.forEach(function (p) { if (p.status !== 'ok') fbOuvir(p.id); });
+    fbPedidos.forEach(function (p) { if (p.status !== 'ok' && p.status !== 'anunciado') fbOuvir(p.id); });
   }
   function abrirEscolherAparelho() {
     var escBox = document.getElementById('an-escolher'), lis = document.getElementById('an-lista');
@@ -5690,7 +5774,7 @@ function abrirFormItem() {
     $$('.view').forEach(function (s) { s.classList.toggle('is-on', s.id === 'view-' + v); });
     if (v === 'imei') renderImei();
     if (v === 'avancado') renderAvancado();
-    if (v === 'anunciando') { fbRenderCards(); fbPedidos.forEach(function (p) { if (p.status !== 'ok') fbOuvir(p.id); }); }
+    if (v === 'anunciando') { fbRenderCards(); fbPedidos.forEach(function (p) { if (p.status !== 'ok' && p.status !== 'anunciado') fbOuvir(p.id); }); }
     if (v === 'anuncios') renderAnuncios();
     if (v === 'juros') { renderAtraso(); calc(); }
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -6803,7 +6887,7 @@ $('#caixa-fechar').addEventListener('click', fecharCaixa);
     if (ads.length) {
       L.push('ANÚNCIOS NO FACEBOOK (' + ads.length + '):');
       ads.slice(0, 12).forEach(function (p) {
-        L.push('- ' + p.nome + (p.gb ? ' ' + p.gb : '') + ' | ' + brl(num(p.valor)) + ' | ' + (p.status === 'ok' ? 'anunciado com sucesso' : (p.status === 'erro' ? 'falhou: ' + (p.mensagem || '') : 'em andamento ' + (p.progresso || 0) + '%')) + ' | ' + ((p.anuncios || []).length) + ' anúncios');
+        L.push('- ' + p.nome + (p.gb ? ' ' + p.gb : '') + ' | ' + brl(num(p.valor)) + ' | ' + ((p.status === 'ok' || p.status === 'anunciado') ? 'anunciado' : (p.status === 'erro' ? 'falhou: ' + (p.mensagem || '') : 'em andamento ' + fbProgresso(p).pct + '%')) + ' | ' + ((p.anuncios || []).length) + ' anúncios');
       });
     } else {
       L.push('ANÚNCIOS NO FACEBOOK: nenhum ainda.');

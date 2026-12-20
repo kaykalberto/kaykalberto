@@ -5,7 +5,7 @@
 <script>
 /* atualizacao automatica: confere o index.html publicado e recarrega se houver versao nova */
 (function(){
-  var BUILD='2026-12-20-2050';
+  var BUILD='2026-12-20-2100';
   try{
     var ja=null; try{ ja=sessionStorage.getItem('brik-build-visto'); }catch(e){}
     fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(html){
@@ -602,6 +602,10 @@ body.aj-aberto{overflow:hidden}
 .venda-soma b{color:var(--bk-text);font-size:15px;font-variant-numeric:tabular-nums}
 .venda-soma .falta{color:#ff6b6b}
 .venda-soma .ok{color:var(--bk-neon)}
+.venda-conf{margin:4px 0 10px;padding:12px;border:1px solid rgba(255,176,32,.45);border-radius:14px;background:rgba(255,176,32,.08)}
+.venda-conf p{margin:0 0 10px;font-size:13px;line-height:1.35;color:var(--bk-text)}
+.venda-conf .form-actions{margin-top:0}
+#bloco-venda.venda-inline{margin:12px 0 4px;border-radius:14px;background:rgba(10,10,10,.55);border-color:rgba(57,255,20,.28)}
 .parcelas{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;grid-column:1/-1}
 .parcelas .field label{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--bk-muted)}
 .fiado-dados{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;grid-column:1/-1}
@@ -1681,6 +1685,13 @@ window.__BRIK_DB = null;
           <div class="field"><label for="venda-fiado-endereco">Endereço</label><input id="venda-fiado-endereco" placeholder="Rua, número, bairro"></div>
         </div>
         <div class="field w2"><div class="venda-soma">Recebido + troca + fiado: <b id="venda-soma">R$ 0,00</b> <span id="venda-falta"></span></div></div>
+        <div class="venda-conf" id="venda-conf" hidden>
+          <p id="venda-conf-txt"></p>
+          <div class="form-actions">
+            <button class="btn primary" type="button" id="venda-conf-sim">Confirmar</button>
+            <button class="btn ghost" type="button" id="venda-conf-nao">Cancelar</button>
+          </div>
+        </div>
         <div class="form-actions">
           <button class="btn primary" type="button" id="venda-salvar">Registrar venda</button>
           <button class="btn ghost" type="button" id="venda-cancelar">Cancelar</button>
@@ -3197,6 +3208,7 @@ window.__brikStart = function () {
     }).join('');
     var bt = $('#toggle-todos');
     if (bt) bt.textContent = todosAbertos ? 'Fechar todos' : 'Abrir todos';
+    vendaInlinePosicionar();
     preGerarStories();
     renderFuturo();
   }
@@ -4040,13 +4052,54 @@ function abrirFormItem() {
       it.fiado.parcelas.forEach(function (pc, k) { var el = $('#venda-parc-' + k); if (el) el.value = pc.vencimento || ''; });
     }
     vendaSoma();
+    vendaConfFechar();
     $('#bloco-item').hidden = true;
-    $('#bloco-venda').hidden = false;
+    vendaInline = true;
+    var bvA = vendaBloco();
+    if (bvA) bvA.hidden = false;
+    vendaInlinePosicionar();
     irParaVenda();
   }
 
+  var vendaBlocoEl = null, vendaCasaPai = null, vendaCasaProx = null, vendaInline = false;
+  function vendaBloco() {
+    if (!vendaBlocoEl) vendaBlocoEl = document.getElementById('bloco-venda');
+    return vendaBlocoEl;
+  }
+  function vendaBlocoCasa() {
+    var bv = vendaBloco();
+    if (!bv) return;
+    if (!vendaCasaPai) { vendaCasaPai = bv.parentNode; vendaCasaProx = bv.nextSibling; }
+    if (bv.parentNode !== vendaCasaPai) vendaCasaPai.insertBefore(bv, vendaCasaProx);
+    bv.classList.remove('venda-inline');
+  }
+  function vendaInlinePosicionar() {
+    var bv = vendaBloco();
+    if (!bv) return;
+    if (!vendaAtual || !vendaInline) { vendaBlocoCasa(); return; }
+    var det = document.querySelector('#lista-itens .item[data-id="' + vendaAtual.id + '"] .item-det');
+    if (!det) { vendaInline = false; vendaBlocoCasa(); return; }
+    if (bv.parentNode !== det) det.appendChild(bv);
+    bv.classList.add('venda-inline');
+  }
+  var vendaConfOk = false;
+  function vendaConfFechar() {
+    var box = document.getElementById('venda-conf');
+    if (box) box.hidden = true;
+    vendaConfOk = false;
+  }
+  function vendaConfMostrar(total, alvo) {
+    var box = document.getElementById('venda-conf');
+    if (!box) return;
+    var t = document.getElementById('venda-conf-txt');
+    if (t) t.textContent = 'A venda está em ' + brl(alvo) + ' e a soma deu ' + brl(total) + '. Confirmar se é isso mesmo ou cancelar.';
+    box.hidden = false;
+    vendaConfOk = false;
+    try { box.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) {}
+  }
+
   function irParaVenda() {
-    var bv = $('#bloco-venda');
+    var bv = vendaBloco();
     if (!bv) return;
     requestAnimationFrame(function () {
       var topo = document.querySelector('.top');
@@ -4057,7 +4110,11 @@ function abrirFormItem() {
   }
 
   function fecharVenda() {
-    $('#bloco-venda').hidden = true;
+    vendaConfFechar();
+    vendaInline = false;
+    var bv = vendaBloco();
+    if (bv) bv.hidden = true;
+    vendaBlocoCasa();
     vendaAtual = null;
     vendaEditando = false;
   }
@@ -4076,7 +4133,7 @@ function abrirFormItem() {
     if (alvo <= 0) { falta.textContent = ''; falta.className = ''; return; }
     var dif = Math.round((total - alvo) * 100) / 100;
     if (Math.abs(dif) < 0.01) { falta.textContent = 'fecha com a venda'; falta.className = 'ok'; }
-    else if (dif < 0) { falta.textContent = 'falta ' + brl(-dif); falta.className = 'falta'; }
+    else if (dif < 0) { falta.textContent = brl(-dif) + ' a menos'; falta.className = 'falta'; }
     else { falta.textContent = 'passa ' + brl(dif); falta.className = 'falta'; }
   }
 
@@ -4104,7 +4161,14 @@ function abrirFormItem() {
     var alvo = vendaEditando ? num($('#venda-valor').value) : num(it.venda);
     if (vendaEditando && alvo <= 0) { toast('Coloque o valor da venda.'); return; }
     if (total <= 0) { toast('Coloque como a venda foi paga.'); return; }
-    if (alvo > 0 && Math.abs(total - alvo) > 0.01) { toast('A soma deu ' + brl(total) + ' e a venda é ' + brl(alvo) + '.'); return; }
+    if (alvo > 0 && Math.abs(total - alvo) > 0.01) {
+      if (total < alvo) {
+        if (!vendaConfOk) { vendaConfMostrar(total, alvo); return; }
+      } else {
+        toast('A soma deu ' + brl(total) + ' e a venda é ' + brl(alvo) + '.');
+        return;
+      }
+    }
     if (trocaValor > 0 && !trocaNome) { toast('Escreva qual produto entrou na troca.'); return; }
     var fiadoNome = ($('#venda-fiado-nome') ? $('#venda-fiado-nome').value : '').trim();
     var fiadoFone = ($('#venda-fiado-fone') ? $('#venda-fiado-fone').value : '').trim();
@@ -4131,7 +4195,7 @@ function abrirFormItem() {
       if (difD) mexerCaixaBrique(difD, 'dinheiro', 'Ajuste venda: ' + nomeV);
       if (difP) mexerCaixaBrique(difP, 'pix', 'Ajuste venda: ' + nomeV);
       if (difC) mexerCaixaBrique(difC, 'cartao', 'Ajuste venda: ' + nomeV);
-      it.venda = alvo;
+      it.venda = (total < alvo ? total : alvo);
       it.vendidoEm = dataVenda;
       it.pagamento = { cartao: cartao, pix: pix, dinheiro: dinheiro };
       it.troca = trocaNome ? { nome: trocaNome, valor: trocaValor } : null;
@@ -4182,7 +4246,7 @@ function abrirFormItem() {
     if (cartao > 0) mexerCaixaBrique(cartao, 'cartao', 'Venda: ' + nomeVenda);
     alvoItem.troca = trocaNome ? { nome: trocaNome, valor: trocaValor } : null;
     alvoItem.fiado = fiadoValor > 0 ? { valor: fiadoValor, vezes: vezes, parcelas: parcelas, cliente: fiadoNome, fone: fiadoFone, endereco: fiadoEnd } : null;
-    if (alvo <= 0) alvoItem.venda = total;
+    if (alvo <= 0 || total < alvo) alvoItem.venda = total;
     if (trocaNome) {
       var trocaItem = { id: uid(), nome: trocaNome, categoria: alvoItem.categoria || '', custo: trocaValor, custoadd: 0, custoaddDesc: '', venda: trocaValor, qtd: 1, status: 'estoque', origem: 'Troca (venda de ' + nomeVenda + ')', imeiSit: 'nao', criado: Date.now(), fotos: [] };
       db.itens.push(trocaItem);
@@ -4284,6 +4348,10 @@ function abrirFormItem() {
     var vf = document.getElementById('venda-fiado-vezes');
     if (vf) vf.addEventListener('input', function () { renderParcelas(); vendaSoma(); });
     var vs = document.getElementById('venda-salvar'); if (vs) vs.addEventListener('click', salvarVenda);
+    var vcs = document.getElementById('venda-conf-sim'); if (vcs) vcs.addEventListener('click', function () { vendaConfOk = true; salvarVenda(); });
+    var vcn = document.getElementById('venda-conf-nao'); if (vcn) vcn.addEventListener('click', vendaConfFechar);
+    var bvIn = document.getElementById('bloco-venda');
+    if (bvIn) bvIn.addEventListener('input', function (ev) { if (ev.target && ev.target.id !== 'venda-conf-txt') vendaConfFechar(); });
     var vc = document.getElementById('venda-cancelar'); if (vc) vc.addEventListener('click', fecharVenda);
     var vx = document.getElementById('venda-fechar'); if (vx) vx.addEventListener('click', fecharVenda);
     var rl = document.getElementById('receber-lista');
@@ -6226,14 +6294,14 @@ $('#caixa-fechar').addEventListener('click', fecharCaixa);
       var det = ev.target.closest('.item-det');
       if (det) {
         var idD = det.closest('.item').getAttribute('data-id');
-        if (itensAbertos[idD]) { delete itensAbertos[idD]; renderItens(); }
+        if (itensAbertos[idD]) { if (vendaAtual && String(vendaAtual.id) === String(idD)) fecharVenda(); delete itensAbertos[idD]; renderItens(); }
       }
       return;
     }
     var acao = b.getAttribute('data-acao');
     if (acao === 'toggle-item') {
       var idT = b.closest('.item').getAttribute('data-id');
-      if (itensAbertos[idT]) delete itensAbertos[idT]; else itensAbertos[idT] = true;
+      if (itensAbertos[idT]) { if (vendaAtual && String(vendaAtual.id) === String(idT)) fecharVenda(); delete itensAbertos[idT]; } else itensAbertos[idT] = true;
       renderItens();
       return;
     }

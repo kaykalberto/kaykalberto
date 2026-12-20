@@ -5,7 +5,7 @@
 <script>
 /* atualizacao automatica: confere o index.html publicado e recarrega se houver versao nova */
 (function(){
-  var BUILD='2026-12-20-1700';
+  var BUILD='2026-12-20-1800';
   try{
     var ja=null; try{ ja=sessionStorage.getItem('brik-build-visto'); }catch(e){}
     fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(html){
@@ -692,11 +692,12 @@ textarea:focus{outline:none;border-color:var(--bk-neon)}
 .garantia .g-val{color:var(--bk-text);font-weight:600}
 .garantia .pill{margin-left:auto}
 
-.itens-topo{display:flex;justify-content:flex-end;margin:0 0 8px}
+.itens-topo{display:flex;justify-content:flex-end;gap:8px;margin:0 0 8px}
 .itens-contagem{font-size:13px;color:var(--bk-muted,#9a9a9a);margin:0 0 6px;font-weight:600}
 .itens-contagem b{color:#fff}
 .item.item-col{display:block;padding:0;overflow:hidden}
 .item-linha{display:flex;align-items:center;gap:10px;width:100%;background:transparent;border:0;color:inherit;text-align:left;padding:12px 14px;cursor:pointer;font:inherit}
+.item-linha[hidden]{display:none}
 .item-linha .chev{flex:0 0 auto;width:16px;text-align:center;color:#39FF14;font-size:13px;line-height:1}
 .item-linha .thumb{flex:0 0 auto}
 .item-linha .linha-txt{flex:1 1 auto;min-width:0}
@@ -711,6 +712,7 @@ textarea:focus{outline:none;border-color:var(--bk-neon)}
 .emp-total b{color:var(--bk-neon);font-size:15px;font-variant-numeric:tabular-nums}
 .item-det{display:grid;grid-template-columns:minmax(0,2.2fr) repeat(3,minmax(0,1fr)) minmax(0,210px);gap:12px;align-items:center;padding:12px 14px 14px;border-top:1px solid var(--bk-line)}
 .item-det[hidden]{display:none}
+.item.is-open .item-det{border-top:0}
 .item-det.det-receber{grid-template-columns:minmax(0,1.7fr) minmax(0,1fr) auto}
 #bloco-receber{padding:12px 14px}
 #bloco-receber .bloco-top{margin-bottom:8px}
@@ -1622,19 +1624,17 @@ window.__BRIK_DB = null;
       </div>
     </div>
 
-    <button class="btn primary" type="button" id="abrir-anunciar-todos" style="width:100%;margin:14px 0 4px">Anunciar todos</button>
-
     <div class="list-head">
-      <h2>Produtos</h2>
       <div class="chips" id="filtro-itens">
-        <button class="chip is-on" data-f="todos">Todos</button>
-        <button class="chip" data-f="estoque">Em estoque</button>
+        <button class="chip" data-f="todos">Todos</button>
+        <button class="chip is-on" data-f="estoque">Em estoque</button>
         <button class="chip" data-f="saiu">Vendidos e trocados</button>
       </div>
     </div>
     <div class="itens-contagem" id="itens-contagem"></div>
     <div class="itens-topo">
       <button class="btn ghost mini" type="button" id="toggle-todos">Abrir todos</button>
+      <button class="btn ghost mini" type="button" id="abrir-anunciar-todos">Anunciar todos</button>
     </div>
     <div id="lista-itens"></div>
   </section>
@@ -1843,6 +1843,7 @@ window.__BRIK_DB = null;
         <h1>Divulgar no Facebook</h1>
         <p id="fb-sub">Anúncio pronto para o Marketplace.</p>
       </div>
+      <button class="btn ghost mini" type="button" id="fb-anunciar-todos">Anunciar todos</button>
     </div>
 
     <div class="bloco" id="fb-pesquisa">
@@ -1852,7 +1853,7 @@ window.__BRIK_DB = null;
     </div>
 
     <div id="fb-resultado" hidden>
-      <div class="bloco">
+      <div class="bloco" id="fb-bloco-1">
         <div class="bloco-top">
           <h2>Anúncio 1</h2>
           <span class="fb-nota" id="fb-n-ads"></span>
@@ -2237,7 +2238,7 @@ window.__brikStart = function () {
   });
 
   var db = { itens: [], emprestimos: [], tacs: {}, cfg: { chave: '', nome: '', cidade: '', atrasoValorDia: 0, caixaBrique: 0, caixaEmprestimo: 0, caixaEmpDinheiro: null, caixaEmpPix: null } };
-  var filtroItens = 'todos';
+  var filtroItens = 'estoque';
   var filtroEmp = 'abertos';
   var filtroGarantia = false;
 
@@ -3003,7 +3004,7 @@ window.__brikStart = function () {
       var imeiPill = i.imei ? '<span class="pill ' + sitClasse(i.imeiSit || 'nao') + '">' + sitRotulo(i.imeiSit || 'nao') + '</span> ' : '';
       var aberto = !!itensAbertos[i.id];
       return '<div class="item item-col' + (aberto ? ' is-open' : '') + '" data-id="' + i.id + '">' +
-        '<button class="item-linha" type="button" data-acao="toggle-item">' +
+        '<button class="item-linha" type="button" data-acao="toggle-item"' + (aberto ? ' hidden' : '') + '>' +
           '<span class="chev">' + (aberto ? '▾' : '▸') + '</span>' + foto +
           '<span class="linha-txt"><b>' + esc(i.nome) + '</b><small>' + rotulo + (itemQtd(i) > 1 ? ' · ' + itemQtd(i) + ' un' : '') + '</small></span>' +
           '<span class="linha-val"><span>Custo <b>' + brl(itemCusto(i)) + '</b></span><span>Venda <b>' + brl(i.venda) + '</b></span><span>Lucro <b class="' + (lucro >= 0 ? 'v-ok' : 'v-late') + '">' + brl(lucro) + '</b></span></span>' +
@@ -3036,6 +3037,7 @@ window.__brikStart = function () {
             (falta.length ? '<small class="falta">Falta: ' + esc(falta.join(', ')) + '</small>' : '') +
           '</div>' +
           '<div class="acts-par">' +
+            '<button class="btn ghost mini" data-acao="toggle-item">Fechar</button>' +
             (i.status !== 'estoque' ? '<button class="btn ghost mini" data-acao="editar-venda">Editar venda</button>' : '') +
             '<button class="btn ghost mini" data-acao="editar-item">Editar</button>' +
             '<button class="btn danger mini" data-acao="apagar-item">Apagar</button>' +
@@ -4598,6 +4600,38 @@ function abrirFormItem() {
     L.push('Parcelo até 18x no crédito');
     return L.join('\n');
   }
+  function fbDescricoes(i, r, n) {
+    var base = fbBase(i, r);
+    var l2 = [];
+    if (i.bateria === 'abaixo') l2.push('Bateria abaixo de 40%');
+    else if (i.bateria) l2.push('Bateria ' + i.bateria + '%');
+    if (i.faceid === 'sim') l2.push('Face ID funcionando');
+    else if (i.faceid === 'nao') l2.push('Face ID não funciona');
+    var l2t = l2.join(' · ');
+    var orig = i.trocado === 'sim' ? ('Já troquei: ' + (String(i.trocadoDesc || '').trim() || 'peça')) : 'Todo original';
+    var det = i.quebrado === 'sim' ? ('Detalhe: ' + (String(i.quebradoDesc || '').trim() || 'com defeito')) : '';
+    var acomp = [
+      i.caixa === 'sim' ? 'Acompanha caixa, capinha, película e carregador' : 'Acompanha capinha, película e carregador',
+      i.caixa === 'sim' ? 'Vai com caixa, capinha, película e carregador' : 'Vai com capinha, película e carregador',
+      i.caixa === 'sim' ? 'Acompanha caixa, capinha, película, carregador' : 'Acompanha capinha, película, carregador'
+    ];
+    var fech = [
+      ['Pego iPhone de entrada', 'Parcelo até 18x no crédito'],
+      ['Aceito iPhone de entrada na troca', 'Parcelo até 18x no crédito'],
+      ['Pego iPhone de entrada', 'Troco em superior com volta', 'Parcelo até 18x no crédito']
+    ];
+    var out = [];
+    for (var k = 0; k < (n || 2); k++) {
+      var L = [base];
+      if (l2t) L.push(l2t);
+      L.push(orig);
+      if (det) L.push(det);
+      L.push(acomp[k % acomp.length]);
+      L = L.concat(fech[k % fech.length]);
+      out.push(L.join('\n'));
+    }
+    return out;
+  }
   function fbAnalisar(i) {
     var nome = String(i.nome || '').trim();
     var reg = fbAchar(nome);
@@ -4688,14 +4722,14 @@ function abrirFormItem() {
     var grupos = fbGruposTxt();
     var n = fbNAds(fbListaGrupos(grupos).length);
     var tits = fbTitulos(fbItem, r.reg, n);
-    var desc = fbDescricao(fbItem, r.reg);
+    var descs = fbDescricoes(fbItem, r.reg, n);
     for (var k = 0; k < 3; k++) {
       var bl = document.getElementById('fb-bloco-' + (k + 1));
       if (!bl) continue;
       bl.hidden = k >= n;
       if (k < n) {
         document.getElementById('fb-titulo' + (k ? k + 1 : '')).value = tits[k] || '';
-        document.getElementById('fb-desc' + (k ? k + 1 : '')).value = desc;
+        document.getElementById('fb-desc' + (k ? k + 1 : '')).value = descs[k] || '';
       }
     }
     var nAds = document.getElementById('fb-n-ads');
@@ -4737,6 +4771,8 @@ function abrirFormItem() {
     });
     var bVol = document.getElementById('fb-voltar');
     if (bVol) bVol.addEventListener('click', function () { irPara('brique'); });
+    var bAt = document.getElementById('fb-anunciar-todos');
+    if (bAt) bAt.addEventListener('click', function () { abrirAnunciarTodos(); });
   })();
 
 
@@ -4930,9 +4966,9 @@ function abrirFormItem() {
       var r = fbAnalisar(it);
       fbPrepararFotos(it).then(function (fotos) {
         var tits = fbTitulos(it, r.reg, n);
-        var desc = fbDescricao(it, r.reg);
+        var descs = fbDescricoes(it, r.reg, n);
         var ads = [];
-        for (var a = 0; a < n; a++) ads.push({ titulo: tits[a] || '', descricao: desc });
+        for (var a = 0; a < n; a++) ads.push({ titulo: tits[a] || '', descricao: descs[a] || '' });
         atItens.push({ it: it, r: r, valor: r.ideal, fotos: fotos, ads: ads });
         k++;
         atPintar(Math.round(k / estoque.length * 100), 'Preparando ' + k + ' de ' + estoque.length + ': ' + (it.nome || ''));

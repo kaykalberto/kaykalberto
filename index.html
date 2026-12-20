@@ -5,7 +5,7 @@
 <script>
 /* atualizacao automatica: confere o index.html publicado e recarrega se houver versao nova */
 (function(){
-  var BUILD='2026-12-20-1800';
+  var BUILD='2026-12-20-1830';
   try{
     var ja=null; try{ ja=sessionStorage.getItem('brik-build-visto'); }catch(e){}
     fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(html){
@@ -712,6 +712,8 @@ textarea:focus{outline:none;border-color:var(--bk-neon)}
 .emp-total b{color:var(--bk-neon);font-size:15px;font-variant-numeric:tabular-nums}
 .item-det{display:grid;grid-template-columns:minmax(0,2.2fr) repeat(3,minmax(0,1fr)) minmax(0,210px);gap:12px;align-items:center;padding:12px 14px 14px;border-top:1px solid var(--bk-line)}
 .item-det[hidden]{display:none}
+.item-det .name{cursor:pointer}
+.det-chev{color:#39FF14;font-size:12px;margin-left:4px}
 .item.is-open .item-det{border-top:0}
 .item-det.det-receber{grid-template-columns:minmax(0,1.7fr) minmax(0,1fr) auto}
 #bloco-receber{padding:12px 14px}
@@ -3010,8 +3012,8 @@ window.__brikStart = function () {
           '<span class="linha-val"><span>Custo <b>' + brl(itemCusto(i)) + '</b></span><span>Venda <b>' + brl(i.venda) + '</b></span><span>Lucro <b class="' + (lucro >= 0 ? 'v-ok' : 'v-late') + '">' + brl(lucro) + '</b></span></span>' +
         '</button>' +
         '<div class="item-det"' + (aberto ? '' : ' hidden') + '>' +
-        '<div class="name">' + foto + '<div class="txt">' +
-          '<b>' + esc(i.nome) + '</b>' +
+        '<div class="name" data-acao="toggle-item" title="Toque para fechar">' + foto + '<div class="txt">' +
+          '<b>' + esc(i.nome) + ' <span class="det-chev">▾</span></b>' +
           '<small><span class="pill ' + cls + '">' + rotulo + '</span> ' + imeiPill + specs.join(' · ') + '</small>' +
           (flags.length ? '<small>' + flags.join(' · ') + '</small>' : '') +
         '</div></div>' +
@@ -5856,7 +5858,15 @@ $('#caixa-fechar').addEventListener('click', fecharCaixa);
       if (it && it.fotos && it.fotos.length) abrirFoto(it.fotos[0]);
       return;
     }
-    var b = ev.target.closest('[data-acao]'); if (!b) return;
+    var b = ev.target.closest('[data-acao]');
+    if (!b) {
+      var det = ev.target.closest('.item-det');
+      if (det) {
+        var idD = det.closest('.item').getAttribute('data-id');
+        if (itensAbertos[idD]) { delete itensAbertos[idD]; renderItens(); }
+      }
+      return;
+    }
     var acao = b.getAttribute('data-acao');
     if (acao === 'toggle-item') {
       var idT = b.closest('.item').getAttribute('data-id');

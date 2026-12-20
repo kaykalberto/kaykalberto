@@ -5,7 +5,7 @@
 <script>
 /* atualizacao automatica: confere o index.html publicado e recarrega se houver versao nova */
 (function(){
-  var BUILD='2026-12-20-1900';
+  var BUILD='2026-12-20-1915';
   try{
     var ja=null; try{ ja=sessionStorage.getItem('brik-build-visto'); }catch(e){}
     fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(html){
@@ -405,6 +405,7 @@ h1,h2,h3,p{margin:0}
 .tabbar .tab-market{display:block;font-size:10.5px;font-weight:600;letter-spacing:.01em;line-height:1.02;text-align:center}
 .tabbar .tab.is-on{background:transparent;color:var(--bk-neon)}
 .tabbar .tab.is-on svg{filter:drop-shadow(0 0 7px rgba(57,255,20,.5))}
+.tabbar .tab-emoji{font-size:20px;line-height:1;display:block}
 .tabbar button:active{background:rgba(255,255,255,.05)}
 body{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
 .top-sair{appearance:none;border:1px solid var(--bk-line);background:transparent;color:var(--bk-muted);font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;padding:7px 13px;border-radius:999px;cursor:pointer;min-height:34px}
@@ -2004,7 +2005,7 @@ window.__BRIK_DB = null;
     <span>IMEI</span>
   </button>
   <button class="tab" data-view="anuncios" role="tab" aria-selected="false" aria-label="Anúncios">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5v3a1 1 0 0 0 1 1h2.2L11 18.5V5.5L6.2 9.5H4a1 1 0 0 0-1 1z"/><path d="M14.5 8.5a4.5 4.5 0 0 1 0 7"/><path d="M17.5 6a8 8 0 0 1 0 12"/></svg>
+    <span class="tab-emoji" aria-hidden="true">📢</span>
   </button>
   <button class="tabb-market" id="abrir-market" type="button" aria-label="Marketplace">
     <span class="tab-market">Market<br>place</span>

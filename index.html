@@ -5,7 +5,7 @@
 <script>
 /* atualizacao automatica: confere o index.html publicado e recarrega se houver versao nova */
 (function(){
-  var BUILD='2026-12-20-1930';
+  var BUILD='2026-12-20-1940';
   try{
     var ja=null; try{ ja=sessionStorage.getItem('brik-build-visto'); }catch(e){}
     fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(html){
@@ -1263,13 +1263,15 @@ window.__BRIK_DB = null;
     },
     fbListar: function () {
       iniciar();
-      return db.collection('publish_requests')
-        .select(['id', 'itemId', 'nome', 'gb', 'valor', 'foto', 'anuncios', 'status', 'progresso', 'mensagem', 'criadoEm'])
-        .get().then(function (snap) {
-          var lista = [];
-          snap.forEach(function (d) { var o = d.data() || {}; o.id = o.id || d.id; lista.push(o); });
-          return lista;
-        });
+      var col = db.collection('publish_requests');
+      var campos = ['id', 'itemId', 'nome', 'gb', 'valor', 'foto', 'anuncios', 'status', 'progresso', 'mensagem', 'criadoEm'];
+      var q;
+      try { q = col.select.apply(col, campos); } catch (e) { q = col; }
+      return q.get().then(function (snap) {
+        var lista = [];
+        snap.forEach(function (d) { var o = d.data() || {}; o.id = o.id || d.id; lista.push(o); });
+        return lista;
+      });
     },
     entrar: function (email, senha) {
       iniciar();

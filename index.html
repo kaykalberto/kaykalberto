@@ -5,7 +5,7 @@
 <script>
 /* atualizacao automatica: confere o index.html publicado e recarrega se houver versao nova */
 (function(){
-  var BUILD='2026-12-20-2320';
+  var BUILD='2026-12-20-2330';
   try{
     var ja=null; try{ ja=sessionStorage.getItem('brik-build-visto'); }catch(e){}
     fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(html){
@@ -5198,8 +5198,16 @@ function abrirFormItem() {
       if (!d) return;
       var p = fbPedidos.filter(function (x) { return x.id === id; })[0];
       if (!p) { p = { id: id }; fbPedidos.unshift(p); }
+      var jaPublicou = d.status === 'anunciado' || d.status === 'ok';
       if (d.cancelado) { p.cancelado = true; p.status = 'cancelado'; }
-      else if (d.status) p.status = d.status;
+      else if (p.cancelado && jaPublicou) {
+        p.publicouDepois = true;
+        p.mensagem = 'Cancelado, mas o Jota já tinha publicado';
+      } else if (p.cancelado) {
+        if (d.status && d.status !== 'cancelado') {
+          fbCancelarNoBanco(p, { status: 'cancelado', cancelado: true, canceladoEm: p.canceladoEm || Date.now(), parar: true, mensagem: 'Cancelado pelo painel', atualizadoEm: Date.now() }).catch(function () {});
+        }
+      } else if (d.status) p.status = d.status;
       if (d.progresso != null) p.progresso = d.progresso;
       if (d.mensagem) p.mensagem = d.mensagem;
       if (d.etapas) p.etapas = d.etapas;
@@ -5344,16 +5352,32 @@ function abrirFormItem() {
     fbRenderCards();
     toast('Anúncio atualizado.');
   }
+  function fbCancelarNoBanco(p, dados, tentativa) {
+    if (!window.BRIK || !window.BRIK.fbAtualizar) return Promise.resolve();
+    var t = tentativa || 0;
+    return window.BRIK.fbAtualizar(p.id, dados).catch(function (e) {
+      if (t < 2) {
+        return new Promise(function (ok) { setTimeout(ok, 1500 * (t + 1)); }).then(function () { return fbCancelarNoBanco(p, dados, t + 1); });
+      }
+      throw e;
+    });
+  }
   function fbCancelarPedido(id) {
     var p = fbAcharPedido(id); if (!p) return;
     var agora = Date.now();
-    var dados = { status: 'cancelado', cancelado: true, mensagem: 'Cancelado', atualizadoEm: agora };
+    var dados = {
+      status: 'cancelado', cancelado: true, canceladoEm: agora, parar: true,
+      mensagem: 'Cancelado pelo painel', atualizadoEm: agora
+    };
     Object.assign(p, dados);
     fbCancelando = null;
     fbSalvarPedidos();
-    if (window.BRIK && window.BRIK.fbAtualizar) window.BRIK.fbAtualizar(p.id, dados).catch(function () {});
     fbRenderCards();
-    toast('Anúncio cancelado.');
+    fbCancelarNoBanco(p, dados).then(function () {
+      toast('Anúncio cancelado. A publicação para aqui.');
+    }).catch(function () {
+      toast('Cancelei aqui, mas não deu para avisar o banco. Toque em Cancelar de novo.');
+    });
   }
   function fbApagarPedido(id) {
     var p = fbAcharPedido(id); if (!p) return;
@@ -5525,7 +5549,7 @@ function abrirFormItem() {
     escBox.hidden = false;
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
-  var FB_JOTA_WHATS = '5594981776862';
+  var FB_JOTA_WHATS = '551140048006';
   function fbAbrirWhatsJota(nome) {
     var msg = 'anunciar ' + String(nome || 'produto').trim();
     var url = 'https://wa.me/' + FB_JOTA_WHATS + '?text=' + encodeURIComponent(msg);

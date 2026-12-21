@@ -7342,11 +7342,11 @@ $('#caixa-fechar').addEventListener('click', fecharCaixa);
   var IA_KEY = 'brik_ia_chave';
   var IA_MODELOS = ['gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.0-flash', 'gemini-2.0-flash-lite', 'gemini-flash-latest', 'gemini-flash-lite-latest'];
   var iaModeloOk = '';
-  var vozRec = null, vozOuvindo = false, vozFalar = true, vozPensando = false;
+  var vozRec = null, vozOuvindo = false, vozFalar = true, vozPensando = false, vozReqSeq = 0, vozFalaNorm = '', vozFila = [], vozFilaFalando = false, vozFilaFim = null, vozCalarManter = false;
   var vozVoltar = 'brique';
 
-  function iaChave() { try { return String(localStorage.getItem(IA_KEY) || '').trim(); } catch (e) { return ''; } }
-  function iaGuardarChave(k) { try { if (k) localStorage.setItem(IA_KEY, k); else localStorage.removeItem(IA_KEY); } catch (e) {} }
+  function iaProvedor() { try { return localStorage.getItem(IA_KEY + '_prov') || 'gemini'; } catch (e) { return 'gemini'; } } function iaProvedorSet(p) { try { localStorage.setItem(IA_KEY + '_prov', p || 'gemini'); } catch (e) {} } function iaChaveDe(p) { try { var k = String(localStorage.getItem(IA_KEY + '_' + p) || '').trim(); if (!k && p === 'gemini') k = String(localStorage.getItem(IA_KEY) || '').trim(); return k; } catch (e) { return ''; } } function iaGuardarChaveDe(p, k) { try { if (k) localStorage.setItem(IA_KEY + '_' + p, k); else localStorage.removeItem(IA_KEY + '_' + p); } catch (e) {} } function iaChave() { return iaChaveDe(iaProvedor()); } var IA_PROVS = { gemini: { nome: 'Gemini (grátis)', modelo: 'gemini-2.5-flash' }, claude: { nome: 'Claude Haiku 4.5', modelo: 'claude-haiku-4-5' }, openai: { nome: 'OpenAI (GPT)', modelo: 'gpt-4o-mini' }, groq: { nome: 'Groq (grátis)', modelo: 'llama-3.3-70b-versatile' } };
+  function iaGuardarChave(k) { iaGuardarChaveDe(iaProvedor(), k); }
   function iaEhGroq(k) { return /^gsk_/.test(k); }
 
   function vozResumo() {
@@ -7593,11 +7593,11 @@ $('#caixa-fechar').addEventListener('click', fecharCaixa);
       vozDesbloqueado = true;
     } catch (e) {}
   }
-  function vozEscolherVoz() {
+  function vozMelhorVoz(vs) { var masc = /daniel|oliver|arthur|george|ryan|thomas|james|harry|alex|fred|felipe|ricardo|joao|joão|marcos|paulo|pedro|bruno|jorge|rafael|thiago|tiago|lucas|gabriel|antonio|antônio|enrico|davi|homem|male|masculin/i; var fem = /luciana|francisca|fernanda|maria|joana|catarina|ines|inês|helena|karen|moira|tessa|samantha|victoria|female|feminin/i; var melhor = null, mp = -99; for (var i = 0; i < vs.length; i++) { var v = vs[i], l = String(v.lang || '').replace('_', '-').toLowerCase(), n = String(v.name || ''); var p = -99; if (l === 'en-gb') p = 10; else if (l === 'pt-br') p = 8; else if (l.indexOf('pt') === 0) p = 4; else continue; if (masc.test(n)) p += 8; if (fem.test(n)) p -= 6; if (/enhanced|premium|natural|neural|siri|google/i.test(n)) p += 2; if (p > mp) { mp = p; melhor = v; } } return melhor; } function vozEscolherVoz() {
     var vs = [];
     try { vs = window.speechSynthesis.getVoices() || []; } catch (e) {}
     if (!vs.length) vs = vozVozes || [];
-    if (!vs.length) return null;
+    if (!vs.length) return null; return vozMelhorVoz(vs);
     var ptbr = null, pt = null;
     for (var i = 0; i < vs.length; i++) {
       var v = vs[i], l = String(v.lang || '').replace('_', '-').toLowerCase();
@@ -7614,7 +7614,7 @@ $('#caixa-fechar').addEventListener('click', fecharCaixa);
     var ss = window.speechSynthesis;
     var limpo = String(txt).replace(/\s+/g, ' ').trim();
     if (!limpo) { if (aoTerminar) aoTerminar(); return; }
-    try { ss.cancel(); } catch (e) {}
+    try { ss.cancel(); } catch (e) {} vozFalaNorm = vozNorm(limpo);
     var partes = [];
     while (limpo.length > 170) {
       var corte = limpo.lastIndexOf(' ', 170);
@@ -7631,11 +7631,11 @@ $('#caixa-fechar').addEventListener('click', fecharCaixa);
       var pedaco = partes[idx++];
       var u = new SpeechSynthesisUtterance(pedaco);
       u.lang = 'pt-BR';
-      u.rate = 1;
-      u.pitch = 1;
+u.rate = 1.02;
+      u.pitch = 0.82;
       u.volume = 1;
       var v = vozEscolherVoz();
-      if (v) u.voice = v;
+      if (v) { u.voice = v; u.lang = v.lang || 'pt-BR'; }
       var avancou = false;
       var prox = function () { if (avancou) return; avancou = true; falarProxima(); };
       u.onend = prox;
@@ -7652,8 +7652,8 @@ $('#caixa-fechar').addEventListener('click', fecharCaixa);
     setTimeout(falarProxima, 80);
   }
 
-  function vozCalar() {
-    vozFalaSeq++;
+  function vozFalarFila(txt) { var limpo = String(txt || '').replace(/\s+/g, ' ').trim(); if (!limpo) return; vozFila.push(limpo); if (!vozFilaFalando) vozFilaProxima(); } function vozFilaProxima() { if (!vozFila.length) { vozFilaFalando = false; var f = vozFilaFim; vozFilaFim = null; if (f) f(); return; } if (!vozFalar || !window.speechSynthesis) { vozFila = []; vozFilaFalando = false; var f2 = vozFilaFim; vozFilaFim = null; if (f2) f2(); return; } var txt = vozFila.shift(); vozFilaFalando = true; vozFalarTexto(txt, function () { vozFilaProxima(); }); } function vozCalar() {
+    if (vozCalarManter) { vozCalarManter = false; return; } vozFalaSeq++; vozFalando = false; vozFalaNorm = ''; vozFila = []; vozFilaFalando = false; vozFilaFim = null;
     vozFalando = false;
     if (window.speechSynthesis) { try { window.speechSynthesis.cancel(); } catch (e) {} }
   }

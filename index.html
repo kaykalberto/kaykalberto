@@ -5,7 +5,7 @@
 <script>
 /* atualizacao automatica: confere o index.html publicado e recarrega se houver versao nova */
 (function(){
-  var BUILD='2026-12-20-2330';
+  var BUILD='2026-12-20-2340';
   try{
     var ja=null; try{ ja=sessionStorage.getItem('brik-build-visto'); }catch(e){}
     fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(html){
@@ -5005,7 +5005,12 @@ function abrirFormItem() {
     var gr = document.getElementById('fb-grupos');
     if (gr) gr.value = grupos;
     var gn = document.getElementById('fb-grupos-n');
-    if (gn) gn.textContent = fbListaGrupos(grupos).length + ' grupos';
+    if (gn) {
+      var lg = fbListaGrupos(grupos);
+      var us = fbUsadosDe(fbChaveAparelho(fbItem));
+      var nv = lg.filter(function (g) { return us.indexOf(g) < 0; }).length;
+      gn.textContent = lg.length + ' grupos' + (us.length ? ' (' + nv + ' novos para este aparelho)' : '');
+    }
     document.getElementById('fb-pesquisa').hidden = true;
     document.getElementById('fb-resultado').hidden = false;
   }
@@ -5101,6 +5106,48 @@ function abrirFormItem() {
     try { localStorage.setItem(FB_GRUPOS_KEY, txt); } catch (e) {}
     if (db.cfg) { db.cfg.fbGrupos = txt; salvar(); }
   }
+  var FB_USADOS_KEY = 'brik_fb_grupos_usados';
+  function fbUsadosMapa() {
+    var m = null;
+    try { m = JSON.parse(localStorage.getItem(FB_USADOS_KEY) || 'null'); } catch (e) {}
+    if ((!m || typeof m !== 'object') && db.cfg && db.cfg.fbGruposUsados) m = db.cfg.fbGruposUsados;
+    if (!m || typeof m !== 'object') m = {};
+    return m;
+  }
+  function fbUsadosSalvar(m) {
+    try { localStorage.setItem(FB_USADOS_KEY, JSON.stringify(m)); } catch (e) {}
+    if (db.cfg) { db.cfg.fbGruposUsados = m; salvar(); }
+  }
+  function fbChaveAparelho(it) {
+    var id = String((it && (it.itemId || it.id)) || '').trim();
+    if (id) return id;
+    return String((it && it.nome) || '') + '|' + String((it && it.gb) || '');
+  }
+  function fbUsadosDe(chave) {
+    var m = fbUsadosMapa();
+    var l = m[chave];
+    return Array.isArray(l) ? l.slice() : [];
+  }
+  function fbMarcarUsados(chave, grupos) {
+    if (!chave || !grupos || !grupos.length) return;
+    var m = fbUsadosMapa();
+    var l = Array.isArray(m[chave]) ? m[chave].slice() : [];
+    grupos.forEach(function (g) { if (l.indexOf(g) < 0) l.push(g); });
+    m[chave] = l;
+    fbUsadosSalvar(m);
+  }
+  function fbDesmarcarUsados(chave, grupos) {
+    if (!chave || !grupos || !grupos.length) return;
+    var m = fbUsadosMapa();
+    if (!Array.isArray(m[chave])) return;
+    m[chave] = m[chave].filter(function (g) { return grupos.indexOf(g) < 0; });
+    fbUsadosSalvar(m);
+  }
+  function fbOrdenarGrupos(lista, usados) {
+    var novos = [], velhos = [];
+    lista.forEach(function (g) { (usados.indexOf(g) >= 0 ? velhos : novos).push(g); });
+    return novos.concat(velhos);
+  }
   function fbFotoAnuncio(src, maxW, q) {
     return new Promise(function (resolve) {
       var img = new Image();
@@ -5144,14 +5191,21 @@ function abrirFormItem() {
   function fbMontarPedido(it, valor, ads, grupos, fotos, thumb) {
     var id = 'fb' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
     var lista = fbListaGrupos(grupos);
+    var chave = fbChaveAparelho(it);
+    var usados = fbUsadosDe(chave);
+    var ordenada = fbOrdenarGrupos(lista, usados);
     var anuncios = ads.map(function (a, k) {
       return {
         titulo: String(a.titulo || '').trim(),
         descricao: String(a.descricao || '').trim(),
         valor: valor,
-        grupos: lista.slice(k * 20, (k + 1) * 20)
+        grupos: ordenada.slice(k * 20, (k + 1) * 20)
       };
     });
+    var usadosAgora = [];
+    anuncios.forEach(function (a) { usadosAgora = usadosAgora.concat(a.grupos); });
+    var novosAgora = usadosAgora.filter(function (g) { return usados.indexOf(g) < 0; });
+    fbMarcarUsados(chave, usadosAgora);
     return {
       id: id,
       itemId: it.id || '',
@@ -5168,6 +5222,9 @@ function abrirFormItem() {
       atualizadoEm: Date.now(),
       pedidoEm: Date.now(),
       origem: 'painel',
+      aparelhoChave: chave,
+      gruposUsadosAntes: usados,
+      gruposNovos: novosAgora,
       fluxo: 'marketplace-rapido',
       maxGruposPorAnuncio: 20,
       prazoSegundos: 60,
@@ -5371,6 +5428,11 @@ function abrirFormItem() {
     };
     Object.assign(p, dados);
     fbCancelando = null;
+    if (!(Number(p.progresso) > 0)) {
+      var gs = [];
+      (p.anuncios || []).forEach(function (a) { gs = gs.concat(a.grupos || []); });
+      fbDesmarcarUsados(p.aparelhoChave || fbChaveAparelho(p), gs);
+    }
     fbSalvarPedidos();
     fbRenderCards();
     fbCancelarNoBanco(p, dados).then(function () {

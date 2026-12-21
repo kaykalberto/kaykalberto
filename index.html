@@ -5,7 +5,7 @@
 <script>
 /* atualizacao automatica: confere o index.html publicado e recarrega se houver versao nova */
 (function(){
-  var BUILD='2026-12-20-2310';
+  var BUILD='2026-12-20-2320';
   try{
     var ja=null; try{ ja=sessionStorage.getItem('brik-build-visto'); }catch(e){}
     fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(html){
@@ -5057,6 +5057,7 @@ function abrirFormItem() {
         else if (acao === 'apagar') { fbApagando = id; fbRenderCards(); }
         else if (acao === 'apagar-nao') { fbApagando = null; fbRenderCards(); }
         else if (acao === 'apagar-sim') fbApagarPedido(id);
+        else if (acao === 'whats') { var pw = fbAcharPedido(id); if (pw) fbAbrirWhatsJota(pw.nome); }
       });
     });
     var box = document.getElementById('an-aparelhos');
@@ -5095,7 +5096,7 @@ function abrirFormItem() {
   function fbListaGrupos(txt) {
     return String(txt || '').split(/\n+/).map(function (l) { return l.trim(); }).filter(Boolean);
   }
-  function fbNAds(nGrupos) { return Math.min(3, Math.max(2, Math.ceil((nGrupos || 0) / 20))); }
+  function fbNAds(nGrupos) { return Math.min(3, Math.max(1, Math.ceil((nGrupos || 0) / 20))); }
   function fbSalvarGrupos(txt) {
     try { localStorage.setItem(FB_GRUPOS_KEY, txt); } catch (e) {}
     if (db.cfg) { db.cfg.fbGrupos = txt; salvar(); }
@@ -5143,14 +5144,12 @@ function abrirFormItem() {
   function fbMontarPedido(it, valor, ads, grupos, fotos, thumb) {
     var id = 'fb' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
     var lista = fbListaGrupos(grupos);
-    var n = ads.length;
-    var por = lista.length ? Math.ceil(lista.length / n) : 0;
     var anuncios = ads.map(function (a, k) {
       return {
         titulo: String(a.titulo || '').trim(),
         descricao: String(a.descricao || '').trim(),
         valor: valor,
-        grupos: lista.slice(k * por, (k + 1) * por)
+        grupos: lista.slice(k * 20, (k + 1) * 20)
       };
     });
     return {
@@ -5169,6 +5168,15 @@ function abrirFormItem() {
       atualizadoEm: Date.now(),
       pedidoEm: Date.now(),
       origem: 'painel',
+      fluxo: 'marketplace-rapido',
+      maxGruposPorAnuncio: 20,
+      prazoSegundos: 60,
+      passos: [
+        'Abrir o Marketplace e criar o classificado com as fotos, o título, a descrição e o preço.',
+        'Descer até "Anunciar em mais locais" e marcar os grupos do anúncio (até 20).',
+        'Publicar.',
+        'Se houver grupos restantes, criar o segundo anúncio com eles e publicar.'
+      ],
       mensagem: 'Aguardando o Jota publicar',
       criadoEm: Date.now()
     };
@@ -5252,6 +5260,10 @@ function abrirFormItem() {
       var agora = Date.now();
       fbPedidos.forEach(function (p) {
         if (p.cancelado || p.status === 'cancelado') return;
+        if (p.status === 'pendente' && !p._atrasoAvisado && (agora - (Number(p.pedidoEm) || Number(p.criadoEm) || 0)) > 60000) {
+          p._atrasoAvisado = true;
+          fbRenderCards();
+        }
         if (p.status !== 'publicando' && p.status !== 'erro') return;
         var visto = Math.max(Number(p.atualizadoEm) || 0, Number(p._vistoEm) || 0, Number(p.criadoEm) || 0);
         var limite = p.status === 'erro' ? 8000 : 300000;
@@ -5378,9 +5390,12 @@ function abrirFormItem() {
             '<button class="btn ghost mini" type="button" data-an-acao="cancelar-sim" data-an-id="' + esc(p.id) + '">Sim, cancelar</button>' +
             '<button class="btn ghost mini" type="button" data-an-acao="cancelar-nao" data-an-id="' + esc(p.id) + '">Não</button></div>';
         } else {
+          var atrasado = p.status === 'pendente' && (Date.now() - (Number(p.pedidoEm) || Number(p.criadoEm) || 0)) > 60000;
           botoes = '<div class="an-btns">' +
             '<button class="btn ghost mini" type="button" data-an-acao="editar" data-an-id="' + esc(p.id) + '">Editar</button>' +
-            '<button class="btn ghost mini" type="button" data-an-acao="cancelar" data-an-id="' + esc(p.id) + '">Cancelar</button></div>';
+            '<button class="btn ghost mini" type="button" data-an-acao="cancelar" data-an-id="' + esc(p.id) + '">Cancelar</button>' +
+            (atrasado ? '<button class="btn ghost mini" type="button" data-an-acao="whats" data-an-id="' + esc(p.id) + '">Avisar no WhatsApp</button>' : '') +
+            '</div>';
         }
       } else if (apagando) {
         botoes = confApagar;

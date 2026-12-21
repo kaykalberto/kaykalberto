@@ -5,7 +5,7 @@
 <script>
 /* atualizacao automatica: confere o index.html publicado e recarrega se houver versao nova */
 (function(){
-  var BUILD='2026-12-20-2130';
+  var BUILD='2026-12-20-2200';
   try{
     var ja=null; try{ ja=sessionStorage.getItem('brik-build-visto'); }catch(e){}
     fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(html){
@@ -421,6 +421,7 @@ td.num, th.num { text-align: right; white-space: nowrap; }
 .voz-msg.ia{border-color:rgba(57,255,20,.35)}
 .voz-msg.erro{border-color:rgba(255,92,92,.45);color:#ffb3b3}
 .voz-msg b{color:var(--bk-neon)}
+.voz-det{display:block;margin-top:6px;font-size:11.5px;opacity:.75;word-break:break-word}
 .voz-conf{margin-top:10px;border:1px solid rgba(57,255,20,.4);background:rgba(57,255,20,.06);border-radius:14px;padding:12px 13px}
 .voz-conf h4{margin:0 0 6px;font-size:12px;letter-spacing:.05em;text-transform:uppercase;color:var(--bk-neon)}
 .voz-conf ul{margin:0 0 10px;padding-left:18px;font-size:14px}
@@ -605,7 +606,13 @@ body.aj-aberto{overflow:hidden}
 .venda-conf{margin:4px 0 10px;padding:12px;border:1px solid rgba(255,176,32,.45);border-radius:14px;background:rgba(255,176,32,.08)}
 .venda-conf p{margin:0 0 10px;font-size:13px;line-height:1.35;color:var(--bk-text)}
 .venda-conf .form-actions{margin-top:0}
-#bloco-venda.venda-inline{margin:12px 0 4px;border-radius:14px;background:rgba(10,10,10,.55);border-color:rgba(57,255,20,.28)}
+#bloco-venda.venda-inline{grid-column:1/-1;width:100%;min-width:0;margin:12px 0 4px;border-radius:14px;background:rgba(10,10,10,.55);border-color:rgba(57,255,20,.28)}
+#bloco-venda.venda-inline .form{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#bloco-venda.venda-inline .field{min-width:0}
+#bloco-venda.venda-inline .field label{white-space:normal;line-height:1.25;overflow-wrap:anywhere}
+#bloco-venda.venda-inline .field input,#bloco-venda.venda-inline .field select{min-width:0;max-width:100%;box-sizing:border-box}
+#bloco-venda.venda-inline .venda-prod{flex-wrap:wrap}
+@media (min-width:761px){#bloco-venda.venda-inline .form{grid-template-columns:repeat(4,minmax(0,1fr))}}
 .parcelas{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;grid-column:1/-1}
 .parcelas .field label{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--bk-muted)}
 .fiado-dados{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;grid-column:1/-1}
@@ -1307,6 +1314,11 @@ window.__BRIK_DB = null;
       iniciar();
       if (!auth || !auth.currentUser) return Promise.reject(new Error('sem-login'));
       return db.collection('publish_requests').doc(id).set(dados, { merge: true });
+    },
+    fbApagar: function (id) {
+      iniciar();
+      if (!auth || !auth.currentUser) return Promise.reject(new Error('sem-login'));
+      return db.collection('publish_requests').doc(id).delete();
     },
     fbListar: function () {
       iniciar();
@@ -2322,6 +2334,7 @@ window.__BRIK_DB = null;
         </div>
         <div class="aj-acts">
           <button class="aj-btn primary" type="button" id="ia-salvar">Salvar chave</button>
+          <button class="aj-btn ghost" type="button" id="ia-testar">Testar chave</button>
           <button class="aj-btn ghost" type="button" id="ia-apagar">Apagar chave</button>
         </div>
         <p class="aj-nota" id="ia-status"></p>
@@ -5015,6 +5028,9 @@ function abrirFormItem() {
         else if (acao === 'cancelar') { fbCancelando = id; fbRenderCards(); }
         else if (acao === 'cancelar-nao') { fbCancelando = null; fbRenderCards(); }
         else if (acao === 'cancelar-sim') fbCancelarPedido(id);
+        else if (acao === 'apagar') { fbApagando = id; fbRenderCards(); }
+        else if (acao === 'apagar-nao') { fbApagando = null; fbRenderCards(); }
+        else if (acao === 'apagar-sim') fbApagarPedido(id);
       });
     });
     var box = document.getElementById('an-aparelhos');
@@ -5225,7 +5241,7 @@ function abrirFormItem() {
     fbSalvarPedidos(); fbRenderCards();
     if (window.BRIK && window.BRIK.fbAtualizar) window.BRIK.fbAtualizar(p.id, dados).catch(function () {});
   }
-  var fbEditando = null, fbCancelando = null;
+  var fbEditando = null, fbCancelando = null, fbApagando = null;
   function fbAcharPedido(id) { return fbPedidos.filter(function (x) { return String(x.id) === String(id); })[0]; }
   function fbEmAndamento(p) {
     if (!p || p.cancelado) return false;
@@ -5289,6 +5305,17 @@ function abrirFormItem() {
     fbRenderCards();
     toast('Anúncio cancelado.');
   }
+  function fbApagarPedido(id) {
+    var p = fbAcharPedido(id); if (!p) return;
+    fbApagando = null;
+    fbPedidos = fbPedidos.filter(function (x) { return String(x.id) !== String(id); });
+    fbSalvarPedidos();
+    fbRenderCards();
+    if (window.BRIK && window.BRIK.fbApagar) {
+      window.BRIK.fbApagar(p.id).catch(function () { toast('Apaguei daqui, mas não deu para apagar no banco. Tente de novo.'); });
+    }
+    toast('Anúncio apagado.');
+  }
   function fbRenderCards() {
     var box = document.getElementById('an-cards');
     var box2 = document.getElementById('an-lista');
@@ -5303,6 +5330,10 @@ function abrirFormItem() {
       var nAds = (p.anuncios || []).length;
       var emAnd = fbEmAndamento(p);
       var botoes = '';
+      var apagando = fbApagando === p.id;
+      var confApagar = '<div class="an-btns"><span class="an-conf">Apagar este anúncio de vez?</span>' +
+        '<button class="btn ghost mini" type="button" data-an-acao="apagar-sim" data-an-id="' + esc(p.id) + '">Sim, apagar</button>' +
+        '<button class="btn ghost mini" type="button" data-an-acao="apagar-nao" data-an-id="' + esc(p.id) + '">Não</button></div>';
       if (emAnd) {
         if (fbCancelando === p.id) {
           botoes = '<div class="an-btns"><span class="an-conf">Cancelar este anúncio?</span>' +
@@ -5313,6 +5344,15 @@ function abrirFormItem() {
             '<button class="btn ghost mini" type="button" data-an-acao="editar" data-an-id="' + esc(p.id) + '">Editar</button>' +
             '<button class="btn ghost mini" type="button" data-an-acao="cancelar" data-an-id="' + esc(p.id) + '">Cancelar</button></div>';
         }
+      } else if (apagando) {
+        botoes = confApagar;
+      } else if (p.status === 'cancelado' || p.cancelado) {
+        botoes = '<div class="an-btns">' +
+          '<button class="btn ghost mini" type="button" data-an-acao="editar" data-an-id="' + esc(p.id) + '">Editar</button>' +
+          '<button class="btn ghost mini" type="button" data-an-acao="apagar" data-an-id="' + esc(p.id) + '">Apagar</button></div>';
+      } else if (p.status === 'ok' || p.status === 'anunciado') {
+        botoes = '<div class="an-btns">' +
+          '<button class="btn ghost mini" type="button" data-an-acao="apagar" data-an-id="' + esc(p.id) + '">Apagar</button></div>';
       }
       return '<div class="an-card">' +
         (p.foto ? '<img src="' + p.foto + '" alt="">' : '') +
@@ -7086,6 +7126,7 @@ $('#caixa-fechar').addEventListener('click', fecharCaixa);
       '- "anunciar_todos": quando ele mandar anunciar todos os aparelhos do estoque.',
       '- "abrir_anuncios": quando ele quiser ver os anúncios em andamento.',
       'Para "lança no Facebook" ou "faz o anúncio novo" de um aparelho, use "anunciar". Para perguntas, use "nenhuma".',
+      'Você conversa por voz, como um assistente de voz: responda naturalmente qualquer pergunta ou assunto, não só sobre o negócio. Se ele cumprimentar, perguntar se você está escutando ou falar de outra coisa, responda de forma natural, curta e em primeira pessoa, com "acao":"nenhuma".',
       'Nunca invente produto que não está no estoque. Se o aparelho não existir no estoque, use "nenhuma" e diga que não achou.',
       '',
       'RESUMO DOS DADOS DO PAINEL:',
@@ -7095,10 +7136,12 @@ $('#caixa-fechar').addEventListener('click', fecharCaixa);
 
   function vozErroHttp(status, txt) {
     var t = String(txt || '');
-    if (status === 429 || /RESOURCE_EXHAUSTED|quota|rate.?limit/i.test(t)) return { tipo: 'cota' };
-    if (status === 400 && /API_KEY_INVALID|API key not valid|API key expired/i.test(t)) return { tipo: 'chave' };
-    if (status === 401 || status === 403) return { tipo: 'chave' };
-    return { tipo: 'rede', status: status };
+    var msg = '';
+    try { var j = JSON.parse(t); msg = (j.error && j.error.message) || ''; } catch (e) { msg = t.slice(0, 180); }
+    if (status === 429 || /RESOURCE_EXHAUSTED|quota|rate.?limit/i.test(t)) return { tipo: 'cota', status: status, detalhe: msg };
+    if (status === 400 && /API_KEY_INVALID|API key not valid|API key expired|API key not valid/i.test(t)) return { tipo: 'chave', status: status, detalhe: msg };
+    if (status === 401 || status === 403) return { tipo: 'chave', status: status, detalhe: msg };
+    return { tipo: 'rede', status: status, detalhe: msg };
   }
 
   function vozChamarIA(texto) {
@@ -7122,29 +7165,50 @@ $('#caixa-fechar').addEventListener('click', fecharCaixa);
           return (j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content) || '';
         });
     }
-    var modelos = iaModeloOk ? [iaModeloOk] : IA_MODELOS.slice();
+    var modelos = IA_MODELOS.slice();
+    if (iaModeloOk && modelos.indexOf(iaModeloOk) > 0) {
+      modelos = [iaModeloOk].concat(modelos.filter(function (m) { return m !== iaModeloOk; }));
+    }
+    var ultimo = null;
     function tentar(i) {
-      if (i >= modelos.length) return Promise.reject({ tipo: 'modelo' });
+      if (i >= modelos.length) return Promise.reject(ultimo || { tipo: 'modelo' });
       var mod = modelos[i];
-      return fetch('https://generativelanguage.googleapis.com/v1beta/models/' + mod + ':generateContent?key=' + encodeURIComponent(chave), {
+      var gen = { temperature: 0.3, responseMimeType: 'application/json', maxOutputTokens: 900 };
+      if (/^gemini-2\.5/.test(mod)) gen.thinkingConfig = { thinkingBudget: 0 };
+      var ctrl = null, timer = null;
+      try { ctrl = new AbortController(); timer = setTimeout(function () { try { ctrl.abort(); } catch (e) {} }, 25000); } catch (e) {}
+      var opts = {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           systemInstruction: { parts: [{ text: sys }] },
           contents: [{ role: 'user', parts: [{ text: texto }] }],
-          generationConfig: { temperature: 0.2, responseMimeType: 'application/json' }
+          generationConfig: gen
         })
-      }).then(function (r) { return r.text().then(function (t) { return { ok: r.ok, status: r.status, txt: t }; }); })
+      };
+      if (ctrl) opts.signal = ctrl.signal;
+      return fetch('https://generativelanguage.googleapis.com/v1beta/models/' + mod + ':generateContent?key=' + encodeURIComponent(chave), opts)
+        .then(function (r) { return r.text().then(function (t) { return { ok: r.ok, status: r.status, txt: t }; }); })
         .then(function (res) {
+          if (timer) clearTimeout(timer);
           if (res.ok) {
             iaModeloOk = mod;
             var j = JSON.parse(res.txt);
             var c = j.candidates && j.candidates[0];
             var parts = (c && c.content && c.content.parts) || [];
-            return parts.map(function (p) { return p.text || ''; }).join('');
+            var out = parts.map(function (p) { return p.text || ''; }).join('');
+            if (!out) { ultimo = { tipo: 'vazio', detalhe: (c && c.finishReason) || '' }; return tentar(i + 1); }
+            return out;
           }
-          if (res.status === 404) return tentar(i + 1);
-          throw vozErroHttp(res.status, res.txt);
+          var err = vozErroHttp(res.status, res.txt);
+          if (err.tipo === 'chave') throw err;
+          ultimo = err;
+          if (res.status === 404 || res.status === 400 || res.status === 429 || res.status >= 500) return tentar(i + 1);
+          throw err;
+        }, function (e) {
+          if (timer) clearTimeout(timer);
+          ultimo = { tipo: 'rede', detalhe: (e && e.name === 'AbortError') ? 'tempo esgotado' : String((e && e.message) || e) };
+          return tentar(i + 1);
         });
     }
     return tentar(0);
@@ -7182,8 +7246,11 @@ $('#caixa-fechar').addEventListener('click', fecharCaixa);
   }
   function vozEsc(s) { return esc(String(s == null ? '' : s)); }
 
-  function vozFalarTexto(txt) {
-    if (!vozFalar || !window.speechSynthesis || !txt) return;
+  var vozConversa = false, vozFalando = false, vozTimer = null, vozFalaSeq = 0, vozSemFala = 0;
+
+  function vozFalarTexto(txt, aoTerminar) {
+    var seq = ++vozFalaSeq;
+    if (!vozFalar || !window.speechSynthesis || !txt) { if (aoTerminar) aoTerminar(); return; }
     try {
       window.speechSynthesis.cancel();
       var u = new SpeechSynthesisUtterance(String(txt));
@@ -7191,8 +7258,22 @@ $('#caixa-fechar').addEventListener('click', fecharCaixa);
       u.rate = 1.05;
       var vs = window.speechSynthesis.getVoices() || [];
       for (var i = 0; i < vs.length; i++) { if (/pt[-_]BR/i.test(vs[i].lang)) { u.voice = vs[i]; break; } }
+      vozFalando = true;
+      var fim = function () {
+        if (seq !== vozFalaSeq) return;
+        vozFalando = false;
+        if (aoTerminar) aoTerminar();
+      };
+      u.onend = fim;
+      u.onerror = fim;
       window.speechSynthesis.speak(u);
-    } catch (e) {}
+    } catch (e) { vozFalando = false; if (aoTerminar) aoTerminar(); }
+  }
+
+  function vozCalar() {
+    vozFalaSeq++;
+    vozFalando = false;
+    if (window.speechSynthesis) { try { window.speechSynthesis.cancel(); } catch (e) {} }
   }
 
   function vozMicPintar(on) {
@@ -7200,56 +7281,104 @@ $('#caixa-fechar').addEventListener('click', fecharCaixa);
     if (b) b.classList.toggle('is-live', !!on);
   }
 
+  function vozAgendarOuvir(ms) {
+    if (vozTimer) clearTimeout(vozTimer);
+    vozTimer = setTimeout(function () {
+      vozTimer = null;
+      if (!vozConversa) return;
+      if (abaAtual() !== 'voz') return;
+      if (vozOuvindo || vozPensando || vozFalando) return;
+      vozIniciarOuvir();
+    }, ms || 300);
+  }
+
   function vozIniciarOuvir() {
     if (vozOuvindo || vozPensando) return;
     var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SR) { vozStatus('Este navegador não tem reconhecimento de voz. Digite abaixo.'); return; }
-    if (window.speechSynthesis) { try { window.speechSynthesis.cancel(); } catch (e) {} }
+    vozCalar();
     try {
       vozRec = new SR();
       vozRec.lang = 'pt-BR';
       vozRec.interimResults = true;
-      vozRec.continuous = false;
+      vozRec.continuous = true;
       vozRec.maxAlternatives = 1;
     } catch (e) { vozStatus('Não consegui abrir o microfone.'); return; }
-    var finalTxt = '';
+    var finalTxt = '', enviado = false, fimTimer = null;
+    function agendarEnvio() {
+      if (fimTimer) clearTimeout(fimTimer);
+      fimTimer = setTimeout(function () {
+        fimTimer = null;
+        if (enviado) return;
+        var t = finalTxt.trim();
+        if (!t) return;
+        enviado = true;
+        finalTxt = '';
+        try { vozRec.stop(); } catch (e) {}
+        vozOuvindo = false; vozMicPintar(false);
+        vozTransc(t, false);
+        vozEnviar(t);
+      }, 700);
+    }
     vozRec.onstart = function () { vozOuvindo = true; vozMicPintar(true); vozStatus('Ouvindo... fale agora.', true); vozTransc('', true); };
     vozRec.onresult = function (ev) {
+      if (vozFalando) vozCalar();
+      vozSemFala = 0;
       var inter = '';
       for (var i = ev.resultIndex; i < ev.results.length; i++) {
         var r = ev.results[i];
-        if (r.isFinal) finalTxt += r[0].transcript;
+        if (r.isFinal) finalTxt += r[0].transcript + ' ';
         else inter += r[0].transcript;
       }
-      vozTransc((finalTxt + ' ' + inter).trim(), false);
+      vozTransc((finalTxt + inter).trim(), false);
+      if (inter.trim()) { if (fimTimer) { clearTimeout(fimTimer); fimTimer = null; } }
+      else if (finalTxt.trim()) agendarEnvio();
     };
     vozRec.onerror = function (ev) {
       var c = ev && ev.error;
       vozOuvindo = false; vozMicPintar(false);
-      if (c === 'not-allowed' || c === 'service-not-allowed') vozStatus('Permita o microfone no navegador para falar.');
-      else if (c === 'no-speech') vozStatus('Não ouvi nada. Toque no microfone e fale de novo.');
-      else if (c === 'network') vozStatus('Sem internet para o reconhecimento de voz. Digite abaixo.');
-      else if (c === 'aborted') vozStatus('Toque no microfone e fale.');
+      if (c === 'not-allowed' || c === 'service-not-allowed') { vozConversa = false; vozStatus('Permita o microfone no navegador para falar.'); }
+      else if (c === 'no-speech') { vozSemFala++; }
+      else if (c === 'network') { vozStatus('Sem internet para o reconhecimento de voz. Digite abaixo.'); }
+      else if (c === 'aborted') { }
       else vozStatus('Não consegui ouvir. Tente de novo ou digite abaixo.');
     };
     vozRec.onend = function () {
       vozOuvindo = false; vozMicPintar(false);
+      if (fimTimer) { clearTimeout(fimTimer); fimTimer = null; }
+      if (enviado) return;
       var t = finalTxt.trim();
-      if (t) { vozTransc(t, false); vozEnviar(t); }
-      else { var st = document.getElementById('voz-status'); if (st && /Ouvindo/.test(st.textContent)) vozStatus('Toque no microfone e fale.'); }
+      if (t) { enviado = true; finalTxt = ''; vozTransc(t, false); vozEnviar(t); return; }
+      if (vozConversa && abaAtual() === 'voz' && !vozPensando) {
+        if (vozSemFala >= 4) { vozSemFala = 0; vozConversa = false; vozStatus('Toque no microfone para falar de novo.'); return; }
+        vozAgendarOuvir(300);
+        return;
+      }
+      var st = document.getElementById('voz-status');
+      if (st && /Ouvindo/.test(st.textContent)) vozStatus('Toque no microfone e fale.');
     };
     try { vozRec.start(); } catch (e) { vozOuvindo = false; vozMicPintar(false); }
   }
 
   function vozPararOuvir() {
+    if (vozTimer) { clearTimeout(vozTimer); vozTimer = null; }
     if (vozRec) { try { vozRec.stop(); } catch (e) {} }
     vozOuvindo = false; vozMicPintar(false);
   }
 
+  function vozPararTudo() {
+    vozConversa = false;
+    vozPararOuvir();
+    vozCalar();
+    vozStatus('Toque no microfone e fale.');
+  }
+
   function vozSair() {
+    vozConversa = false;
+    if (vozTimer) { clearTimeout(vozTimer); vozTimer = null; }
     if (vozOuvindo && vozRec) { try { vozRec.abort(); } catch (e) {} }
     vozOuvindo = false; vozMicPintar(false);
-    if (window.speechSynthesis) { try { window.speechSynthesis.cancel(); } catch (e) {} }
+    vozCalar();
     var mb = document.getElementById('abrir-voz');
     if (mb) mb.classList.remove('is-on');
   }
@@ -7271,28 +7400,33 @@ $('#caixa-fechar').addEventListener('click', fecharCaixa);
       var j = vozParse(raw);
       var resp = String(j.resposta || '').trim() || 'Pronto.';
       vozAdd('ia', vozEsc(resp));
-      vozFalarTexto(resp);
-      vozStatus('Toque no microfone e fale.');
+      vozStatus('Falando...', true);
+      vozFalarTexto(resp, function () {
+        if (vozConversa && abaAtual() === 'voz') { vozStatus('Ouvindo... fale agora.', true); vozAgendarOuvir(250); }
+        else vozStatus('Toque no microfone e fale.');
+      });
       vozTratarAcao(j);
     }).catch(function (e) {
       vozPensando = false;
       vozMicPintar(false);
       var t = e && e.tipo;
+      var det = e && e.detalhe ? ' <span class="voz-det">(' + (e.status ? e.status + ': ' : '') + vozEsc(String(e.detalhe).slice(0, 150)) + ')</span>' : '';
       if (t === 'cota') {
-        vozAdd('erro', 'A cota grátis da IA acabou por hoje. Ela volta a funcionar amanhã.');
+        vozAdd('erro', 'A cota grátis da IA acabou por hoje. Ela volta a funcionar amanhã.' + det);
         vozStatus('Cota diária acabou. Volta amanhã.');
       } else if (t === 'chave') {
-        vozAdd('erro', 'A chave da IA não foi aceita. Confira se colou a chave inteira e se ela está liberada para o Gemini.');
+        vozAdd('erro', 'A chave da IA não foi aceita. Confira se colou a chave inteira e se ela está liberada para o Gemini.' + det);
         vozStatus('Chave inválida.');
       } else if (t === 'modelo') {
-        vozAdd('erro', 'Não achei um modelo grátis disponível para essa chave. Tente de novo em instantes.');
+        vozAdd('erro', 'Não achei um modelo grátis disponível para essa chave. Tente de novo em instantes.' + det);
         vozStatus('Modelo indisponível.');
       } else if (t === 'sem-chave') {
         vozAdd('erro', 'Falta colar a chave grátis da IA.');
       } else {
-        vozAdd('erro', 'Não consegui falar com a IA agora. Confira a internet e tente de novo.');
+        vozAdd('erro', 'Não consegui falar com a IA agora. Confira a internet e tente de novo.' + det);
         vozStatus('Sem resposta da IA.');
       }
+      if (vozConversa && abaAtual() === 'voz') vozAgendarOuvir(1200);
     });
   }
 
@@ -7440,6 +7574,7 @@ $('#caixa-fechar').addEventListener('click', fecharCaixa);
     if (!iaChave()) {
       vozAdd('erro', 'Ainda falta a chave grátis da IA. Toque em <b>Colocar a chave</b> aqui embaixo: o passo a passo está lá.');
     }
+    vozConversa = true;
     vozIniciarOuvir();
   }
 
@@ -7459,11 +7594,18 @@ $('#caixa-fechar').addEventListener('click', fecharCaixa);
   (function () {
     var mb = document.getElementById('abrir-voz');
     if (mb) mb.addEventListener('click', function () {
-      if (abaAtual() === 'voz') { if (vozOuvindo) vozPararOuvir(); else vozIniciarOuvir(); return; }
+      if (abaAtual() === 'voz') {
+        if (vozConversa || vozOuvindo || vozPensando || vozFalando) vozPararTudo();
+        else { vozConversa = true; vozIniciarOuvir(); }
+        return;
+      }
       vozAbrir();
     });
     var mic = document.getElementById('voz-mic');
-    if (mic) mic.addEventListener('click', function () { if (vozOuvindo) vozPararOuvir(); else vozIniciarOuvir(); });
+    if (mic) mic.addEventListener('click', function () {
+      if (vozConversa || vozOuvindo || vozPensando || vozFalando) vozPararTudo();
+      else { vozConversa = true; vozIniciarOuvir(); }
+    });
     var fec = document.getElementById('voz-fechar');
     if (fec) fec.addEventListener('click', vozFecharTela);
     var form = document.getElementById('voz-form');
@@ -7473,14 +7615,14 @@ $('#caixa-fechar').addEventListener('click', fecharCaixa);
       var t = inp ? inp.value.trim() : '';
       if (!t) return;
       if (inp) inp.value = '';
-      if (vozOuvindo) vozPararOuvir();
+      if (vozOuvindo) { if (vozRec) { try { vozRec.stop(); } catch (e) {} } vozOuvindo = false; vozMicPintar(false); }
       vozEnviar(t);
     });
     var som = document.getElementById('voz-som');
     if (som) som.addEventListener('click', function () {
       vozFalar = !vozFalar;
       som.textContent = 'Resposta falada: ' + (vozFalar ? 'ligada' : 'desligada');
-      if (!vozFalar && window.speechSynthesis) { try { window.speechSynthesis.cancel(); } catch (e) {} }
+      if (!vozFalar) vozCalar();
     });
     var ajuda = document.getElementById('voz-ajuda');
     if (ajuda) ajuda.addEventListener('click', function (ev) {
@@ -7496,6 +7638,22 @@ $('#caixa-fechar').addEventListener('click', fecharCaixa);
       iaPintarStatus();
       vozAjudaPintar();
       toast('Chave salva.');
+    });
+    var testBtn = document.getElementById('ia-testar');
+    if (testBtn) testBtn.addEventListener('click', function () {
+      var v = String(document.getElementById('ia-chave').value || '').trim();
+      if (v) { iaGuardarChave(v); iaModeloOk = ''; iaPintarStatus(); vozAjudaPintar(); }
+      if (!iaChave()) { toast('Cole a chave primeiro.'); return; }
+      var el = document.getElementById('ia-status');
+      if (el) el.textContent = 'Testando a chave...';
+      vozChamarIA('Responda só: oi').then(function () {
+        if (el) el.innerHTML = '<span class="voz-chave-ok">Chave funcionando. A IA respondeu.</span>';
+        toast('Chave funcionando.');
+      }).catch(function (e) {
+        var d = e && e.detalhe ? ' (' + (e.status ? e.status + ': ' : '') + String(e.detalhe).slice(0, 140) + ')' : '';
+        if (el) el.textContent = 'A chave não funcionou' + d;
+        toast('A chave não funcionou.');
+      });
     });
     var apBtn = document.getElementById('ia-apagar');
     if (apBtn) apBtn.addEventListener('click', function () {

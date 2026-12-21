@@ -5,7 +5,7 @@
 <script>
 /* atualizacao automatica: confere o index.html publicado e recarrega se houver versao nova */
 (function(){
-  var BUILD='2026-12-21-0645';
+  var BUILD='2026-12-21-0650';
   try{
     var ja=null, n=0;
     try{ ja=sessionStorage.getItem('brik-build-visto'); n=Number(sessionStorage.getItem('brik-build-tent')||0); }catch(e){}
@@ -7784,7 +7784,7 @@ $('#caixa-fechar').addEventListener('click', fecharCaixa);
     if (vozFonte) { try { vozFonte.onended = null; vozFonte.stop(0); } catch (e) {} try { vozFonte.disconnect(); } catch (e) {} vozFonte = null; }
   }
   function vozAudioDesbloquear() {
-    if (!vozAudioDesbloqueado) {
+    if (!vozAudioDesbloqueado && !vozAudioUrl) {
       var a = vozAudioPegar();
       if (a) {
         try {
@@ -7894,7 +7894,8 @@ $('#caixa-fechar').addEventListener('click', fecharCaixa);
       a.onended = function () { fim(); };
       a.onerror = function () { cair('audio-erro'); };
       var pr = a.play();
-      if (pr && pr.catch) pr.catch(function () { cair('play-bloqueado'); });
+      if (pr && pr.then) pr.then(function () { vozAudioDesbloqueado = true; }, function () { cair('play-bloqueado'); });
+      else vozAudioDesbloqueado = true;
     }
     function tocarBuffer(ab) {
       var c = vozCtxPegar();

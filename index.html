@@ -5,7 +5,7 @@
 <script>
 /* atualizacao automatica: confere o index.html publicado e recarrega se houver versao nova */
 (function(){
-  var BUILD='2026-12-20-2410';
+  var BUILD='2026-12-21-0040';
   try{
     var ja=null; try{ ja=sessionStorage.getItem('brik-build-visto'); }catch(e){}
     fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(html){
@@ -1265,7 +1265,7 @@ window.__BRIK_DB = null;
       return auth.signOut().then(function () { location.reload(); });
     },
     resetar: function (email) { return auth.sendPasswordResetEmail(email); },
-    publicar: function (id, doc) {
+    iaChaveSalvar: function (p, k) { iniciar(); if (!auth || !auth.currentUser) return Promise.reject(new Error('sem-login')); var o = {}; o[p] = k || ''; return db.collection('brik_ia').doc('chaves').set(o, { merge: true }); }, iaChaveLer: function () { iniciar(); return db.collection('brik_ia').doc('chaves').get().then(function (s) { return s.exists ? s.data() : {}; }); }, publicar: function (id, doc) {
       iniciar();
       return db.collection('vitrine').doc(id).set(doc);
     },
@@ -2352,7 +2352,7 @@ window.__BRIK_DB = null;
     <div class="aj-body">
       <p class="aj-sec">Chave da IA (grátis)</p>
       <div class="aj-card">
-        <p class="nota">A IA por voz usa a camada grátis do Google Gemini. A chave fica guardada só neste navegador e nunca vai para o código do site.</p>
+        <p class="nota">Escolha a IA e cole a chave. Ela fica guardada neste navegador e no banco do Brik, nunca no código do site.</p><div class="aj-campo" style="margin-top:12px"><label for="ia-provedor">IA</label><select id="ia-provedor"><option value="gemini">Gemini (grátis)</option><option value="claude">Claude Haiku 5.5 (Anthropic)</option><option value="openai">OpenAI (GPT)</option><option value="groq">Groq (grátis)</option></select></div>
         <div class="aj-campo" style="margin-top:12px">
           <label for="ia-chave">Chave da API</label>
           <input id="ia-chave" type="password" autocomplete="off" spellcheck="false" placeholder="Cole aqui a chave (AIza... ou gsk_...)">
@@ -7345,7 +7345,7 @@ $('#caixa-fechar').addEventListener('click', fecharCaixa);
   var vozRec = null, vozOuvindo = false, vozFalar = true, vozPensando = false, vozReqSeq = 0, vozFalaNorm = '', vozFila = [], vozFilaFalando = false, vozFilaFim = null, vozCalarManter = false;
   var vozVoltar = 'brique';
 
-  function iaProvedor() { try { return localStorage.getItem(IA_KEY + '_prov') || 'gemini'; } catch (e) { return 'gemini'; } } function iaProvedorSet(p) { try { localStorage.setItem(IA_KEY + '_prov', p || 'gemini'); } catch (e) {} } function iaChaveDe(p) { try { var k = String(localStorage.getItem(IA_KEY + '_' + p) || '').trim(); if (!k && p === 'gemini') k = String(localStorage.getItem(IA_KEY) || '').trim(); return k; } catch (e) { return ''; } } function iaGuardarChaveDe(p, k) { try { if (k) localStorage.setItem(IA_KEY + '_' + p, k); else localStorage.removeItem(IA_KEY + '_' + p); } catch (e) {} } function iaChave() { return iaChaveDe(iaProvedor()); } var IA_PROVS = { gemini: { nome: 'Gemini (grátis)', modelo: 'gemini-2.5-flash' }, claude: { nome: 'Claude Haiku 4.5', modelo: 'claude-haiku-4-5' }, openai: { nome: 'OpenAI (GPT)', modelo: 'gpt-4o-mini' }, groq: { nome: 'Groq (grátis)', modelo: 'llama-3.3-70b-versatile' } };
+  function iaProvedor() { try { return localStorage.getItem(IA_KEY + '_prov') || 'gemini'; } catch (e) { return 'gemini'; } } function iaProvedorSet(p) { try { localStorage.setItem(IA_KEY + '_prov', p || 'gemini'); } catch (e) {} } function iaChaveDe(p) { try { var k = String(localStorage.getItem(IA_KEY + '_' + p) || '').trim(); if (!k && p === 'gemini') k = String(localStorage.getItem(IA_KEY) || '').trim(); return k; } catch (e) { return ''; } } function iaGuardarChaveDe(p, k) { try { if (k) localStorage.setItem(IA_KEY + '_' + p, k); else localStorage.removeItem(IA_KEY + '_' + p); } catch (e) {} iaSalvarNuvem(p, k); } function iaSalvarNuvem(p, k) { try { if (window.BRIK && window.BRIK.iaChaveSalvar) window.BRIK.iaChaveSalvar(p, k || '').catch(function () {}); } catch (e) {} } function iaLerNuvem() { try { if (!window.BRIK || !window.BRIK.iaChaveLer) return; window.BRIK.iaChaveLer().then(function (m) { if (!m) return; Object.keys(m).forEach(function (p) { try { if (m[p] && !localStorage.getItem(IA_KEY + '_' + p)) localStorage.setItem(IA_KEY + '_' + p, m[p]); } catch (e) {} }); iaPintarStatus(); vozAjudaPintar(); }).catch(function () {}); } catch (e) {} } function iaChave() { return iaChaveDe(iaProvedor()); } var IA_PROVS = { gemini: { nome: 'Gemini (grátis)', modelo: 'gemini-2.5-flash' }, claude: { nome: 'Claude Haiku 4.5', modelo: 'claude-haiku-4-5' }, openai: { nome: 'OpenAI (GPT)', modelo: 'gpt-4o-mini' }, groq: { nome: 'Groq (grátis)', modelo: 'llama-3.3-70b-versatile' } };
   function iaGuardarChave(k) { iaGuardarChaveDe(iaProvedor(), k); }
   function iaEhGroq(k) { return /^gsk_/.test(k); }
 
@@ -7988,8 +7988,8 @@ u.rate = 1.02;
     var el = document.getElementById('ia-status');
     var inp = document.getElementById('ia-chave');
     var k = iaChave();
-    if (inp) inp.value = k;
-    if (el) el.innerHTML = k ? '<span class="voz-chave-ok">Chave salva neste navegador.</span>' : 'Nenhuma chave salva ainda.';
+    var sel = document.getElementById('ia-provedor'); if (sel) sel.value = iaProvedor(); if (inp) inp.value = k; if (!window.__iaNuvemLida) { window.__iaNuvemLida = true; setTimeout(iaLerNuvem, 800); }
+    var pn = (IA_PROVS[iaProvedor()] && IA_PROVS[iaProvedor()].nome) || iaProvedor(); if (el) el.innerHTML = k ? '<span class="voz-chave-ok">Chave salva para ' + pn + '.</span>' : 'Nenhuma chave salva para ' + pn + ' ainda.';
   }
 
   (function () {
@@ -8032,7 +8032,7 @@ u.rate = 1.02;
       if (!ev.target.closest('[data-voz-chave]')) return;
       ajAbrir(); ajIr('aj-ia'); iaPintarStatus();
     });
-    var salvarBtn = document.getElementById('ia-salvar');
+    var selProv = document.getElementById('ia-provedor'); if (selProv) selProv.addEventListener('change', function () { iaProvedorSet(selProv.value); iaModeloOk = ''; iaPintarStatus(); vozAjudaPintar(); }); var salvarBtn = document.getElementById('ia-salvar');
     if (salvarBtn) salvarBtn.addEventListener('click', function () {
       var v = String(document.getElementById('ia-chave').value || '').trim();
       if (!v) { toast('Cole a chave primeiro.'); return; }

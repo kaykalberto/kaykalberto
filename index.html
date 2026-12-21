@@ -5,7 +5,7 @@
 <script>
 /* atualizacao automatica: confere o index.html publicado e recarrega se houver versao nova */
 (function(){
-  var BUILD='2026-12-21-1335';
+  var BUILD='2026-12-21-1430';
   try{
     var ja=null, n=0;
     try{ ja=sessionStorage.getItem('brik-build-visto'); n=Number(sessionStorage.getItem('brik-build-tent')||0); }catch(e){}
@@ -5343,12 +5343,12 @@ function abrirFormItem() {
     if (!fotos.length) return Promise.resolve([]);
     var chave = (it.id || '') + '|' + fotos.length + '|' + fotos[0].length;
     if (fbFotosCache[chave]) return Promise.resolve(fbFotosCache[chave]);
-    var niveis = [[1080, 0.85], [1080, 0.75], [960, 0.7], [840, 0.65], [720, 0.6], [600, 0.52], [480, 0.45]];
+    var niveis = [[1080, 0.85], [1080, 0.75], [960, 0.7], [840, 0.65], [720, 0.6], [600, 0.52], [480, 0.45], [400, 0.4], [320, 0.35], [240, 0.3]];
     function tentar(k) {
       return Promise.all(fotos.map(function (s) { return fbFotoAnuncio(s, niveis[k][0], niveis[k][1]); })).then(function (lista) {
         lista = lista.filter(Boolean);
         var total = lista.reduce(function (a, f) { return a + f.length; }, 0);
-        if (total > 480000 && k < niveis.length - 1) return tentar(k + 1);
+        var fa = fbFotosAds(lista, it && typeof it.fotoFrente === 'number' ? it.fotoFrente : -1); var adsTotal = fa.reduce(function (a, l) { return a + l.reduce(function (b, f) { return b + f.length; }, 0); }, 0); if (total + adsTotal + 30000 > 900000 && k < niveis.length - 1) return tentar(k + 1);
         fbFotosCache[chave] = lista;
         return Promise.all(lista.map(function (s) {
           if (fbTelaCache[s] != null) return null;
@@ -5409,7 +5409,7 @@ function abrirFormItem() {
       criadoEm: Date.now()
     };
   }
-  function fbEnviarPedido(doc) {
+  function fbErroMsg(e) { var c = (e && e.code) || ''; var m = String((e && e.message) || ''); if (c === 'sem-login') return 'Sua sessão do painel expirou. Saia e entre de novo para anunciar.'; if (c === 'permission-denied') return 'O banco recusou o envio do anúncio. Saia e entre de novo no painel.'; if (c === 'invalid-argument' || /exceed|too large|maximum size|1 MiB/i.test(m)) return 'O anúncio ficou grande demais para enviar. Tente de novo com menos fotos.'; if (c === 'unavailable' || c === 'deadline-exceeded' || c === 'auth/network-request-failed') return 'Não consegui enviar o anúncio. Confira a internet.'; return 'Não consegui enviar o anúncio. Confira a internet.' + (c ? ' (' + c + ')' : ''); } function fbEnviarPedido(doc) {
     if (!window.BRIK || !window.BRIK.fbPedir) return Promise.reject(new Error('sem-banco'));
     return window.BRIK.fbPedir(doc.id, doc);
   }
@@ -6054,7 +6054,7 @@ function abrirFormItem() {
           }).catch(function () {
             falhou = true;
             btn.disabled = false; btn.textContent = 'Confirmar e anunciar';
-            toast('Não consegui enviar o anúncio de ' + (x.it.nome || 'um aparelho') + '. Confira a internet.');
+            toast('Não consegui enviar o anúncio de ' + (x.it.nome || 'um aparelho') + '. ' + fbErroMsg(arguments[0]));
           });
         })(x);
       }
@@ -8358,7 +8358,7 @@ u.rate = 0.95;
         });
       });
     }).catch(function () {
-      vozAdd('erro', 'Não consegui enviar o anúncio. Confira a internet e tente de novo.');
+      vozAdd('erro', fbErroMsg(arguments[0]));
     });
   }
 

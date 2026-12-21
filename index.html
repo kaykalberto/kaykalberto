@@ -5,7 +5,7 @@
 <script>
 /* atualizacao automatica: confere o index.html publicado e recarrega se houver versao nova */
 (function(){
-  var BUILD='2026-12-21-0430';
+  var BUILD='2026-12-21-0440';
   try{
     var ja=null, n=0;
     try{ ja=sessionStorage.getItem('brik-build-visto'); n=Number(sessionStorage.getItem('brik-build-tent')||0); }catch(e){}
@@ -715,6 +715,9 @@ body.aj-aberto{overflow:hidden}
 .foto{position:relative;width:84px;height:84px;border-radius:12px;overflow:hidden;border:1px solid var(--bk-line);background:var(--bk-bg)}
 .foto img{width:100%;height:100%;object-fit:cover;display:block}
 .foto-x{position:absolute;top:3px;right:3px;width:22px;height:22px;border-radius:50%;border:0;background:rgba(0,0,0,.72);color:#fff;font-size:15px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.foto-f{position:absolute;left:3px;bottom:3px;border:0;border-radius:8px;background:rgba(0,0,0,.72);color:#fff;font-size:10px;font-weight:700;line-height:1;padding:4px 5px;cursor:pointer}
+.foto.is-frente{border-color:var(--bk-neon)}
+.foto.is-frente .foto-f{background:var(--bk-neon);color:#0b0b0b}
 .thumb{width:46px;height:46px;border-radius:10px;object-fit:cover;border:1px solid var(--bk-line);background:var(--bk-bg);flex:0 0 auto;cursor:zoom-in}
 .thumb.vazio{display:block;border-style:dashed;cursor:default}
 .item .name{display:flex;gap:10px;align-items:flex-start}
@@ -3123,6 +3126,7 @@ window.__brikStart = function () {
 
   /* ── BRIQUE ── */
   var fotosTemp = [];
+  var fotoFrenteTemp = -1;
 
   function itemQtd(i) { var q = Math.round(num(i.qtd)); return q > 0 ? q : 1; }
   function itemCusto(i) { return num(i.custo) + num(i.custoadd); }
@@ -3892,7 +3896,8 @@ window.__brikStart = function () {
     var box = $('#item-fotos-lista');
     if (!fotosTemp.length) { box.innerHTML = '<span class="hint">Nenhuma foto ainda.</span>'; return; }
     box.innerHTML = fotosTemp.map(function (src, k) {
-      return '<div class="foto"><img src="' + src + '" alt="Foto ' + (k + 1) + '"><button type="button" class="foto-x" data-k="' + k + '" aria-label="Remover foto">×</button></div>';
+      var fr = (k === fotoFrenteTemp);
+      return '<div class="foto' + (fr ? ' is-frente' : '') + '"><img src="' + src + '" alt="Foto ' + (k + 1) + '"><button type="button" class="foto-f" data-k="' + k + '" aria-label="Foto da frente">' + (fr ? '✓ Frente' : 'Frente') + '</button><button type="button" class="foto-x" data-k="' + k + '" aria-label="Remover foto">×</button></div>';
     }).join('');
   }
 
@@ -4084,6 +4089,7 @@ function abrirFormItem() {
     $('#item-wifi').value = '';
     $('#item-caixa').value = '';
     fotosTemp = [];
+    fotoFrenteTemp = -1;
     renderFotos();
     verCond();
     aplicarCategoria();
@@ -4132,6 +4138,7 @@ function abrirFormItem() {
     $('#item-wifi').value = i.wifi || '';
     $('#item-caixa').value = i.caixa || '';
     fotosTemp = (i.fotos || []).slice();
+    fotoFrenteTemp = (typeof i.fotoFrente === 'number' && i.fotoFrente >= 0 && i.fotoFrente < fotosTemp.length) ? i.fotoFrente : -1;
     renderFotos();
     verCond();
     subItem('aparelho');
@@ -5258,21 +5265,27 @@ function abrirFormItem() {
       img.src = src;
     });
   }
-  var fbFotosCache = {}, fbThumbCache = {}, fbBrilhoCache = {};
-  function fbBrilho(src) {
+  var fbFotosCache = {}, fbThumbCache = {}, fbTelaCache = {};
+  function fbTelaScore(src) {
     return new Promise(function (ok) {
       try {
         var img = new Image();
         img.onload = function () {
           try {
             var c = document.createElement('canvas');
-            var w = 24, h = Math.max(1, Math.round(24 * img.height / (img.width || 1)));
+            var w = 32, h = Math.max(1, Math.round(32 * img.height / (img.width || 1)));
             c.width = w; c.height = h;
             var x = c.getContext('2d');
             x.drawImage(img, 0, 0, w, h);
-            var d = x.getImageData(0, 0, w, h).data, soma = 0, n = 0;
-            for (var i = 0; i < d.length; i += 4) { soma += 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]; n++; }
-            ok(n ? soma / n : 0);
+            var d = x.getImageData(0, 0, w, h).data, claros = 0, cor = 0, n = 0;
+            for (var i = 0; i < d.length; i += 4) {
+              var r = d[i], g = d[i + 1], b = d[i + 2];
+              var l = 0.299 * r + 0.587 * g + 0.114 * b;
+              if (l > 150) claros++;
+              cor += Math.max(r, g, b) - Math.min(r, g, b);
+              n++;
+            }
+            ok(n ? (claros / n) * 100 + (cor / n) / 10 : 0);
           } catch (e) { ok(0); }
         };
         img.onerror = function () { ok(0); };
@@ -5280,27 +5293,31 @@ function abrirFormItem() {
       } catch (e) { ok(0); }
     });
   }
-  function fbFotosAds(fotos) {
+  function fbFotosAds(fotos, frenteIdx) {
     var f = (fotos || []).filter(Boolean);
     if (f.length < 2) return [f.slice(), f.slice()];
-    var frente = 0, traseira = 0, max = -1, min = 999, tem = false;
-    f.forEach(function (s, k) {
-      var b = fbBrilhoCache[s];
-      if (b == null) return;
-      tem = true;
-      if (b > max) { max = b; frente = k; }
-      if (b < min) { min = b; traseira = k; }
-    });
-    if (!tem) { frente = 0; traseira = 1; }
-    if (traseira === frente) traseira = (frente + 1) % f.length;
+    var frente = -1;
+    if (typeof frenteIdx === 'number' && frenteIdx >= 0 && frenteIdx < f.length) frente = frenteIdx;
+    if (frente < 0) {
+      var max = -1;
+      f.forEach(function (s, k) {
+        var b = fbTelaCache[s];
+        if (b == null) return;
+        if (b > max) { max = b; frente = k; }
+      });
+    }
+    if (frente < 0) frente = 0;
+    var traseira = -1;
+    for (var k = 0; k < f.length; k++) { if (k !== frente) { traseira = k; break; } }
+    if (traseira < 0) traseira = (frente + 1) % f.length;
     function ordem(primeira) {
       var out = [f[primeira]];
       f.forEach(function (s, k) { if (k !== primeira) out.push(s); });
       return out;
     }
-    // Anúncio 1: todas as fotos, capa na mais clara
+    // Anúncio 1: todas as fotos, capa na foto da frente (tela)
     var ad1 = ordem(frente);
-    // Anúncio 2: menos fotos e capa bem diferente (a mais escura, que não é a capa do 1)
+    // Anúncio 2: menos fotos, capa na foto da traseira
     var qtd2 = Math.max(1, Math.min(3, Math.floor(f.length / 2)));
     var ad2 = [f[traseira]];
     f.forEach(function (s, k) { if (k !== traseira && k !== frente) ad2.push(s); });
@@ -5320,8 +5337,8 @@ function abrirFormItem() {
         if (total > 480000 && k < niveis.length - 1) return tentar(k + 1);
         fbFotosCache[chave] = lista;
         return Promise.all(lista.map(function (s) {
-          if (fbBrilhoCache[s] != null) return null;
-          return fbBrilho(s).then(function (b) { fbBrilhoCache[s] = b; });
+          if (fbTelaCache[s] != null) return null;
+          return fbTelaScore(s).then(function (b) { fbTelaCache[s] = b; });
         })).then(function () { return lista; });
       });
     }
@@ -5336,7 +5353,7 @@ function abrirFormItem() {
     var id = 'fb' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
     var chave = fbChaveAparelho(it);
     var usados = fbUsadosDe(chave);
-    var fa = fbFotosAds(fotos);
+    var fa = fbFotosAds(fotos, it && typeof it.fotoFrente === 'number' ? it.fotoFrente : -1);
     var anuncios = ads.map(function (a, k) {
       return {
         titulo: String(a.titulo || '').trim(),
@@ -6595,7 +6612,8 @@ function abrirFormItem() {
       chip: $('#item-chip').value,
       wifi: $('#item-wifi').value,
       caixa: $('#item-caixa').value,
-      fotos: fotosTemp.slice()
+      fotos: fotosTemp.slice(),
+      fotoFrente: fotoFrenteTemp
     };
     if (id) {
       var i = db.itens.filter(function (x) { return x.id === id; })[0];
@@ -6777,8 +6795,12 @@ $('#emp-fechar').addEventListener('click', function () { limparEmp(); });
   });
 
   $('#item-fotos-lista').addEventListener('click', function (ev) {
+    var bf = ev.target.closest('.foto-f');
+    if (bf) { var kf = Number(bf.getAttribute('data-k')); fotoFrenteTemp = (fotoFrenteTemp === kf) ? -1 : kf; renderFotos(); return; }
     var b = ev.target.closest('.foto-x'); if (!b) return;
-    fotosTemp.splice(Number(b.getAttribute('data-k')), 1);
+    var k = Number(b.getAttribute('data-k'));
+    fotosTemp.splice(k, 1);
+    if (fotoFrenteTemp === k) fotoFrenteTemp = -1; else if (fotoFrenteTemp > k) fotoFrenteTemp--;
     renderFotos();
   });
 

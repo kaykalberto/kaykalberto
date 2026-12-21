@@ -7171,10 +7171,10 @@ $('#caixa-fechar').addEventListener('click', fecharCaixa);
   var IA_KEY = 'brik_ia_chave';
   var IA_MODELOS = ['gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.0-flash', 'gemini-2.0-flash-lite', 'gemini-flash-latest', 'gemini-flash-lite-latest'];
   var iaModeloOk = '';
-  var vozRec = null, vozOuvindo = false, vozFalar = true, vozPensando = false;
+  var vozRec = null, vozOuvindo = false, vozFalar = true, vozPensando = false, vozReqSeq = 0, vozPensTimer = null, vozFalaNorm = '', vozFila = [], vozFilaFalando = false, vozFilaFim = null, vozCalarManter = false;
   var vozVoltar = 'brique';
 
-  function iaChave() { try { return String(localStorage.getItem(IA_KEY) || '').trim(); } catch (e) { return ''; } }
+  function iaProvSel() { try { return localStorage.getItem('brik_ia_prov') || 'gemini'; } catch (e) { return 'gemini'; } } function iaProvGuardar(p) { try { localStorage.setItem('brik_ia_prov', p); } catch (e) {} } function iaChaveDe(p) { try { return String(localStorage.getItem(p === 'claude' ? 'brik_ia_key_claude' : (p === 'openai' ? 'brik_ia_key_openai' : (p === 'groq' ? 'brik_ia_key_groq' : IA_KEY))) || '').trim(); } catch (e) { return ''; } } function iaChaveGuardarDe(p, k) { try { var kk = p === 'claude' ? 'brik_ia_key_claude' : (p === 'openai' ? 'brik_ia_key_openai' : (p === 'groq' ? 'brik_ia_key_groq' : IA_KEY)); if (k) localStorage.setItem(kk, k); else localStorage.removeItem(kk); } catch (e) {} } function iaChave() { return iaChaveDe(iaProvSel()); }
   function iaGuardarChave(k) { try { if (k) localStorage.setItem(IA_KEY, k); else localStorage.removeItem(IA_KEY); } catch (e) {} }
   function iaEhGroq(k) { return /^gsk_/.test(k); }
 
@@ -7427,7 +7427,7 @@ $('#caixa-fechar').addEventListener('click', fecharCaixa);
     try { vs = window.speechSynthesis.getVoices() || []; } catch (e) {}
     if (!vs.length) vs = vozVozes || [];
     if (!vs.length) return null;
-    var ptbr = null, pt = null;
+    var ptbr = null, pt = null; var _melhor = null, _mp = -99; for (var _k = 0; _k < vs.length; _k++) { var _v = vs[_k], _l = String(_v.lang || '').replace('_', '-').toLowerCase(); if (_l.indexOf('pt') !== 0) continue; var _n = String(_v.name || '').toLowerCase(); var _p = (_l === 'pt-br' ? 4 : 1); if (/felipe|daniel|ricardo|joao|joão|marcos|paulo|pedro|bruno|jorge|rafael|thiago|tiago|lucas|gabriel|antonio|antônio|enrico|davi|homem|male|masculin/.test(_n)) _p += 6; if (/luciana|francisca|fernanda|maria|joana|catarina|ines|inês|helena|google|female|feminin/.test(_n)) _p -= 4; if (/enhanced|premium|natural|neural|siri/.test(_n)) _p += 2; if (_p > _mp) { _mp = _p; _melhor = _v; } } if (_melhor) return _melhor;
     for (var i = 0; i < vs.length; i++) {
       var v = vs[i], l = String(v.lang || '').replace('_', '-').toLowerCase();
       if (l === 'pt-br') {

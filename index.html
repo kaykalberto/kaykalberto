@@ -5,7 +5,7 @@
 <script>
 /* atualizacao automatica: confere o index.html publicado e recarrega se houver versao nova */
 (function(){
-  var BUILD='2026-12-21-0715';
+  var BUILD='2026-12-21-0725';
   try{
     var ja=null, n=0;
     try{ ja=sessionStorage.getItem('brik-build-visto'); n=Number(sessionStorage.getItem('brik-build-tent')||0); }catch(e){}
@@ -7491,7 +7491,27 @@ $('#caixa-fechar').addEventListener('click', fecharCaixa);
   function iaProvedor() { try { return localStorage.getItem(IA_KEY + '_prov') || 'gemini'; } catch (e) { return 'gemini'; } } function iaProvedorSet(p) { try { localStorage.setItem(IA_KEY + '_prov', p || 'gemini'); } catch (e) {} } function iaChaveDe(p) { try { var k = String(localStorage.getItem(IA_KEY + '_' + p) || '').trim(); if (!k && p === 'gemini') k = String(localStorage.getItem(IA_KEY) || '').trim(); return k; } catch (e) { return ''; } } function iaGuardarChaveDe(p, k) { try { if (k) localStorage.setItem(IA_KEY + '_' + p, k); else localStorage.removeItem(IA_KEY + '_' + p); } catch (e) {} iaSalvarNuvem(p, k); }
   var EL_VOZ_ID = 'Dps47AVoFamqqkDShRDS', EL_MODELO = 'eleven_flash_v2_5', elNuvem = false;
   function elChave() { return iaChaveDe('elevenlabs'); }
-  function elGuardarChave(k) { iaGuardarChaveDe('elevenlabs', k); } function iaSalvarNuvem(p, k) { try { if (window.BRIK && window.BRIK.iaChaveSalvar) window.BRIK.iaChaveSalvar(p, k || '').catch(function () {}); } catch (e) {} } function iaLerNuvem() { try { if (!window.BRIK || !window.BRIK.iaChaveLer) return; window.BRIK.iaChaveLer().then(function (m) { if (!m) return; if (m.elevenlabs) elNuvem = true; Object.keys(m).forEach(function (p) { try { if (m[p] && !localStorage.getItem(IA_KEY + '_' + p)) localStorage.setItem(IA_KEY + '_' + p, m[p]); } catch (e) {} }); iaPintarStatus(); vozAjudaPintar(); try { var _ei = document.getElementById('el-chave'); if (_ei && !_ei.value) _ei.value = elChave(); elPintarStatus(); } catch (e) {} }).catch(function () {}); } catch (e) {} } function iaChave() { return iaChaveDe(iaProvedor()); } var IA_PROVS = { gemini: { nome: 'Gemini (grátis)', modelo: 'gemini-2.5-flash' }, claude: { nome: 'Claude Haiku 5.5', modelo: 'claude-haiku-4-5' }, openai: { nome: 'OpenAI (GPT)', modelo: 'gpt-4o-mini' }, groq: { nome: 'Groq (grátis)', modelo: 'llama-3.3-70b-versatile' } };
+  function elGuardarChave(k) { iaGuardarChaveDe('elevenlabs', k); } function iaSalvarNuvem(p, k) { try { if (window.BRIK && window.BRIK.iaChaveSalvar) window.BRIK.iaChaveSalvar(p, k || '').catch(function () {}); } catch (e) {} } function iaLerNuvem() {
+    try {
+      if (!window.BRIK || !window.BRIK.iaChaveLer) return Promise.reject(new Error('sem-brik'));
+      return window.BRIK.iaChaveLer().then(function (m) {
+        if (!m) return;
+        if (m.elevenlabs) elNuvem = true;
+        Object.keys(m).forEach(function (p) { try { if (m[p] && !localStorage.getItem(IA_KEY + '_' + p)) localStorage.setItem(IA_KEY + '_' + p, m[p]); } catch (e) {} });
+        iaPintarStatus(); vozAjudaPintar();
+        try { var _ei = document.getElementById('el-chave'); if (_ei && !_ei.value) _ei.value = elChave(); elPintarStatus(); } catch (e) {}
+      });
+    } catch (e) { return Promise.reject(e); }
+  }
+  (function () {
+    var n = 0;
+    function tenta() {
+      n++;
+      iaLerNuvem().then(function () { window.__iaNuvemLida = true; }).catch(function () { if (n < 15) setTimeout(tenta, 1500); });
+    }
+    setTimeout(tenta, 1000);
+  })();
+  function iaChave() { return iaChaveDe(iaProvedor()); } var IA_PROVS = { gemini: { nome: 'Gemini (grátis)', modelo: 'gemini-2.5-flash' }, claude: { nome: 'Claude Haiku 5.5', modelo: 'claude-haiku-4-5' }, openai: { nome: 'OpenAI (GPT)', modelo: 'gpt-4o-mini' }, groq: { nome: 'Groq (grátis)', modelo: 'llama-3.3-70b-versatile' } };
   function iaGuardarChave(k) { iaGuardarChaveDe(iaProvedor(), k); }
   function iaEhGroq(k) { return /^gsk_/.test(k); }
 

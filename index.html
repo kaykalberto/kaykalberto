@@ -5,7 +5,7 @@
 <script>
 /* atualizacao automatica: confere o index.html publicado e recarrega se houver versao nova */
 (function(){
-  var BUILD='2026-12-21-0725';
+  var BUILD='2026-12-21-0745';
   try{
     var ja=null, n=0;
     try{ ja=sessionStorage.getItem('brik-build-visto'); n=Number(sessionStorage.getItem('brik-build-tent')||0); }catch(e){}
@@ -7846,10 +7846,7 @@ $('#caixa-fechar').addEventListener('click', fecharCaixa);
   }
   function vozMotivoPintar(m) {
     vozUltimoMotivo = m || '';
-    try {
-      var es = document.getElementById('el-status');
-      if (es && vozUltimoMotivo) es.textContent = 'Voz do aparelho (' + vozUltimoMotivo + '). A voz do Jarvis não tocou.';
-    } catch (e) {}
+    try { elPintarStatus(); } catch (e) {}
   }
   function vozVozSalva() { try { return localStorage.getItem('brik_voz_nome') || ''; } catch (e) { return ''; } }
   function vozVozSalvar(n) { try { if (n) localStorage.setItem('brik_voz_nome', n); else localStorage.removeItem('brik_voz_nome'); } catch (e) {} }
@@ -7888,6 +7885,7 @@ $('#caixa-fechar').addEventListener('click', fecharCaixa);
   }
 
   function vozFalarEleven(limpo, seq, chave, aoTerminar) {
+    vozAudioSessao('playback');
     vozFalaNorm = vozNorm(limpo);
     vozFalando = true;
     var terminou = false, blobGuardado = null;
@@ -7986,6 +7984,7 @@ $('#caixa-fechar').addEventListener('click', fecharCaixa);
   }
 
   function vozFalarAparelho(limpo, seq, aoTerminar) {
+    vozAudioSessao('playback');
     if (!window.speechSynthesis) { if (aoTerminar) aoTerminar(); return; }
     var ss = window.speechSynthesis;
     try { ss.cancel(); } catch (e) {} vozFalaNorm = vozNorm(limpo);
@@ -8059,6 +8058,7 @@ u.rate = 0.95;
   }
 
   function vozOuvirDuranteFala() {
+    if (vozIOS()) return;
     if (!vozConversa || vozOuvindo || vozPensando) return;
     if (!vozFalando && !vozFilaFalando) return;
     if (vozTimer) { clearTimeout(vozTimer); vozTimer = null; }
@@ -8150,7 +8150,14 @@ u.rate = 0.95;
     try { vozRec.start(); } catch (e) { vozOuvindo = false; vozMicPintar(false); }
   }
 
-  function vozAudioSessao(tipo) { try { if (navigator.audioSession) navigator.audioSession.type = tipo; } catch (e) {} }
+  function vozIOS() { try { return /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); } catch (e) { return false; } }
+  function vozAudioSessao(tipo) {
+    try {
+      if (!navigator.audioSession) return;
+      if (tipo === 'play-and-record' && vozIOS()) return;
+      navigator.audioSession.type = tipo;
+    } catch (e) {}
+  }
 
   function vozEhEco(txt) {
     var n = vozNorm(txt); if (!n) return false;

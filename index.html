@@ -5,16 +5,19 @@
 <script>
 /* atualizacao automatica: confere o index.html publicado e recarrega se houver versao nova */
 (function(){
-  var BUILD='2026-12-21-0140';
+  var BUILD='2026-12-21-0141';
   try{
-    var ja=null; try{ ja=sessionStorage.getItem('brik-build-visto'); }catch(e){}
+    var ja=null, n=0;
+    try{ ja=sessionStorage.getItem('brik-build-visto'); n=Number(sessionStorage.getItem('brik-build-tent')||0); }catch(e){}
     fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(html){
       var m=html.match(/var BUILD='([^']+)'/);
-      if(m && m[1]!==BUILD && ja!==m[1]){
-        try{ sessionStorage.setItem('brik-build-visto', m[1]); }catch(e){}
-        var u=new URL(location.href); u.searchParams.set('v', String(Date.now()));
-        location.replace(u.toString());
-      }
+      if(!m) return;
+      if(m[1]===BUILD){ try{ sessionStorage.removeItem('brik-build-visto'); sessionStorage.removeItem('brik-build-tent'); }catch(e){} return; }
+      if(ja!==m[1]){ n=0; try{ sessionStorage.setItem('brik-build-visto', m[1]); }catch(e){} }
+      if(n>=3) return;
+      try{ sessionStorage.setItem('brik-build-tent', String(n+1)); }catch(e){}
+      var u=new URL(location.href); u.searchParams.set('v', String(Date.now()));
+      location.replace(u.toString());
     }).catch(function(){});
   }catch(e){}
 })();
@@ -996,9 +999,27 @@ body.pin-lock{overflow:hidden}
     <p class="pin-note">Seus dados e as fotos ficam no banco do Brik, na sua conta. Só você entra.</p>
   </div>
 </div>
-<div class="brik-load" id="brik-load"><div class="brik-spin"></div><p>Carregando o painel…</p></div>
+<div class="brik-load" id="brik-load"><div class="brik-spin"></div><p id="brik-load-txt">Carregando o painel…</p><button id="brik-load-btn" type="button" hidden style="background:transparent;color:#39FF14;border:1px solid #262626;border-radius:10px;padding:10px 18px;font-size:14px;margin-top:4px">Recarregar</button></div>
 <script>
 (function(){ try { var v=Number(localStorage.getItem('brik_sessao_ate')||0); if (v>Date.now()) document.documentElement.classList.add('sessao-ok'); } catch(e){} })();
+</script>
+<script>
+(function(){
+  function recarregar(){ try { var u=new URL(location.href); u.searchParams.set('v', String(Date.now())); location.replace(u.toString()); } catch(e){ try{ location.reload(); }catch(e2){} } }
+  var btn=document.getElementById('brik-load-btn'); if (btn) btn.addEventListener('click', recarregar);
+  window.__brikLoadFalhou=function(txt){
+    var ld=document.getElementById('brik-load'); if (!ld) return;
+    ld.hidden=false;
+    var sp=ld.querySelector('.brik-spin'); if (sp) sp.style.display='none';
+    var p=document.getElementById('brik-load-txt'); if (p) p.textContent=txt||'O painel não abriu. Confira a internet e toque em Recarregar.';
+    var b=document.getElementById('brik-load-btn'); if (b) b.hidden=false;
+  };
+  window.__brikLoadOk=function(){ var ld=document.getElementById('brik-load'); if (ld) ld.hidden=true; };
+  setTimeout(function(){
+    var ld=document.getElementById('brik-load');
+    if (ld && !ld.hidden) window.__brikLoadFalhou('O painel está demorando para abrir. Confira a internet e toque em Recarregar.');
+  }, 15000);
+})();
 </script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
@@ -8141,16 +8162,16 @@ u.rate = 1.02;
     function abrir() {
       if (aberto) return;
       aberto = true;
-      try { window.__brikStart(); } catch (e) { show('Deu erro ao abrir o painel. Recarregue a página.'); return; }
+      try { window.__brikStart(); } catch (e) { if (window.__brikLoadFalhou) window.__brikLoadFalhou('Deu erro ao abrir o painel. Toque em Recarregar.'); else show('Deu erro ao abrir o painel. Recarregue a página.'); return; }
       gate.hidden = true;
-      var ld = document.getElementById('brik-load'); if (ld) ld.hidden = true;
+      if (window.__brikLoadOk) window.__brikLoadOk(); else { var ld = document.getElementById('brik-load'); if (ld) ld.hidden = true; }
       travar(false);
       if (window.BRIK) window.BRIK.atualizarUso();
     }
     var prazo = setTimeout(function () {
       if (window.__BRIK_DB) { abrir(); return; }
-      var ld2 = document.getElementById('brik-load'); if (ld2) ld2.hidden = true;
-      show('Não consegui carregar os dados do painel. Confira a internet e recarregue a página.');
+      if (window.__brikLoadFalhou) window.__brikLoadFalhou('Não consegui carregar os dados do painel. Confira a internet e toque em Recarregar.');
+      else { var ld2 = document.getElementById('brik-load'); if (ld2) ld2.hidden = true; show('Não consegui carregar os dados do painel. Confira a internet e recarregue a página.'); }
     }, 20000);
     function esperar(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
     function tentar(restam) {

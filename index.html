@@ -5,7 +5,7 @@
 <script>
 /* atualizacao automatica: confere o index.html publicado e recarrega se houver versao nova */
 (function(){
-  var BUILD='2026-12-21-0650';
+  var BUILD='2026-12-21-0715';
   try{
     var ja=null, n=0;
     try{ ja=sessionStorage.getItem('brik-build-visto'); n=Number(sessionStorage.getItem('brik-build-tent')||0); }catch(e){}
@@ -7485,13 +7485,13 @@ $('#caixa-fechar').addEventListener('click', fecharCaixa);
   var IA_KEY = 'brik_ia_chave';
   var IA_MODELOS = ['gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.0-flash', 'gemini-2.0-flash-lite', 'gemini-flash-latest', 'gemini-flash-lite-latest'];
   var iaModeloOk = '';
-  var vozRec = null, vozOuvindo = false, vozFalar = true, vozPensando = false, vozReqSeq = 0, vozFalaNorm = '', vozFila = [], vozFilaFalando = false, vozFilaFim = null, vozCalarManter = false, vozFalaFimEm = 0;
+  var vozRec = null, vozOuvindo = false, vozFalar = true, vozPensando = false, vozReqSeq = 0, vozFalaNorm = '', vozRespostaNorm = '', vozFila = [], vozFilaFalando = false, vozFilaFim = null, vozFalaFimEm = 0;
   var vozVoltar = 'brique';
 
   function iaProvedor() { try { return localStorage.getItem(IA_KEY + '_prov') || 'gemini'; } catch (e) { return 'gemini'; } } function iaProvedorSet(p) { try { localStorage.setItem(IA_KEY + '_prov', p || 'gemini'); } catch (e) {} } function iaChaveDe(p) { try { var k = String(localStorage.getItem(IA_KEY + '_' + p) || '').trim(); if (!k && p === 'gemini') k = String(localStorage.getItem(IA_KEY) || '').trim(); return k; } catch (e) { return ''; } } function iaGuardarChaveDe(p, k) { try { if (k) localStorage.setItem(IA_KEY + '_' + p, k); else localStorage.removeItem(IA_KEY + '_' + p); } catch (e) {} iaSalvarNuvem(p, k); }
-  var EL_VOZ_ID = 'Dps47AVoFamqqkDShRDS', EL_MODELO = 'eleven_flash_v2_5';
+  var EL_VOZ_ID = 'Dps47AVoFamqqkDShRDS', EL_MODELO = 'eleven_flash_v2_5', elNuvem = false;
   function elChave() { return iaChaveDe('elevenlabs'); }
-  function elGuardarChave(k) { iaGuardarChaveDe('elevenlabs', k); } function iaSalvarNuvem(p, k) { try { if (window.BRIK && window.BRIK.iaChaveSalvar) window.BRIK.iaChaveSalvar(p, k || '').catch(function () {}); } catch (e) {} } function iaLerNuvem() { try { if (!window.BRIK || !window.BRIK.iaChaveLer) return; window.BRIK.iaChaveLer().then(function (m) { if (!m) return; Object.keys(m).forEach(function (p) { try { if (m[p] && !localStorage.getItem(IA_KEY + '_' + p)) localStorage.setItem(IA_KEY + '_' + p, m[p]); } catch (e) {} }); iaPintarStatus(); vozAjudaPintar(); try { var _ei = document.getElementById('el-chave'); if (_ei && !_ei.value) _ei.value = elChave(); var _es = document.getElementById('el-status'); if (_es) _es.innerHTML = elChave() ? '<span class="voz-chave-ok">Chave salva. A IA fala com a voz do Jarvis.</span>' : 'Nenhuma chave salva ainda. A IA usa a voz do aparelho.'; } catch (e) {} }).catch(function () {}); } catch (e) {} } function iaChave() { return iaChaveDe(iaProvedor()); } var IA_PROVS = { gemini: { nome: 'Gemini (grátis)', modelo: 'gemini-2.5-flash' }, claude: { nome: 'Claude Haiku 5.5', modelo: 'claude-haiku-4-5' }, openai: { nome: 'OpenAI (GPT)', modelo: 'gpt-4o-mini' }, groq: { nome: 'Groq (grátis)', modelo: 'llama-3.3-70b-versatile' } };
+  function elGuardarChave(k) { iaGuardarChaveDe('elevenlabs', k); } function iaSalvarNuvem(p, k) { try { if (window.BRIK && window.BRIK.iaChaveSalvar) window.BRIK.iaChaveSalvar(p, k || '').catch(function () {}); } catch (e) {} } function iaLerNuvem() { try { if (!window.BRIK || !window.BRIK.iaChaveLer) return; window.BRIK.iaChaveLer().then(function (m) { if (!m) return; if (m.elevenlabs) elNuvem = true; Object.keys(m).forEach(function (p) { try { if (m[p] && !localStorage.getItem(IA_KEY + '_' + p)) localStorage.setItem(IA_KEY + '_' + p, m[p]); } catch (e) {} }); iaPintarStatus(); vozAjudaPintar(); try { var _ei = document.getElementById('el-chave'); if (_ei && !_ei.value) _ei.value = elChave(); elPintarStatus(); } catch (e) {} }).catch(function () {}); } catch (e) {} } function iaChave() { return iaChaveDe(iaProvedor()); } var IA_PROVS = { gemini: { nome: 'Gemini (grátis)', modelo: 'gemini-2.5-flash' }, claude: { nome: 'Claude Haiku 5.5', modelo: 'claude-haiku-4-5' }, openai: { nome: 'OpenAI (GPT)', modelo: 'gpt-4o-mini' }, groq: { nome: 'Groq (grátis)', modelo: 'llama-3.3-70b-versatile' } };
   function iaGuardarChave(k) { iaGuardarChaveDe(iaProvedor(), k); }
   function iaEhGroq(k) { return /^gsk_/.test(k); }
 
@@ -7875,7 +7875,7 @@ $('#caixa-fechar').addEventListener('click', fecharCaixa);
       if (terminou) return; terminou = true;
       if (seq !== vozFalaSeq) return;
       vozFalando = false; vozFalaFimEm = Date.now();
-      if (vozUltimoMotivo) { vozUltimoMotivo = ''; try { var es = document.getElementById('el-status'); if (es) es.textContent = 'Chave salva. A IA fala com a voz do Jarvis.'; } catch (e) {} }
+      if (vozUltimoMotivo) { vozUltimoMotivo = ''; try { elPintarStatus(); } catch (e) {} }
       if (aoTerminar) aoTerminar();
     }
     function cair(motivo) {
@@ -7900,16 +7900,27 @@ $('#caixa-fechar').addEventListener('click', fecharCaixa);
     function tocarBuffer(ab) {
       var c = vozCtxPegar();
       if (!c) { tocarBlob(blobGuardado); return; }
-      try {
-        if (c.state === 'suspended' && c.resume) c.resume();
-        vozFonteParar();
-        var src = c.createBufferSource();
-        src.buffer = ab;
-        src.connect(c.destination);
-        vozFonte = src;
-        src.onended = function () { if (vozFonte === src) vozFonte = null; fim(); };
-        src.start(0);
-      } catch (e) { tocarBlob(blobGuardado); }
+      var foi = false;
+      function iniciar() {
+        if (foi || terminou) return; foi = true;
+        if (seq !== vozFalaSeq) { terminou = true; return; }
+        try {
+          vozFonteParar();
+          var src = c.createBufferSource();
+          src.buffer = ab;
+          src.connect(c.destination);
+          vozFonte = src;
+          src.onended = function () { if (vozFonte === src) vozFonte = null; fim(); };
+          src.start(0);
+        } catch (e) { tocarBlob(blobGuardado); }
+      }
+      if (c.state === 'running') { iniciar(); return; }
+      try { if (c.resume) c.resume(); } catch (e) {}
+      setTimeout(function () {
+        if (foi || terminou) return;
+        if (c.state === 'running') iniciar();
+        else tocarBlob(blobGuardado);
+      }, 250);
     }
     var ctl = null, timer = null;
     try { ctl = new AbortController(); } catch (e) {}
@@ -7996,7 +8007,7 @@ u.rate = 0.95;
   }
 
   function vozFalarFila(txt) { var limpo = String(txt || '').replace(/\s+/g, ' ').trim(); if (!limpo) return; vozFila.push(limpo); if (!vozFilaFalando) vozFilaProxima(); } function vozFilaProxima() { if (!vozFila.length) { vozFilaFalando = false; var f = vozFilaFim; vozFilaFim = null; if (f) f(); return; } if (!vozFalar || (!window.speechSynthesis && !elChave())) { vozFila = []; vozFilaFalando = false; var f2 = vozFilaFim; vozFilaFim = null; if (f2) f2(); return; } var txt = vozFila.shift(); vozFilaFalando = true; vozFalarTexto(txt, function () { vozFilaProxima(); }); } function vozCalar() {
-    if (vozCalarManter) { vozCalarManter = false; return; } vozFalaSeq++; vozFalando = false; vozFalaNorm = ''; vozFila = []; vozFilaFalando = false; vozFilaFim = null;
+    vozFalaSeq++; vozFalando = false; vozFalaNorm = ''; vozRespostaNorm = ''; vozFila = []; vozFilaFalando = false; vozFilaFim = null;
     vozFalando = false;
     vozAudioParar();
     if (window.speechSynthesis) { try { window.speechSynthesis.cancel(); } catch (e) {} }
@@ -8023,15 +8034,26 @@ u.rate = 0.95;
       if (vozOuvindo || vozPensando) return;
       if (vozFalando && !manterFala) { vozAgendarOuvir(350); return; }
       vozPrecisaToque = false;
-      vozIniciarOuvir();
+      vozIniciarOuvir(manterFala);
     }, ms || 300);
   }
 
-  function vozIniciarOuvir(manterFala) { if (manterFala) vozCalarManter = true;
+  function vozOuvirDuranteFala() {
+    if (!vozConversa || vozOuvindo || vozPensando) return;
+    if (!vozFalando && !vozFilaFalando) return;
+    if (vozTimer) { clearTimeout(vozTimer); vozTimer = null; }
+    setTimeout(function () {
+      if (!vozConversa || vozOuvindo || vozPensando) return;
+      if (!vozFalando && !vozFilaFalando) return;
+      vozIniciarOuvir(true);
+    }, 250);
+  }
+
+  function vozIniciarOuvir(manterFala) {
     if (vozOuvindo || vozPensando) return;
     var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SR) { vozStatus('Este navegador não tem reconhecimento de voz. Digite abaixo.'); return; }
-    if (vozFalando || vozFilaFalando) vozCalar();
+    if (!manterFala && (vozFalando || vozFilaFalando)) vozCalar();
     try {
       vozRec = new SR();
       vozRec.lang = 'pt-BR';
@@ -8057,7 +8079,7 @@ u.rate = 0.95;
       if (fimTimer) clearTimeout(fimTimer);
       fimTimer = setTimeout(function () { fimTimer = null; enviarAgora(); }, ms || 450);
     }
-    vozRec.onstart = function () { vozOuvindo = true; vozMicPintar(true); vozStatus('Ouvindo... fale agora.', true); vozTransc('', true); };
+    vozRec.onstart = function () { vozOuvindo = true; vozMicPintar(true); if (!vozFalando && !vozFilaFalando) vozStatus('Ouvindo... fale agora.', true); vozTransc('', true); };
     vozRec.onresult = function (ev) {
       vozSemFala = 0;
       var inter = '';
@@ -8069,47 +8091,68 @@ u.rate = 0.95;
       interTxt = inter;
       var bruto = textoAtual();
       if (vozEhEco(bruto)) { finalTxt = ''; interTxt = ''; limparTimers(); return; }
-      if (vozFalando) vozCalar();
+      if (vozFalando || vozFilaFalando) vozCalar();
       vozTransc(bruto, false);
       if (inter.trim()) {
         if (fimTimer) { clearTimeout(fimTimer); fimTimer = null; }
         if (silTimer) clearTimeout(silTimer);
-        silTimer = setTimeout(function () { silTimer = null; enviarAgora(); }, 800);
+        silTimer = setTimeout(function () { silTimer = null; enviarAgora(); }, 1800);
       } else if (finalTxt.trim()) {
         if (silTimer) { clearTimeout(silTimer); silTimer = null; }
-        agendarEnvio(450);
+        agendarEnvio(1400);
       }
     };
     vozRec.onerror = function (ev) {
       var c = ev && ev.error;
       vozOuvindo = false; vozMicPintar(false);
       if (c === 'not-allowed' || c === 'service-not-allowed') { vozPrecisaToque = true; vozStatus('Toque no microfone para falar.'); }
-      else if (c === 'no-speech') { vozSemFala++; }
+      else if (c === 'no-speech') { if (!vozFalando && !vozFilaFalando) vozSemFala++; }
       else if (c === 'network') { vozStatus('Sem internet para o reconhecimento de voz. Digite abaixo.'); }
       else if (c === 'aborted') { }
       else vozStatus('Não consegui ouvir. Tente de novo ou digite abaixo.');
     };
     vozRec.onend = function () {
       vozOuvindo = false; vozMicPintar(false);
+      vozAudioSessao('playback');
       limparTimers();
       if (enviado) return;
       var t = textoAtual();
       if (t) { enviado = true; finalTxt = ''; interTxt = ''; vozTransc(t, false); vozEnviar(t); return; }
       if (vozConversa && !vozPensando) {
         if (vozSemFala >= 4) { vozSemFala = 0; vozConversa = false; vozStatus('Toque no microfone para falar de novo.'); return; }
-        vozAgendarOuvir(300);
+        vozAgendarOuvir(300, (vozFalando || vozFilaFalando));
         return;
       }
       var st = document.getElementById('voz-status');
       if (st && /Ouvindo/.test(st.textContent)) vozStatus('Toque no microfone e fale.');
     };
+    vozAudioSessao('play-and-record');
     try { vozRec.start(); } catch (e) { vozOuvindo = false; vozMicPintar(false); }
   }
 
-  function vozEhEco(txt) { var n = vozNorm(txt); if (!n) return false; if (!vozFalando && !(vozFalaFimEm && Date.now() - vozFalaFimEm < 500)) return false; if (!vozFalaNorm) return false; if (n.length >= 4 && vozFalaNorm.indexOf(n) >= 0) return true; var ps = n.split(' ').filter(function (w) { return w.length > 2; }); if (ps.length < 2) return false; var dentro = 0; for (var i = 0; i < ps.length; i++) if (vozFalaNorm.indexOf(ps[i]) >= 0) dentro++; return dentro / ps.length >= 0.85; } function vozParcialResposta(s) { s = String(s || ''); var m = s.match(/"resposta"\s*:\s*"/); if (!m) return ''; var i = m.index + m[0].length, out = ''; for (; i < s.length; i++) { var c = s[i]; if (c === String.fromCharCode(92)) { var n = s[i + 1]; if (n === undefined) break; if (n === 'n') out += String.fromCharCode(10); else if (n === 't') out += String.fromCharCode(10); else if (n === 'u') { var h = s.substr(i + 2, 4); if (h.length < 4) break; out += String.fromCharCode(parseInt(h, 16)); i += 4; } else out += n; i++; } else if (c === '"') break; else out += c; } return out; } function vozPararOuvir() {
+  function vozAudioSessao(tipo) { try { if (navigator.audioSession) navigator.audioSession.type = tipo; } catch (e) {} }
+
+  function vozEhEco(txt) {
+    var n = vozNorm(txt); if (!n) return false;
+    if (!vozFalando && !(vozFalaFimEm && Date.now() - vozFalaFimEm < 500)) return false;
+    var alvo = ((vozFalaNorm || '') + ' ' + (vozRespostaNorm || '')).replace(/\s+/g, ' ').trim();
+    if (!alvo) return false;
+    if (n.length >= 12 && alvo.indexOf(n) >= 0) return true;
+    if (n.length >= 4) {
+      var esc = n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      try { if (new RegExp('(^|\\s)' + esc + '(\\s|$)').test(alvo)) return true; } catch (e) {}
+    }
+    var ps = n.split(' ').filter(function (w) { return w.length > 2; });
+    if (ps.length < 2) return false;
+    var dentro = 0;
+    for (var i = 0; i < ps.length; i++) if (alvo.indexOf(ps[i]) >= 0) dentro++;
+    return dentro / ps.length >= 0.85;
+  }
+  function vozParcialResposta(s) { s = String(s || ''); var m = s.match(/"resposta"\s*:\s*"/); if (!m) return ''; var i = m.index + m[0].length, out = ''; for (; i < s.length; i++) { var c = s[i]; if (c === String.fromCharCode(92)) { var n = s[i + 1]; if (n === undefined) break; if (n === 'n') out += String.fromCharCode(10); else if (n === 't') out += String.fromCharCode(10); else if (n === 'u') { var h = s.substr(i + 2, 4); if (h.length < 4) break; out += String.fromCharCode(parseInt(h, 16)); i += 4; } else out += n; i++; } else if (c === '"') break; else out += c; } return out; } function vozPararOuvir() {
     if (vozTimer) { clearTimeout(vozTimer); vozTimer = null; }
     if (vozRec) { try { vozRec.stop(); } catch (e) {} }
     vozOuvindo = false; vozMicPintar(false);
+    vozAudioSessao('playback');
   }
 
   function vozPararTudo() {
@@ -8168,6 +8211,7 @@ u.rate = 0.95;
       vozPensando = false;
       var j = vozParse(raw);
       var resp = String(j.resposta || '').trim() || 'Pronto.';
+      vozRespostaNorm = vozNorm(resp);
       if (bolha) bolha.innerHTML = vozEsc(resp); else vozAdd('ia', vozEsc(resp));
       var resto = resp.slice(falado).trim();
       var fim = function () {
@@ -8177,6 +8221,7 @@ u.rate = 0.95;
       if (resto) { vozStatus('Falando...', true); vozFilaFim = fim; vozFalarFila(resto); }
       else if (vozFilaFalando || vozFalando) { vozFilaFim = fim; }
       else fim();
+      vozOuvirDuranteFala();
       vozTratarAcao(j);
     }).catch(function (e) {
       vozPensando = false;
@@ -8477,7 +8522,7 @@ u.rate = 0.95;
       var inp = document.getElementById('el-chave');
       var k = elChave();
       if (inp && !inp.value) inp.value = k;
-      if (el) el.innerHTML = k ? '<span class="voz-chave-ok">Chave salva. A IA fala com a voz do Jarvis.</span>' + (vozUltimoMotivo ? ' <span style="color:#f5a623">Última fala: voz do aparelho (' + vozUltimoMotivo + ').</span>' : '') : 'Nenhuma chave salva ainda. A IA usa a voz do aparelho.';
+      if (el) el.innerHTML = k ? '<span class="voz-chave-ok">Chave salva' + (elNuvem ? ' no banco do Brik' : ' só neste aparelho') + '. A IA fala com a voz do Jarvis.</span>' + (vozUltimoMotivo ? ' <span style="color:#f5a623">Última fala: voz do aparelho (' + vozUltimoMotivo + ').</span>' : '') : 'Nenhuma chave salva ainda. A IA usa a voz do aparelho.';
     }
     var elSalvar = document.getElementById('el-salvar');
     if (elSalvar) elSalvar.addEventListener('click', function () {

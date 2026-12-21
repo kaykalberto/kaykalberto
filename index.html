@@ -5,7 +5,7 @@
 <script>
 /* atualizacao automatica: confere o index.html publicado e recarrega se houver versao nova */
 (function(){
-  var BUILD='2026-12-21-0410';
+  var BUILD='2026-12-21-0420';
   try{
     var ja=null, n=0;
     try{ ja=sessionStorage.getItem('brik-build-visto'); n=Number(sessionStorage.getItem('brik-build-tent')||0); }catch(e){}
@@ -4925,18 +4925,24 @@ function abrirFormItem() {
     var bat = (i.bateria && i.bateria !== 'abaixo') ? String(i.bateria) : '';
     var orig = i.trocado !== 'sim';
     var inteiro = i.quebrado !== 'sim' && i.trocado !== 'sim';
-    var ganchos = [];
-    if (orig) ganchos.push('original');
-    if (inteiro) ganchos.push('impecável');
-    if (bat) ganchos.push('bateria ' + bat + '%');
-    ganchos.push('aceito iPhone de entrada');
-    ganchos.push('troco em superior com volta');
+    var face = i.faceid === 'sim';
     var out = [];
-    for (var k = 0; k < (n || 2); k++) out.push(base + ' — ' + ganchos[k % ganchos.length]);
-    return out;
+    // Anúncio 1: nome + estado
+    var g1 = orig ? 'original' : 'revisado';
+    if (inteiro) g1 += ', impecável';
+    if (bat) g1 += ', bateria ' + bat + '%';
+    out.push(base + ' — ' + g1);
+    // Anúncio 2: outra construção, bem diferente do primeiro
+    var p2 = [];
+    if (bat) p2.push('bateria ' + bat + '%');
+    if (face) p2.push('Face ID ok');
+    if (inteiro) p2.push('sem detalhes');
+    out.push('Vendo ' + base + (p2.length ? ' com ' + p2.join(' e ') : '') + ' · aceito troca');
+    for (var k = 2; k < (n || 2); k++) out.push(out[k % 2]);
+    return out.slice(0, n || 2);
   }
   function fbDescricao(i, r) {
-    var L = [fbBase(i, r)];
+    var L = ['Pego iPhone de entrada e negocio.', fbBase(i, r)];
     var l2 = [];
     if (i.bateria === 'abaixo') l2.push('Bateria abaixo de 40%');
     else if (i.bateria) l2.push('Bateria ' + i.bateria + '%');
@@ -4944,38 +4950,42 @@ function abrirFormItem() {
     if (l2.length) L.push(l2.join(' · '));
     if (i.trocado !== 'sim') L.push('Todo original');
     L.push(i.caixa === 'sim' ? 'Acompanha caixa, capinha, película e carregador' : 'Acompanha capinha, película e carregador');
-    L.push('Pego iPhone de entrada');
     L.push('Parcelo até 18x no crédito');
     return L.join('\n');
   }
   function fbDescricoes(i, r, n) {
     var base = fbBase(i, r);
-    var l2 = [];
-    if (i.bateria === 'abaixo') l2.push('Bateria abaixo de 40%');
-    else if (i.bateria) l2.push('Bateria ' + i.bateria + '%');
-    if (i.faceid === 'sim') l2.push('Face ID funcionando');
-    var l2t = l2.join(' · ');
-    var orig = i.trocado === 'sim' ? '' : 'Todo original';
-    var acomp = [
-      i.caixa === 'sim' ? 'Acompanha caixa, capinha, película e carregador' : 'Acompanha capinha, película e carregador',
-      i.caixa === 'sim' ? 'Vai com caixa, capinha, película e carregador' : 'Vai com capinha, película e carregador',
-      i.caixa === 'sim' ? 'Acompanha caixa, capinha, película, carregador' : 'Acompanha capinha, película, carregador'
-    ];
-    var fech = [
-      ['Pego iPhone de entrada', 'Parcelo até 18x no crédito'],
-      ['Aceito iPhone de entrada na troca', 'Parcelo até 18x no crédito'],
-      ['Pego iPhone de entrada', 'Troco em superior com volta', 'Parcelo até 18x no crédito']
-    ];
+    var bat = (i.bateria && i.bateria !== 'abaixo') ? String(i.bateria) : '';
+    var batTxt = i.bateria === 'abaixo' ? 'Bateria abaixo de 40%' : (bat ? 'Bateria ' + bat + '%' : '');
+    var face = i.faceid === 'sim';
+    var orig = i.trocado !== 'sim';
+    var caixa = i.caixa === 'sim';
+    var acomp1 = caixa ? 'Acompanha caixa, capinha, película e carregador' : 'Acompanha capinha, película e carregador';
+    var acomp2 = caixa ? 'Vai com caixa, capinha, película e carregador' : 'Vai com capinha, película e carregador';
     var out = [];
-    for (var k = 0; k < (n || 2); k++) {
-      var L = [base];
-      if (l2t) L.push(l2t);
-      if (orig) L.push(orig);
-      L.push(acomp[k % acomp.length]);
-      L = L.concat(fech[k % fech.length]);
-      out.push(L.join('\n'));
-    }
-    return out;
+    // Anúncio 1
+    var L1 = ['Pego iPhone de entrada e negocio.', base];
+    var d1 = [];
+    if (batTxt) d1.push(batTxt);
+    if (face) d1.push('Face ID funcionando');
+    if (d1.length) L1.push(d1.join(' · '));
+    if (orig) L1.push('Todo original');
+    L1.push(acomp1);
+    L1.push('Parcelo até 18x no crédito');
+    out.push(L1.join('\n'));
+    // Anúncio 2: texto diferente, outra ordem e outras frases
+    var L2 = ['Pego iPhone de entrada e negocio.', 'Vendo ' + base + ' em ótimo estado.'];
+    var d2 = [];
+    if (batTxt) d2.push(batTxt.charAt(0).toLowerCase() + batTxt.slice(1));
+    if (face) d2.push('Face ID ok');
+    if (d2.length) L2.push(d2.join(' e ') + '.');
+    if (orig) L2.push('Aparelho todo original, sem troca de peça.');
+    L2.push(acomp2 + '.');
+    L2.push('Aceito troca por iPhone de entrada, com volta.');
+    L2.push('Parcelo em até 18x no cartão.');
+    out.push(L2.join('\n'));
+    for (var k = 2; k < (n || 2); k++) out.push(out[k % 2]);
+    return out.slice(0, n || 2);
   }
   function fbAnalisar(i) {
     var nome = String(i.nome || '').trim();
@@ -5287,7 +5297,14 @@ function abrirFormItem() {
       f.forEach(function (s, k) { if (k !== primeira) out.push(s); });
       return out;
     }
-    return [ordem(frente), ordem(traseira)];
+    // Anúncio 1: todas as fotos, capa na mais clara
+    var ad1 = ordem(frente);
+    // Anúncio 2: menos fotos e capa bem diferente (a mais escura, que não é a capa do 1)
+    var qtd2 = Math.max(1, Math.min(3, Math.floor(f.length / 2)));
+    var ad2 = [f[traseira]];
+    f.forEach(function (s, k) { if (k !== traseira && k !== frente) ad2.push(s); });
+    ad2 = ad2.slice(0, qtd2);
+    return [ad1, ad2];
   }
   function fbPrepararFotos(it) {
     var fotos = (it.fotos || []).filter(Boolean).slice(0, 6);

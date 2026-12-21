@@ -5,7 +5,7 @@
 <script>
 /* atualizacao automatica: confere o index.html publicado e recarrega se houver versao nova */
 (function(){
-  var BUILD='2026-12-21-0420';
+  var BUILD='2026-12-21-0430';
   try{
     var ja=null, n=0;
     try{ ja=sessionStorage.getItem('brik-build-visto'); n=Number(sessionStorage.getItem('brik-build-tent')||0); }catch(e){}
@@ -4937,7 +4937,8 @@ function abrirFormItem() {
     if (bat) p2.push('bateria ' + bat + '%');
     if (face) p2.push('Face ID ok');
     if (inteiro) p2.push('sem detalhes');
-    out.push('Vendo ' + base + (p2.length ? ' com ' + p2.join(' e ') : '') + ' · aceito troca');
+    var p2t = p2.length > 1 ? p2.slice(0, -1).join(', ') + ' e ' + p2[p2.length - 1] : (p2[0] || '');
+    out.push('Vendo ' + base + (p2t ? ' com ' + p2t : '') + ' · aceito troca');
     for (var k = 2; k < (n || 2); k++) out.push(out[k % 2]);
     return out.slice(0, n || 2);
   }
@@ -4976,7 +4977,7 @@ function abrirFormItem() {
     // Anúncio 2: texto diferente, outra ordem e outras frases
     var L2 = ['Pego iPhone de entrada e negocio.', 'Vendo ' + base + ' em ótimo estado.'];
     var d2 = [];
-    if (batTxt) d2.push(batTxt.charAt(0).toLowerCase() + batTxt.slice(1));
+    if (batTxt) d2.push(batTxt);
     if (face) d2.push('Face ID ok');
     if (d2.length) L2.push(d2.join(' e ') + '.');
     if (orig) L2.push('Aparelho todo original, sem troca de peça.');

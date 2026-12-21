@@ -5,7 +5,7 @@
 <script>
 /* atualizacao automatica: confere o index.html publicado e recarrega se houver versao nova */
 (function(){
-  var BUILD='2026-12-21-0440';
+  var BUILD='2026-12-21-0625';
   try{
     var ja=null, n=0;
     try{ ja=sessionStorage.getItem('brik-build-visto'); n=Number(sessionStorage.getItem('brik-build-tent')||0); }catch(e){}
@@ -2392,6 +2392,20 @@ window.__BRIK_DB = null;
       <div class="aj-card">
         <p class="nota">A voz automática é a mais grave e masculina em português que o aparelho tiver, no estilo Jarvis. Se quiser, escolha outra da lista.</p>
         <div class="aj-campo" style="margin-top:12px"><label for="ia-voz">Voz</label><select id="ia-voz"><option value="">Automática (Jarvis)</option></select></div>
+      </div>
+      <p class="aj-sec" style="margin-top:22px">Voz do Jarvis (ElevenLabs)</p>
+      <div class="aj-card">
+        <p class="nota">A voz Fabio Oliveira (masculina e grave, em português) deixa a IA com cara de Jarvis. A chave fica guardada no banco do Brik, nunca no código do site. Sem chave ou se falhar, a IA usa a voz do aparelho.</p>
+        <div class="aj-campo" style="margin-top:12px">
+          <label for="el-chave">Chave da ElevenLabs</label>
+          <input id="el-chave" type="text" autocomplete="off" spellcheck="false" placeholder="Cole aqui a chave (sk_...)">
+        </div>
+        <div class="aj-acts">
+          <button class="aj-btn primary" type="button" id="el-salvar">Salvar chave</button>
+          <button class="aj-btn ghost" type="button" id="el-testar">Testar voz</button>
+          <button class="aj-btn ghost" type="button" id="el-apagar">Apagar chave</button>
+        </div>
+        <p class="aj-nota" id="el-status"></p>
       </div>
       <p class="aj-sec" style="margin-top:22px">Como pegar a chave grátis</p>
       <div class="aj-card">
@@ -7474,7 +7488,10 @@ $('#caixa-fechar').addEventListener('click', fecharCaixa);
   var vozRec = null, vozOuvindo = false, vozFalar = true, vozPensando = false, vozReqSeq = 0, vozFalaNorm = '', vozFila = [], vozFilaFalando = false, vozFilaFim = null, vozCalarManter = false, vozFalaFimEm = 0;
   var vozVoltar = 'brique';
 
-  function iaProvedor() { try { return localStorage.getItem(IA_KEY + '_prov') || 'gemini'; } catch (e) { return 'gemini'; } } function iaProvedorSet(p) { try { localStorage.setItem(IA_KEY + '_prov', p || 'gemini'); } catch (e) {} } function iaChaveDe(p) { try { var k = String(localStorage.getItem(IA_KEY + '_' + p) || '').trim(); if (!k && p === 'gemini') k = String(localStorage.getItem(IA_KEY) || '').trim(); return k; } catch (e) { return ''; } } function iaGuardarChaveDe(p, k) { try { if (k) localStorage.setItem(IA_KEY + '_' + p, k); else localStorage.removeItem(IA_KEY + '_' + p); } catch (e) {} iaSalvarNuvem(p, k); } function iaSalvarNuvem(p, k) { try { if (window.BRIK && window.BRIK.iaChaveSalvar) window.BRIK.iaChaveSalvar(p, k || '').catch(function () {}); } catch (e) {} } function iaLerNuvem() { try { if (!window.BRIK || !window.BRIK.iaChaveLer) return; window.BRIK.iaChaveLer().then(function (m) { if (!m) return; Object.keys(m).forEach(function (p) { try { if (m[p] && !localStorage.getItem(IA_KEY + '_' + p)) localStorage.setItem(IA_KEY + '_' + p, m[p]); } catch (e) {} }); iaPintarStatus(); vozAjudaPintar(); }).catch(function () {}); } catch (e) {} } function iaChave() { return iaChaveDe(iaProvedor()); } var IA_PROVS = { gemini: { nome: 'Gemini (grátis)', modelo: 'gemini-2.5-flash' }, claude: { nome: 'Claude Haiku 5.5', modelo: 'claude-haiku-4-5' }, openai: { nome: 'OpenAI (GPT)', modelo: 'gpt-4o-mini' }, groq: { nome: 'Groq (grátis)', modelo: 'llama-3.3-70b-versatile' } };
+  function iaProvedor() { try { return localStorage.getItem(IA_KEY + '_prov') || 'gemini'; } catch (e) { return 'gemini'; } } function iaProvedorSet(p) { try { localStorage.setItem(IA_KEY + '_prov', p || 'gemini'); } catch (e) {} } function iaChaveDe(p) { try { var k = String(localStorage.getItem(IA_KEY + '_' + p) || '').trim(); if (!k && p === 'gemini') k = String(localStorage.getItem(IA_KEY) || '').trim(); return k; } catch (e) { return ''; } } function iaGuardarChaveDe(p, k) { try { if (k) localStorage.setItem(IA_KEY + '_' + p, k); else localStorage.removeItem(IA_KEY + '_' + p); } catch (e) {} iaSalvarNuvem(p, k); }
+  var EL_VOZ_ID = 'Dps47AVoFamqqkDShRDS', EL_MODELO = 'eleven_flash_v2_5';
+  function elChave() { return iaChaveDe('elevenlabs'); }
+  function elGuardarChave(k) { iaGuardarChaveDe('elevenlabs', k); } function iaSalvarNuvem(p, k) { try { if (window.BRIK && window.BRIK.iaChaveSalvar) window.BRIK.iaChaveSalvar(p, k || '').catch(function () {}); } catch (e) {} } function iaLerNuvem() { try { if (!window.BRIK || !window.BRIK.iaChaveLer) return; window.BRIK.iaChaveLer().then(function (m) { if (!m) return; Object.keys(m).forEach(function (p) { try { if (m[p] && !localStorage.getItem(IA_KEY + '_' + p)) localStorage.setItem(IA_KEY + '_' + p, m[p]); } catch (e) {} }); iaPintarStatus(); vozAjudaPintar(); try { var _ei = document.getElementById('el-chave'); if (_ei && !_ei.value) _ei.value = elChave(); var _es = document.getElementById('el-status'); if (_es) _es.innerHTML = elChave() ? '<span class="voz-chave-ok">Chave salva. A IA fala com a voz do Jarvis.</span>' : 'Nenhuma chave salva ainda. A IA usa a voz do aparelho.'; } catch (e) {} }).catch(function () {}); } catch (e) {} } function iaChave() { return iaChaveDe(iaProvedor()); } var IA_PROVS = { gemini: { nome: 'Gemini (grátis)', modelo: 'gemini-2.5-flash' }, claude: { nome: 'Claude Haiku 5.5', modelo: 'claude-haiku-4-5' }, openai: { nome: 'OpenAI (GPT)', modelo: 'gpt-4o-mini' }, groq: { nome: 'Groq (grátis)', modelo: 'llama-3.3-70b-versatile' } };
   function iaGuardarChave(k) { iaGuardarChaveDe(iaProvedor(), k); }
   function iaEhGroq(k) { return /^gsk_/.test(k); }
 
@@ -7739,7 +7756,26 @@ $('#caixa-fechar').addEventListener('click', fecharCaixa);
     try { window.speechSynthesis.addEventListener('voiceschanged', vozCarregarVozes); } catch (e) {}
     try { window.speechSynthesis.onvoiceschanged = vozCarregarVozes; } catch (e) {}
   }
+  var vozAudioEl = null, vozAudioUrl = null, vozAudioDesbloqueado = false;
+  function vozAudioPegar() {
+    if (!vozAudioEl) { try { vozAudioEl = new Audio(); vozAudioEl.preload = 'auto'; } catch (e) { vozAudioEl = null; } }
+    return vozAudioEl;
+  }
+  function vozAudioDesbloquear() {
+    if (vozAudioDesbloqueado) return;
+    var a = vozAudioPegar(); if (!a) return;
+    try {
+      a.src = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA=';
+      var pr = a.play(); if (pr && pr.catch) pr.catch(function () {});
+      vozAudioDesbloqueado = true;
+    } catch (e) {}
+  }
+  function vozAudioParar() {
+    if (vozAudioEl) { try { vozAudioEl.onended = null; vozAudioEl.onerror = null; vozAudioEl.pause(); } catch (e) {} }
+    if (vozAudioUrl) { try { URL.revokeObjectURL(vozAudioUrl); } catch (e) {} vozAudioUrl = null; }
+  }
   function vozDesbloquear() {
+    vozAudioDesbloquear();
     if (!window.speechSynthesis || vozDesbloqueado) return;
     try {
       var u = new SpeechSynthesisUtterance(' ');
@@ -7777,10 +7813,63 @@ $('#caixa-fechar').addEventListener('click', fecharCaixa);
   }
   function vozFalarTexto(txt, aoTerminar) {
     var seq = ++vozFalaSeq;
-    if (!vozFalar || !window.speechSynthesis || !txt) { if (aoTerminar) aoTerminar(); return; }
-    var ss = window.speechSynthesis;
+    if (!vozFalar || !txt) { if (aoTerminar) aoTerminar(); return; }
     var limpo = String(txt).replace(/\s+/g, ' ').trim();
     if (!limpo) { if (aoTerminar) aoTerminar(); return; }
+    var chave = elChave();
+    if (chave) { vozFalarEleven(limpo, seq, chave, aoTerminar); return; }
+    vozFalarAparelho(limpo, seq, aoTerminar);
+  }
+
+  function vozFalarEleven(limpo, seq, chave, aoTerminar) {
+    vozFalaNorm = vozNorm(limpo);
+    vozFalando = true;
+    var terminou = false;
+    function fim() {
+      if (terminou) return; terminou = true;
+      if (seq !== vozFalaSeq) return;
+      vozFalando = false; vozFalaFimEm = Date.now();
+      if (aoTerminar) aoTerminar();
+    }
+    function cair() {
+      if (terminou) return;
+      terminou = true;
+      if (seq !== vozFalaSeq) return;
+      vozFalarAparelho(limpo, seq, aoTerminar);
+    }
+    var ctl = null, timer = null;
+    try { ctl = new AbortController(); } catch (e) {}
+    if (ctl) timer = setTimeout(function () { try { ctl.abort(); } catch (e) {} }, 9000);
+    fetch('https://api.elevenlabs.io/v1/text-to-speech/' + EL_VOZ_ID + '?output_format=mp3_44100_128', {
+      method: 'POST',
+      headers: { 'xi-api-key': chave, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text: limpo, model_id: EL_MODELO, voice_settings: { stability: 0.45, similarity_boost: 0.8, style: 0.0, use_speaker_boost: true } }),
+      signal: ctl ? ctl.signal : undefined
+    }).then(function (r) {
+      if (timer) clearTimeout(timer);
+      if (!r.ok) throw new Error('el-' + r.status);
+      return r.blob();
+    }).then(function (blob) {
+      if (seq !== vozFalaSeq) { terminou = true; return; }
+      if (!blob || !blob.size) throw new Error('el-vazio');
+      var a = vozAudioPegar();
+      if (!a) throw new Error('el-audio');
+      vozAudioParar();
+      vozAudioUrl = URL.createObjectURL(blob);
+      a.src = vozAudioUrl;
+      a.onended = function () { fim(); };
+      a.onerror = function () { cair(); };
+      var pr = a.play();
+      if (pr && pr.catch) pr.catch(function () { cair(); });
+    }).catch(function () {
+      if (timer) clearTimeout(timer);
+      cair();
+    });
+  }
+
+  function vozFalarAparelho(limpo, seq, aoTerminar) {
+    if (!window.speechSynthesis) { if (aoTerminar) aoTerminar(); return; }
+    var ss = window.speechSynthesis;
     try { ss.cancel(); } catch (e) {} vozFalaNorm = vozNorm(limpo);
     var partes = [];
     while (limpo.length > 170) {
@@ -7819,9 +7908,10 @@ u.rate = 0.95;
     setTimeout(falarProxima, 120);
   }
 
-  function vozFalarFila(txt) { var limpo = String(txt || '').replace(/\s+/g, ' ').trim(); if (!limpo) return; vozFila.push(limpo); if (!vozFilaFalando) vozFilaProxima(); } function vozFilaProxima() { if (!vozFila.length) { vozFilaFalando = false; var f = vozFilaFim; vozFilaFim = null; if (f) f(); return; } if (!vozFalar || !window.speechSynthesis) { vozFila = []; vozFilaFalando = false; var f2 = vozFilaFim; vozFilaFim = null; if (f2) f2(); return; } var txt = vozFila.shift(); vozFilaFalando = true; vozFalarTexto(txt, function () { vozFilaProxima(); }); } function vozCalar() {
+  function vozFalarFila(txt) { var limpo = String(txt || '').replace(/\s+/g, ' ').trim(); if (!limpo) return; vozFila.push(limpo); if (!vozFilaFalando) vozFilaProxima(); } function vozFilaProxima() { if (!vozFila.length) { vozFilaFalando = false; var f = vozFilaFim; vozFilaFim = null; if (f) f(); return; } if (!vozFalar || (!window.speechSynthesis && !elChave())) { vozFila = []; vozFilaFalando = false; var f2 = vozFilaFim; vozFilaFim = null; if (f2) f2(); return; } var txt = vozFila.shift(); vozFilaFalando = true; vozFalarTexto(txt, function () { vozFilaProxima(); }); } function vozCalar() {
     if (vozCalarManter) { vozCalarManter = false; return; } vozFalaSeq++; vozFalando = false; vozFalaNorm = ''; vozFila = []; vozFilaFalando = false; vozFilaFim = null;
     vozFalando = false;
+    vozAudioParar();
     if (window.speechSynthesis) { try { window.speechSynthesis.cancel(); } catch (e) {} }
   }
 
@@ -8293,6 +8383,45 @@ u.rate = 0.95;
       vozAjudaPintar();
       toast('Chave apagada.');
     });
+    function elPintarStatus() {
+      var el = document.getElementById('el-status');
+      var inp = document.getElementById('el-chave');
+      var k = elChave();
+      if (inp && !inp.value) inp.value = k;
+      if (el) el.innerHTML = k ? '<span class="voz-chave-ok">Chave salva. A IA fala com a voz do Jarvis.</span>' : 'Nenhuma chave salva ainda. A IA usa a voz do aparelho.';
+    }
+    var elSalvar = document.getElementById('el-salvar');
+    if (elSalvar) elSalvar.addEventListener('click', function () {
+      var v = String(document.getElementById('el-chave').value || '').trim();
+      if (!v) { toast('Cole a chave primeiro.'); return; }
+      elGuardarChave(v);
+      elPintarStatus();
+      toast('Chave da ElevenLabs salva.');
+    });
+    var elApagar = document.getElementById('el-apagar');
+    if (elApagar) elApagar.addEventListener('click', function () {
+      elGuardarChave('');
+      var inp = document.getElementById('el-chave'); if (inp) inp.value = '';
+      elPintarStatus();
+      toast('Chave da ElevenLabs apagada.');
+    });
+    var elTestar = document.getElementById('el-testar');
+    if (elTestar) elTestar.addEventListener('click', function () {
+      var v = String(document.getElementById('el-chave').value || '').trim();
+      if (v) { elGuardarChave(v); elPintarStatus(); }
+      if (!elChave()) { toast('Cole a chave primeiro.'); return; }
+      var el = document.getElementById('el-status');
+      if (el) el.textContent = 'Gerando a voz...';
+      vozDesbloquear();
+      var antes = vozFalar; vozFalar = true;
+      vozFalarTexto('Olá, Kayk. Aqui é o Jarvis do Brik. Tudo pronto por aí.', function () {
+        vozFalar = antes;
+        elPintarStatus();
+      });
+    });
+    var rowIa2 = document.querySelector('[data-aj="ia"]');
+    if (rowIa2) rowIa2.addEventListener('click', function () { setTimeout(elPintarStatus, 30); });
+    elPintarStatus();
     var selVoz = document.getElementById('ia-voz');
     if (selVoz) selVoz.addEventListener('change', function () { vozVozSalvar(selVoz.value); toast(selVoz.value ? 'Voz salva.' : 'Voz automática (Jarvis).'); });
     try { window.speechSynthesis.addEventListener('voiceschanged', function () { vozPintarSelect(); }); } catch (e) {}

@@ -5,7 +5,7 @@
 <script>
 /* atualizacao automatica: confere o index.html publicado e recarrega se houver versao nova */
 (function(){
-  var BUILD='2026-12-21-0300';
+  var BUILD='2026-12-21-0400';
   try{
     var ja=null, n=0;
     try{ ja=sessionStorage.getItem('brik-build-visto'); n=Number(sessionStorage.getItem('brik-build-tent')||0); }catch(e){}
@@ -1701,7 +1701,7 @@ window.__BRIK_DB = null;
         <div class="sub" data-sub="fotos" hidden>
           <div class="field w2"><label for="item-fotos">Fotos do produto</label><input type="file" id="item-fotos" accept="image/*" multiple></div>
           <div class="fotos" id="item-fotos-lista"></div>
-          <p class="nota">Até 6 fotos por produto. Elas sobem comprimidas para o banco do Brik.</p>
+          <p class="nota">Até 6 fotos por produto. Elas sobem em alta (até 4.000 px) para o Cloudinary e o link fica no banco do Brik.</p>
         </div>
 
         <div class="form-actions">
@@ -3611,6 +3611,7 @@ window.__brikStart = function () {
   function carregarImg(src) {
     return new Promise(function (res) {
       var im = new Image();
+      try { im.crossOrigin = 'anonymous'; } catch (e) { }
       var pronto = false;
       function fim(v) { if (pronto) return; pronto = true; res(v); }
       im.onload = function () { fim(im); };
@@ -3893,6 +3894,55 @@ window.__brikStart = function () {
     box.innerHTML = fotosTemp.map(function (src, k) {
       return '<div class="foto"><img src="' + src + '" alt="Foto ' + (k + 1) + '"><button type="button" class="foto-x" data-k="' + k + '" aria-label="Remover foto">×</button></div>';
     }).join('');
+  }
+
+  var CLD_CLOUD = 'c-03c07f14dd12573fdc5d301887e107';
+  var CLD_PRESET = 'brik_fotos';
+  var CLD_LADO = 4000;
+
+  function redimensionar(file, lado, qualidade) {
+    return new Promise(function (resolve) {
+      var fr = new FileReader();
+      fr.onload = function () {
+        var img = new Image();
+        img.onload = function () {
+          var w = img.width, h = img.height;
+          if (w > h && w > lado) { h = Math.round(h * lado / w); w = lado; }
+          else if (h >= w && h > lado) { w = Math.round(w * lado / h); h = lado; }
+          var c = document.createElement('canvas');
+          c.width = w; c.height = h;
+          c.getContext('2d').drawImage(img, 0, 0, w, h);
+          if (c.toBlob) c.toBlob(function (b) { resolve(b); }, 'image/jpeg', qualidade);
+          else resolve(null);
+        };
+        img.onerror = function () { resolve(null); };
+        img.src = fr.result;
+      };
+      fr.onerror = function () { resolve(null); };
+      fr.readAsDataURL(file);
+    });
+  }
+
+  function subirCloudinary(blob) {
+    return new Promise(function (resolve) {
+      if (!blob) { resolve(null); return; }
+      var fd = new FormData();
+      fd.append('file', blob, 'foto.jpg');
+      fd.append('upload_preset', CLD_PRESET);
+      fetch('https://api.cloudinary.com/v1_1/' + CLD_CLOUD + '/image/upload', { method: 'POST', body: fd })
+        .then(function (r) { return r.json(); })
+        .then(function (j) { resolve(j && j.secure_url ? j.secure_url : null); })
+        .catch(function () { resolve(null); });
+    });
+  }
+
+  function enviarFoto(file) {
+    return redimensionar(file, CLD_LADO, 0.92).then(function (blob) {
+      return subirCloudinary(blob);
+    }).then(function (url) {
+      if (url) return url;
+      return comprimir(file);
+    });
   }
 
   function comprimir(file) {
@@ -6700,7 +6750,8 @@ $('#emp-fechar').addEventListener('click', function () { limparEmp(); });
     var espaco = 6 - fotosTemp.length;
     if (espaco <= 0) { toast('Máximo de 6 fotos por produto.'); return; }
     files = files.slice(0, espaco);
-    Promise.all(files.map(comprimir)).then(function (arr) {
+    toast('Enviando foto em alta...');
+    Promise.all(files.map(enviarFoto)).then(function (arr) {
       arr.forEach(function (src) { if (src) fotosTemp.push(src); });
       renderFotos();
       toast(fotosTemp.length + (fotosTemp.length === 1 ? ' foto adicionada.' : ' fotos adicionadas.'));

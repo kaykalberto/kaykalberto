@@ -5,7 +5,7 @@
 <script>
 /* atualizacao automatica: confere o index.html publicado e recarrega se houver versao nova */
 (function(){
-  var BUILD='2026-12-21-0040';
+  var BUILD='2026-12-21-0130';
   try{
     var ja=null; try{ ja=sessionStorage.getItem('brik-build-visto'); }catch(e){}
     fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(html){
@@ -2471,7 +2471,7 @@ window.__brikStart = function () {
   }
   function hoje() { return isoLocal(new Date()); }
   function parseISO(s) {
-    var p = String(s || '').split('-');
+    var p = String(s || '').split(String.fromCharCode(10));
     return new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]));
   }
   function addDias(iso, n) {
@@ -3324,7 +3324,7 @@ window.__brikStart = function () {
   }
 
   function dataUrlToFile(src, nome) {
-    var p = String(src).split(',');
+    var p = String(src).split(String.fromCharCode(10));
     var mime = (p[0].match(/:(.*?);/) || [])[1] || 'image/jpeg';
     var bin = atob(p[1] || '');
     var arr = new Uint8Array(bin.length);
@@ -3732,7 +3732,7 @@ window.__brikStart = function () {
           }
         } catch (e) { /* canvas contaminado: cai no dataURL */ }
         try {
-          var d = c.toDataURL('image/png').split(',')[1];
+          var d = c.toDataURL('image/png').split(String.fromCharCode(10))[1];
           var bin = atob(d), arr = new Uint8Array(bin.length);
           for (var k = 0; k < bin.length; k++) arr[k] = bin.charCodeAt(k);
           fim(new Blob([arr], { type: 'image/png' }));
@@ -6016,7 +6016,7 @@ function abrirFormItem() {
     for (var m = 0; m < 12; m++) porMes.push({ fat: 0, lucro: 0, n: 0 });
     vendas.forEach(function (i) {
       var d = avData(i); if (!d) return;
-      var p = d.split('-'); if (Number(p[0]) !== ano) return;
+      var p = d.split(String.fromCharCode(10)); if (Number(p[0]) !== ano) return;
       var mm = Number(p[1]) - 1;
       porMes[mm].fat += avFat(i); porMes[mm].lucro += avLucro(i); porMes[mm].n += itemQtd(i);
     });
@@ -6069,7 +6069,7 @@ function abrirFormItem() {
       avBarras(sem.map(function (v, idx) { return { lbl: DIAS_SEM[idx], val: v, txt: v > 0 ? brl(v) : '—' }; }), 'Sem vendas ainda.') + '</div>';
 
     var semMes = [0, 0, 0, 0, 0];
-    vendas.forEach(function (i) { var d = avData(i); if (!d) return; var p = d.split('-'); if (Number(p[0]) !== ano) return; var w = Math.min(4, Math.floor((Number(p[2]) - 1) / 7)); semMes[w] += avFat(i); });
+    vendas.forEach(function (i) { var d = avData(i); if (!d) return; var p = d.split(String.fromCharCode(10)); if (Number(p[0]) !== ano) return; var w = Math.min(4, Math.floor((Number(p[2]) - 1) / 7)); semMes[w] += avFat(i); });
     html += '<div class="bloco av-sec"><h3>Ciclo do mês · faturamento por semana (' + ano + ')</h3>' +
       avBarras(semMes.map(function (v, idx) { return { lbl: (idx + 1) + 'ª sem', val: v, txt: v > 0 ? brl(v) : '—' }; }), 'Sem vendas em ' + ano + '.') + '</div>';
 
@@ -6122,7 +6122,7 @@ function abrirFormItem() {
     var html = '';
     var ult = chaves.slice(0, 14).reverse();
     html += '<div class="bloco av-sec"><h3>Últimos dias com venda</h3>' + avBarras(ult.map(function (d) {
-      var p = d.split('-');
+      var p = d.split(String.fromCharCode(10));
       return { lbl: p[2] + '/' + p[1], val: mapa[d].fat, txt: brl(mapa[d].fat) };
     })) + '</div>';
     html += '<div class="av-lista">' + chaves.map(function (d) {
@@ -6139,7 +6139,7 @@ function abrirFormItem() {
     var mapa = {};
     vendas.forEach(function (i) {
       var d = avData(i); if (!d) return;
-      var p = d.split('-');
+      var p = d.split(String.fromCharCode(10));
       var w = Math.min(4, Math.floor((Number(p[2]) - 1) / 7));
       var k = p[0] + '-' + p[1] + '-S' + (w + 1);
       if (!mapa[k]) mapa[k] = { ano: Number(p[0]), mes: Number(p[1]) - 1, w: w, fat: 0, lucro: 0, n: 0, itens: [] };
@@ -6162,7 +6162,7 @@ function abrirFormItem() {
     for (var m = 0; m < 12; m++) porMes.push({ fat: 0, lucro: 0, n: 0, itens: [] });
     vendas.forEach(function (i) {
       var d = avData(i); if (!d) return;
-      var p = d.split('-'); if (Number(p[0]) !== ano) return;
+      var p = d.split(String.fromCharCode(10)); if (Number(p[0]) !== ano) return;
       var mm = Number(p[1]) - 1;
       porMes[mm].fat += avFat(i); porMes[mm].lucro += avLucro(i); porMes[mm].n += itemQtd(i); porMes[mm].itens.push(i);
     });
@@ -7175,7 +7175,7 @@ $('#caixa-fechar').addEventListener('click', fecharCaixa);
     if (String(senha || '').length < 6) return Promise.reject(new Error('A senha precisa de pelo menos 6 caracteres.'));
     var temArroba = l.indexOf('@') > -1;
     var email = temArroba ? l : (l + '@brik.app');
-    var loginCurto = temArroba ? l.split('@')[0] : l;
+    var loginCurto = temArroba ? l.split(String.fromCharCode(10))[0] : l;
     var lista = usuariosPainel();
     for (var i = 0; i < lista.length; i++) {
       if (lista[i].login.toLowerCase() === loginCurto || String(lista[i].email || '').toLowerCase() === email) return Promise.reject(new Error('Esse login já existe.'));
@@ -7375,7 +7375,7 @@ $('#caixa-fechar').addEventListener('click', fecharCaixa);
     for (var m = 0; m < 12; m++) porMes.push({ fat: 0, lucro: 0, n: 0 });
     vendas.forEach(function (i) {
       var d = avData(i); if (!d) return;
-      var p = d.split('-'); if (Number(p[0]) !== ano) return;
+      var p = d.split(String.fromCharCode(10)); if (Number(p[0]) !== ano) return;
       var k = Number(p[1]) - 1; if (k < 0 || k > 11) return;
       porMes[k].fat += avFat(i); porMes[k].lucro += avLucro(i); porMes[k].n++;
     });
@@ -7441,9 +7441,7 @@ $('#caixa-fechar').addEventListener('click', fecharCaixa);
     ].join('\n');
   }
 
-  function vozClaude(texto, sys, chave, aoPedaco) { var ctrl = null, timer = null; try { ctrl = new AbortController(); timer = setTimeout(function () { try { ctrl.abort(); } catch (e) {} }, 30000); } catch (e) {} var opts = { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-api-key': chave, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' }, body: JSON.stringify({ model: (IA_PROVS.claude && IA_PROVS.claude.modelo) || 'claude-haiku-4-5', max_tokens: 900, system: sys, messages: [{ role: 'user', content: texto }], stream: true }) }; if (ctrl) opts.signal = ctrl.signal; function parar() { if (timer) { clearTimeout(timer); timer = null; } } function linhaSSE(ln, estado) { ln = String(ln || '').trim(); if (ln.indexOf('data:') !== 0) return; var dados = ln.slice(5).trim(); if (!dados || dados === '[DONE]') return; var j = null; try { j = JSON.parse(dados); } catch (e) { return; } if (j.type === 'content_block_delta' && j.delta && j.delta.text) { estado.out += j.delta.text; if (aoPedaco) { try { aoPedaco(estado.out); } catch (e) {} } } else if (j.type === 'error') { var et = (j.error && j.error.type) || ''; throw { tipo: /overloaded|rate|api_error/i.test(et) ? 'ocupado' : 'modelo', detalhe: (j.error && j.error.message) || et }; } } return fetch('https://api.anthropic.com/v1/messages', opts).then(function (r) { if (!r.ok) return r.text().then(function (t) { parar(); throw vozErroHttp(r.status, t); }); if (!r.body || !r.body.getReader) { return r.text().then(function (t) { parar(); var estado = { out: '' }; String(t).split('
-').forEach(function (ln) { try { linhaSSE(ln, estado); } catch (e) {} }); if (!estado.out) { try { var jj = JSON.parse(t); estado.out = (jj.content && jj.content[0] && jj.content[0].text) || ''; } catch (e) {} } if (estado.out && aoPedaco) { try { aoPedaco(estado.out); } catch (e) {} } return estado.out; }); } var reader = r.body.getReader(), dec = new TextDecoder('utf-8'), buf = '', estado = { out: '' }; function ler() { return reader.read().then(function (res) { if (res.done) { parar(); return estado.out; } buf += dec.decode(res.value, { stream: true }); var linhas = buf.split('
-'); buf = linhas.pop(); for (var i = 0; i < linhas.length; i++) linhaSSE(linhas[i], estado); return ler(); }); } return ler(); }).catch(function (e) { parar(); if (e && e.tipo) throw e; throw { tipo: 'rede', detalhe: (e && e.name === 'AbortError') ? 'tempo esgotado' : String((e && e.message) || e) }; }); } function vozErroHttp(status, txt) {
+  function vozClaude(texto, sys, chave, aoPedaco) { var ctrl = null, timer = null; try { ctrl = new AbortController(); timer = setTimeout(function () { try { ctrl.abort(); } catch (e) {} }, 30000); } catch (e) {} var opts = { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-api-key': chave, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' }, body: JSON.stringify({ model: (IA_PROVS.claude && IA_PROVS.claude.modelo) || 'claude-haiku-4-5', max_tokens: 900, system: sys, messages: [{ role: 'user', content: texto }], stream: true }) }; if (ctrl) opts.signal = ctrl.signal; function parar() { if (timer) { clearTimeout(timer); timer = null; } } function linhaSSE(ln, estado) { ln = String(ln || '').trim(); if (ln.indexOf('data:') !== 0) return; var dados = ln.slice(5).trim(); if (!dados || dados === '[DONE]') return; var j = null; try { j = JSON.parse(dados); } catch (e) { return; } if (j.type === 'content_block_delta' && j.delta && j.delta.text) { estado.out += j.delta.text; if (aoPedaco) { try { aoPedaco(estado.out); } catch (e) {} } } else if (j.type === 'error') { var et = (j.error && j.error.type) || ''; throw { tipo: /overloaded|rate|api_error/i.test(et) ? 'ocupado' : 'modelo', detalhe: (j.error && j.error.message) || et }; } } return fetch('https://api.anthropic.com/v1/messages', opts).then(function (r) { if (!r.ok) return r.text().then(function (t) { parar(); throw vozErroHttp(r.status, t); }); if (!r.body || !r.body.getReader) { return r.text().then(function (t) { parar(); var estado = { out: '' }; String(t).split(String.fromCharCode(10)).forEach(function (ln) { try { linhaSSE(ln, estado); } catch (e) {} }); if (!estado.out) { try { var jj = JSON.parse(t); estado.out = (jj.content && jj.content[0] && jj.content[0].text) || ''; } catch (e) {} } if (estado.out && aoPedaco) { try { aoPedaco(estado.out); } catch (e) {} } return estado.out; }); } var reader = r.body.getReader(), dec = new TextDecoder('utf-8'), buf = '', estado = { out: '' }; function ler() { return reader.read().then(function (res) { if (res.done) { parar(); return estado.out; } buf += dec.decode(res.value, { stream: true }); var linhas = buf.split(String.fromCharCode(10)); buf = linhas.pop(); for (var i = 0; i < linhas.length; i++) linhaSSE(linhas[i], estado); return ler(); }); } return ler(); }).catch(function (e) { parar(); if (e && e.tipo) throw e; throw { tipo: 'rede', detalhe: (e && e.name === 'AbortError') ? 'tempo esgotado' : String((e && e.message) || e) }; }); } function vozErroHttp(status, txt) {
     var t = String(txt || '');
     var msg = '';
     try { var j = JSON.parse(t); msg = (j.error && j.error.message) || ''; } catch (e) { msg = t.slice(0, 180); }
@@ -7751,8 +7749,7 @@ u.rate = 1.02;
     try { vozRec.start(); } catch (e) { vozOuvindo = false; vozMicPintar(false); }
   }
 
-  function vozEhEco(txt) { var n = vozNorm(txt); if (!n) return false; if (!vozFalando && !(vozFalaFimEm && Date.now() - vozFalaFimEm < 1500)) return false; if (!vozFalaNorm) return false; if (vozFalaNorm.indexOf(n) >= 0) return true; var ps = n.split(' ').filter(function (w) { return w.length > 2; }); if (!ps.length) return false; var dentro = 0; for (var i = 0; i < ps.length; i++) if (vozFalaNorm.indexOf(ps[i]) >= 0) dentro++; return dentro / ps.length >= 0.7; } function vozParcialResposta(s) { s = String(s || ''); var m = s.match(/"resposta"\s*:\s*"/); if (!m) return ''; var i = m.index + m[0].length, out = ''; for (; i < s.length; i++) { var c = s[i]; if (c === '\') { var n = s[i + 1]; if (n === undefined) break; if (n === 'n') out += '
-'; else if (n === 't') out += '	'; else if (n === 'u') { var h = s.substr(i + 2, 4); if (h.length < 4) break; out += String.fromCharCode(parseInt(h, 16)); i += 4; } else out += n; i++; } else if (c === '"') break; else out += c; } return out; } function vozPararOuvir() {
+  function vozEhEco(txt) { var n = vozNorm(txt); if (!n) return false; if (!vozFalando && !(vozFalaFimEm && Date.now() - vozFalaFimEm < 1500)) return false; if (!vozFalaNorm) return false; if (vozFalaNorm.indexOf(n) >= 0) return true; var ps = n.split(String.fromCharCode(10)).filter(function (w) { return w.length > 2; }); if (!ps.length) return false; var dentro = 0; for (var i = 0; i < ps.length; i++) if (vozFalaNorm.indexOf(ps[i]) >= 0) dentro++; return dentro / ps.length >= 0.7; } function vozParcialResposta(s) { s = String(s || ''); var m = s.match(/"resposta"\s*:\s*"/); if (!m) return ''; var i = m.index + m[0].length, out = ''; for (; i < s.length; i++) { var c = s[i]; if (c === '\') { var n = s[i + 1]; if (n === undefined) break; if (n === 'n') out += String.fromCharCode(10); else if (n === 't') out += String.fromCharCode(10); else if (n === 'u') { var h = s.substr(i + 2, 4); if (h.length < 4) break; out += String.fromCharCode(parseInt(h, 16)); i += 4; } else out += n; i++; } else if (c === '"') break; else out += c; } return out; } function vozPararOuvir() {
     if (vozTimer) { clearTimeout(vozTimer); vozTimer = null; }
     if (vozRec) { try { vozRec.stop(); } catch (e) {} }
     vozOuvindo = false; vozMicPintar(false);

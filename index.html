@@ -1997,8 +1997,7 @@ window.__BRIK_DB = null;
           <h2>Grupos do Facebook</h2>
           <span class="fb-nota" id="fb-grupos-n"></span>
         </div>
-        <textarea id="fb-grupos" rows="4" placeholder="Um grupo por linha"></textarea>
-        <p class="fb-nota">Cada anúncio vai para até 20 grupos. Com mais de 20, o painel cria mais um anúncio com outro título.</p>
+        <p class="fb-nota">Os grupos são escolhidos na hora de publicar, no "Anunciar em mais locais" do Facebook (até 20 por anúncio). O Jota prioriza os grupos em que este aparelho ainda não saiu.</p>
       </div>
 
       <button class="btn primary fb-go" type="button" id="fb-divulgar">Anunciar</button>
@@ -2022,8 +2021,7 @@ window.__BRIK_DB = null;
     <div id="at-form" hidden>
       <div class="bloco">
         <div class="bloco-top"><h2>Grupos do Facebook</h2><span class="fb-nota" id="at-grupos-n"></span></div>
-        <textarea id="at-grupos" rows="4" placeholder="Um grupo por linha"></textarea>
-        <p class="fb-nota">Cada anúncio vai para até 20 grupos. Com mais de 20, o painel cria mais um anúncio com outro título.</p>
+        <p class="fb-nota">Os grupos são escolhidos na hora de publicar, no "Anunciar em mais locais" do Facebook (até 20 por anúncio). O Jota prioriza os grupos em que cada aparelho ainda não saiu.</p>
       </div>
       <div id="at-lista"></div>
       <button class="btn primary fb-go" type="button" id="at-confirmar">Confirmar e anunciar</button>
@@ -4977,8 +4975,7 @@ function abrirFormItem() {
     if (!fbItem) return;
     var r = fbAnalisar(fbItem);
     fbRes = r;
-    var grupos = fbGruposTxt();
-    var n = fbNAds(fbListaGrupos(grupos).length);
+    var n = fbNAds();
     var tits = fbTitulos(fbItem, r.reg, n);
     var descs = fbDescricoes(fbItem, r.reg, n);
     for (var k = 0; k < 3; k++) {
@@ -5002,14 +4999,10 @@ function abrirFormItem() {
     else nota += ' Está na medida do que gira.';
     if (r.avisos.length) nota += ' ' + r.avisos.join(' ');
     document.getElementById('fb-preco-nota').textContent = nota;
-    var gr = document.getElementById('fb-grupos');
-    if (gr) gr.value = grupos;
     var gn = document.getElementById('fb-grupos-n');
     if (gn) {
-      var lg = fbListaGrupos(grupos);
       var us = fbUsadosDe(fbChaveAparelho(fbItem));
-      var nv = lg.filter(function (g) { return us.indexOf(g) < 0; }).length;
-      gn.textContent = lg.length + ' grupos' + (us.length ? ' (' + nv + ' novos para este aparelho)' : '');
+      gn.textContent = us.length ? (us.length + ' grupos já usados neste aparelho') : '';
     }
     document.getElementById('fb-pesquisa').hidden = true;
     document.getElementById('fb-resultado').hidden = false;
@@ -5101,7 +5094,7 @@ function abrirFormItem() {
   function fbListaGrupos(txt) {
     return String(txt || '').split(/\n+/).map(function (l) { return l.trim(); }).filter(Boolean);
   }
-  function fbNAds(nGrupos) { return Math.min(3, Math.max(1, Math.ceil((nGrupos || 0) / 20))); }
+  function fbNAds() { return 1; }
   function fbSalvarGrupos(txt) {
     try { localStorage.setItem(FB_GRUPOS_KEY, txt); } catch (e) {}
     if (db.cfg) { db.cfg.fbGrupos = txt; salvar(); }
@@ -5190,22 +5183,15 @@ function abrirFormItem() {
   }
   function fbMontarPedido(it, valor, ads, grupos, fotos, thumb) {
     var id = 'fb' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-    var lista = fbListaGrupos(grupos);
     var chave = fbChaveAparelho(it);
     var usados = fbUsadosDe(chave);
-    var ordenada = fbOrdenarGrupos(lista, usados);
-    var anuncios = ads.map(function (a, k) {
+    var anuncios = ads.map(function (a) {
       return {
         titulo: String(a.titulo || '').trim(),
         descricao: String(a.descricao || '').trim(),
-        valor: valor,
-        grupos: ordenada.slice(k * 20, (k + 1) * 20)
+        valor: valor
       };
     });
-    var usadosAgora = [];
-    anuncios.forEach(function (a) { usadosAgora = usadosAgora.concat(a.grupos); });
-    var novosAgora = usadosAgora.filter(function (g) { return usados.indexOf(g) < 0; });
-    fbMarcarUsados(chave, usadosAgora);
     return {
       id: id,
       itemId: it.id || '',
@@ -5224,15 +5210,15 @@ function abrirFormItem() {
       origem: 'painel',
       aparelhoChave: chave,
       gruposUsadosAntes: usados,
-      gruposNovos: novosAgora,
+      escolherGrupos: true,
       fluxo: 'marketplace-rapido',
       maxGruposPorAnuncio: 20,
       prazoSegundos: 60,
       passos: [
         'Abrir o Marketplace e criar o classificado com as fotos, o título, a descrição e o preço.',
-        'Descer até "Anunciar em mais locais" e marcar os grupos do anúncio (até 20).',
+        'Descer até "Anunciar em mais locais" e marcar até 20 grupos, priorizando os que ainda não saíram para este aparelho (gruposUsadosAntes).',
         'Publicar.',
-        'Se houver grupos restantes, criar o segundo anúncio com eles e publicar.'
+        'Gravar no pedido os grupos marcados (gruposUsados) para o painel lembrar.'
       ],
       mensagem: 'Aguardando o Jota publicar',
       criadoEm: Date.now()
@@ -5271,6 +5257,10 @@ function abrirFormItem() {
       if (d.atualizadoEm) p.atualizadoEm = d.atualizadoEm;
       if (d.tentativas != null) p.tentativas = d.tentativas;
       if (d.anuncios && d.anuncios.length) p.anuncios = d.anuncios;
+      var gsNovos = [];
+      if (Array.isArray(d.gruposUsados)) gsNovos = gsNovos.concat(d.gruposUsados);
+      (d.anuncios || []).forEach(function (a) { if (a && Array.isArray(a.grupos)) gsNovos = gsNovos.concat(a.grupos); });
+      if (gsNovos.length) fbMarcarUsados(p.aparelhoChave || fbChaveAparelho(p), gsNovos);
       if (d.valor != null && d.valor !== p.valor) p.valor = d.valor;
       if (d.nome && !p.nome) p.nome = d.nome;
       if (d.gb && !p.gb) p.gb = d.gb;
@@ -5289,13 +5279,15 @@ function abrirFormItem() {
       var g = (ads[i].grupos || []).length;
       var e = et[i] || {};
       var temImei = Object.prototype.hasOwnProperty.call(e, 'imei');
+      var eg = Number(e.grupos) || 0;
       out.push({
         titulo: !!e.titulo,
         imei: !!e.imei,
         temImei: temImei,
         descricao: !!e.descricao,
-        grupos: Math.max(0, Math.min(g, Number(e.grupos) || 0)),
-        totalGrupos: g
+        grupos: g ? Math.max(0, Math.min(g, eg)) : (eg > 0 ? 1 : 0),
+        totalGrupos: g ? g : 1,
+        qtdGrupos: eg
       });
     }
     return out;
@@ -5304,18 +5296,18 @@ function abrirFormItem() {
     if (p.status === 'anunciado' || p.status === 'ok') return { pct: 100, texto: 'Anunciado' };
     if (p.status === 'cancelado' || p.cancelado) return { pct: 0, texto: 'Cancelado' };
     var et = fbEtapasNorm(p);
-    var total = 0, feitas = 0, gr = 0, grTot = 0;
+    var total = 0, feitas = 0, gr = 0, grTot = 0, qtd = 0;
     et.forEach(function (e) {
       total += 2 + (e.temImei ? 1 : 0) + e.totalGrupos;
       feitas += (e.titulo ? 1 : 0) + (e.temImei && e.imei ? 1 : 0) + (e.descricao ? 1 : 0) + e.grupos;
-      gr += e.grupos; grTot += e.totalGrupos;
+      gr += e.grupos; grTot += e.totalGrupos; qtd += e.qtdGrupos || 0;
     });
     if (!total) return { pct: 0, texto: p.mensagem || 'Aguardando o Jota publicar' };
     var pct = Math.round(feitas / total * 100);
     if (pct > 100) pct = 100;
     var texto = p.mensagem || '';
     if (p.status === 'pendente' && feitas === 0) texto = 'Aguardando o Jota publicar';
-    else if (!texto) texto = grTot ? ('Grupo ' + gr + ' de ' + grTot + ' publicado' + (gr === 1 ? '' : 's')) : 'Título e descrição prontos';
+    else if (!texto) texto = qtd ? (qtd + ' grupo' + (qtd === 1 ? '' : 's') + ' marcado' + (qtd === 1 ? '' : 's')) : 'Título e descrição prontos';
     return { pct: pct, texto: texto };
   }
   var fbVigia = null;
@@ -5373,7 +5365,6 @@ function abrirFormItem() {
       html += '<div class="at-ad"><h3>Anúncio ' + (k + 1) + '</h3>' +
         '<div class="field"><label>Título</label><input id="an-ed-tit' + k + '" value="' + esc(a.titulo || '') + '"></div>' +
         '<div class="field"><label>Descrição</label><textarea id="an-ed-desc' + k + '" rows="6">' + esc(a.descricao || '') + '</textarea></div>' +
-        '<div class="field"><label>Grupos (um por linha)</label><textarea id="an-ed-grupos' + k + '" rows="4">' + esc((a.grupos || []).join('\n')) + '</textarea></div>' +
         '</div>';
     });
     corpo.innerHTML = html;
@@ -5396,8 +5387,7 @@ function abrirFormItem() {
       var t = document.getElementById('an-ed-tit' + k).value.trim();
       var d = document.getElementById('an-ed-desc' + k).value.trim();
       if (!t || !d) { toast('Preencha o título e a descrição do anúncio ' + (k + 1) + '.'); return; }
-      var g = fbListaGrupos(document.getElementById('an-ed-grupos' + k).value);
-      novos.push(Object.assign({}, ads[k], { titulo: t, descricao: d, valor: valor, grupos: g }));
+      novos.push(Object.assign({}, ads[k], { titulo: t, descricao: d, valor: valor }));
     }
     var etapas = novos.map(function () { return fbEtapaNova(); });
     var agora = Date.now();
@@ -5623,8 +5613,8 @@ function abrirFormItem() {
     if (!fbItem) return;
     var valor = valorDigitado(document.getElementById('fb-valor').value);
     if (!(valor > 0)) { toast('Digite o valor do anúncio.'); return; }
-    var grupos = document.getElementById('fb-grupos').value;
-    var n = fbNAds(fbListaGrupos(grupos).length);
+    var grupos = '';
+    var n = fbNAds();
     var ads = [];
     for (var k = 0; k < n; k++) {
       var t = document.getElementById('fb-titulo' + (k ? k + 1 : '')).value.trim();
@@ -5632,7 +5622,6 @@ function abrirFormItem() {
       if (!t || !d) { toast('Preencha o título e a descrição do anúncio ' + (k + 1) + '.'); return; }
       ads.push({ titulo: t, descricao: d });
     }
-    fbSalvarGrupos(grupos);
     var btn = document.getElementById('fb-divulgar');
     btn.disabled = true; btn.textContent = 'Preparando as fotos...';
     fbPrepararFotos(fbItem).then(function (fotos) {
@@ -5665,8 +5654,7 @@ function abrirFormItem() {
     car.hidden = false; form.hidden = true;
     atItens = [];
     var estoque = (db.itens || []).filter(function (i) { return i.status === 'estoque'; });
-    var grupos = fbGruposTxt();
-    var n = fbNAds(fbListaGrupos(grupos).length);
+    var n = fbNAds();
     if (!estoque.length) {
       car.hidden = true; form.hidden = false;
       document.getElementById('at-lista').innerHTML = '<p class="fb-nota">Nenhum aparelho em estoque para anunciar.</p>';
@@ -5691,8 +5679,6 @@ function abrirFormItem() {
         feitos++;
         atPintar(Math.round(feitos / estoque.length * 100), 'Preparando ' + feitos + ' de ' + estoque.length + ': ' + (it.nome || ''));
         if (feitos >= estoque.length) {
-          document.getElementById('at-grupos').value = grupos;
-          document.getElementById('at-grupos-n').textContent = fbListaGrupos(grupos).length + ' grupos';
           atRender();
           car.hidden = true; form.hidden = false;
           return;
@@ -5704,8 +5690,7 @@ function abrirFormItem() {
   }
   function atRender() {
     var box = document.getElementById('at-lista');
-    var grupos = fbListaGrupos(document.getElementById('at-grupos').value);
-    var n = fbNAds(grupos.length);
+    var n = fbNAds();
     box.innerHTML = atItens.map(function (x, k) {
       var ads = '';
       for (var a = 0; a < n; a++) {
@@ -5723,8 +5708,8 @@ function abrirFormItem() {
   }
   function atConfirmar() {
     if (!atItens.length) return;
-    var grupos = document.getElementById('at-grupos').value;
-    var n = fbNAds(fbListaGrupos(grupos).length);
+    var grupos = '';
+    var n = fbNAds();
     for (var k = 0; k < atItens.length; k++) {
       var x = atItens[k];
       if (!(x.valor > 0)) { toast('Digite o valor de ' + (x.it.nome || 'um aparelho') + '.'); return; }
@@ -5733,7 +5718,6 @@ function abrirFormItem() {
         if (!String(ad.titulo || '').trim() || !String(ad.descricao || '').trim()) { toast('Preencha o título e a descrição de ' + (x.it.nome || 'um aparelho') + '.'); return; }
       }
     }
-    fbSalvarGrupos(grupos);
     var btn = document.getElementById('at-confirmar');
     btn.disabled = true;
     var fila = atItens.slice();
@@ -5778,10 +5762,6 @@ function abrirFormItem() {
       if (t.classList.contains('at-valor')) atItens[k].valor = valorDigitado(t.value);
       else if (t.classList.contains('at-tit')) { var a = Number(t.getAttribute('data-a')); if (atItens[k].ads[a]) atItens[k].ads[a].titulo = t.value; }
       else if (t.classList.contains('at-desc')) { var a2 = Number(t.getAttribute('data-a')); if (atItens[k].ads[a2]) atItens[k].ads[a2].descricao = t.value; }
-    });
-    var gr = document.getElementById('at-grupos');
-    if (gr) gr.addEventListener('input', function () {
-      document.getElementById('at-grupos-n').textContent = fbListaGrupos(gr.value).length + ' grupos';
     });
     var conf = document.getElementById('at-confirmar');
     if (conf) conf.addEventListener('click', atConfirmar);
@@ -7189,7 +7169,7 @@ $('#caixa-fechar').addEventListener('click', fecharCaixa);
 
   /* ── IA POR VOZ ── */
   var IA_KEY = 'brik_ia_chave';
-  var IA_MODELOS = ['gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.0-flash', 'gemini-2.0-flash-lite', 'gemini-flash-latest', 'gemini-flash-lite-latest'];
+  var IA_MODELOS = ['gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-flash-latest'];
   var iaModeloOk = '';
   var vozRec = null, vozOuvindo = false, vozFalar = true, vozPensando = false;
   var vozVoltar = 'brique';
@@ -7296,7 +7276,7 @@ $('#caixa-fechar').addEventListener('click', fecharCaixa);
     try { var j = JSON.parse(t); msg = (j.error && j.error.message) || ''; } catch (e) { msg = t.slice(0, 180); }
     if (status === 429 || /RESOURCE_EXHAUSTED|quota|rate.?limit/i.test(t)) return { tipo: 'cota', status: status, detalhe: msg };
     if (status === 400 && /API_KEY_INVALID|API key not valid|API key expired|API key not valid/i.test(t)) return { tipo: 'chave', status: status, detalhe: msg };
-    if (status === 401 || status === 403) return { tipo: 'chave', status: status, detalhe: msg }; if (status >= 500) return { tipo: 'ocupado', status: status, detalhe: msg };
+    if (status === 401 || status === 403) return { tipo: 'chave', status: status, detalhe: msg };
     return { tipo: 'rede', status: status, detalhe: msg };
   }
 
@@ -7325,9 +7305,9 @@ $('#caixa-fechar').addEventListener('click', fecharCaixa);
     if (iaModeloOk && modelos.indexOf(iaModeloOk) > 0) {
       modelos = [iaModeloOk].concat(modelos.filter(function (m) { return m !== iaModeloOk; }));
     }
-    var ultimo = null, iaRodada = 0, iaRepetiu = {};
+    var ultimo = null;
     function tentar(i) {
-      if (i >= modelos.length) { if (iaRodada < 2 && ultimo && (ultimo.tipo === 'ocupado' || ultimo.tipo === 'rede')) { iaRodada++; return new Promise(function (ok) { setTimeout(ok, 1000 * iaRodada); }).then(function () { return tentar(0); }); } return Promise.reject(ultimo || { tipo: 'modelo' }); }
+      if (i >= modelos.length) return Promise.reject(ultimo || { tipo: 'modelo' });
       var mod = modelos[i];
       var gen = { temperature: 0.3, responseMimeType: 'application/json', maxOutputTokens: 900 };
       if (/^gemini-2\.5/.test(mod)) gen.thinkingConfig = { thinkingBudget: 0 };
@@ -7359,7 +7339,7 @@ $('#caixa-fechar').addEventListener('click', fecharCaixa);
           var err = vozErroHttp(res.status, res.txt);
           if (err.tipo === 'chave') throw err;
           ultimo = err;
-          if (res.status >= 500 && !iaRepetiu[mod]) { iaRepetiu[mod] = true; return new Promise(function (ok) { setTimeout(ok, 600); }).then(function () { return tentar(i); }); } if (res.status === 404 || res.status === 400 || res.status === 429 || res.status >= 500) return tentar(i + 1);
+          if (res.status === 404 || res.status === 400 || res.status === 429 || res.status >= 500) return tentar(i + 1);
           throw err;
         }, function (e) {
           if (timer) clearTimeout(timer);
@@ -7654,8 +7634,8 @@ $('#caixa-fechar').addEventListener('click', fecharCaixa);
       } else if (t === 'sem-chave') {
         vozAdd('erro', 'Falta colar a chave grátis da IA.');
       } else {
-        if (t === 'ocupado') { vozAdd('erro', 'O Google está com muita demanda agora. Tente de novo em alguns segundos.' + det); vozStatus('IA ocupada. Tente de novo.'); } else vozAdd('erro', 'Não consegui falar com a IA agora. Confira a internet e tente de novo.' + det);
-        if (t !== 'ocupado') vozStatus('Sem resposta da IA.');
+        vozAdd('erro', 'Não consegui falar com a IA agora. Confira a internet e tente de novo.' + det);
+        vozStatus('Sem resposta da IA.');
       }
       if (vozConversa) vozAgendarOuvir(1200);
     });
@@ -7724,8 +7704,8 @@ $('#caixa-fechar').addEventListener('click', fecharCaixa);
   }
 
   function vozAnunciar(it, valor) {
-    var grupos = fbGruposTxt();
-    var n = fbNAds(fbListaGrupos(grupos).length);
+    var grupos = '';
+    var n = fbNAds();
     var r = fbAnalisar(it);
     var tits = fbTitulos(it, r.reg, n);
     var descs = fbDescricoes(it, r.reg, n);
@@ -7761,8 +7741,8 @@ $('#caixa-fechar').addEventListener('click', fecharCaixa);
       if (!it) { vozAdd('erro', 'Não achei esse aparelho no estoque. Confira o nome e fale de novo.'); return; }
       var r = fbAnalisar(it);
       var valor = num(j.valor) > 0 ? num(j.valor) : r.ideal;
-      var grupos = fbGruposTxt();
-      var n = fbNAds(fbListaGrupos(grupos).length);
+      var grupos = '';
+      var n = fbNAds();
       vozConfirmar('Anunciar ' + it.nome + (it.gb ? ' ' + it.gb : '') + ' no Facebook', [
         'Preço do anúncio: ' + brl(valor),
         n + ' anúncio' + (n > 1 ? 's' : '') + ' com título e descrição prontos',

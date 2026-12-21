@@ -5,7 +5,7 @@
 <script>
 /* atualizacao automatica: confere o index.html publicado e recarrega se houver versao nova */
 (function(){
-  var BUILD='2026-12-21-0625';
+  var BUILD='2026-12-21-0645';
   try{
     var ja=null, n=0;
     try{ ja=sessionStorage.getItem('brik-build-visto'); n=Number(sessionStorage.getItem('brik-build-tent')||0); }catch(e){}
@@ -7757,20 +7757,59 @@ $('#caixa-fechar').addEventListener('click', fecharCaixa);
     try { window.speechSynthesis.onvoiceschanged = vozCarregarVozes; } catch (e) {}
   }
   var vozAudioEl = null, vozAudioUrl = null, vozAudioDesbloqueado = false;
+  var vozCtx = null, vozFonte = null, vozCtxDesbloqueado = false, vozUltimoMotivo = '';
+  var VOZ_SILENCIO = 'data:audio/wav;base64,UklGRsQPAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YaAPAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA';
   function vozAudioPegar() {
-    if (!vozAudioEl) { try { vozAudioEl = new Audio(); vozAudioEl.preload = 'auto'; } catch (e) { vozAudioEl = null; } }
+    if (!vozAudioEl) {
+      try {
+        vozAudioEl = new Audio();
+        vozAudioEl.preload = 'auto';
+        vozAudioEl.setAttribute('playsinline', '');
+        vozAudioEl.style.display = 'none';
+        if (document.body) document.body.appendChild(vozAudioEl);
+      } catch (e) { vozAudioEl = null; }
+    }
     return vozAudioEl;
   }
-  function vozAudioDesbloquear() {
-    if (vozAudioDesbloqueado) return;
-    var a = vozAudioPegar(); if (!a) return;
+  function vozCtxPegar() {
+    if (vozCtx) return vozCtx;
     try {
-      a.src = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA=';
-      var pr = a.play(); if (pr && pr.catch) pr.catch(function () {});
-      vozAudioDesbloqueado = true;
-    } catch (e) {}
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      vozCtx = new AC();
+    } catch (e) { vozCtx = null; }
+    return vozCtx;
+  }
+  function vozFonteParar() {
+    if (vozFonte) { try { vozFonte.onended = null; vozFonte.stop(0); } catch (e) {} try { vozFonte.disconnect(); } catch (e) {} vozFonte = null; }
+  }
+  function vozAudioDesbloquear() {
+    if (!vozAudioDesbloqueado) {
+      var a = vozAudioPegar();
+      if (a) {
+        try {
+          a.src = VOZ_SILENCIO;
+          var pr = a.play();
+          if (pr && pr.then) pr.then(function () { vozAudioDesbloqueado = true; }, function () {});
+          else vozAudioDesbloqueado = true;
+        } catch (e) {}
+      }
+    }
+    var c = vozCtxPegar();
+    if (c) {
+      try {
+        if (c.state === 'suspended' && c.resume) c.resume();
+        if (!vozCtxDesbloqueado) {
+          var b = c.createBuffer(1, 1, 22050);
+          var s = c.createBufferSource();
+          s.buffer = b; s.connect(c.destination); s.start(0);
+          vozCtxDesbloqueado = true;
+        }
+      } catch (e) {}
+    }
   }
   function vozAudioParar() {
+    vozFonteParar();
     if (vozAudioEl) { try { vozAudioEl.onended = null; vozAudioEl.onerror = null; vozAudioEl.pause(); } catch (e) {} }
     if (vozAudioUrl) { try { URL.revokeObjectURL(vozAudioUrl); } catch (e) {} vozAudioUrl = null; }
   }
@@ -7783,6 +7822,13 @@ $('#caixa-fechar').addEventListener('click', fecharCaixa);
       u.lang = 'pt-BR';
       window.speechSynthesis.speak(u);
       vozDesbloqueado = true;
+    } catch (e) {}
+  }
+  function vozMotivoPintar(m) {
+    vozUltimoMotivo = m || '';
+    try {
+      var es = document.getElementById('el-status');
+      if (es && vozUltimoMotivo) es.textContent = 'Voz do aparelho (' + vozUltimoMotivo + '). A voz do Jarvis não tocou.';
     } catch (e) {}
   }
   function vozVozSalva() { try { return localStorage.getItem('brik_voz_nome') || ''; } catch (e) { return ''; } }
@@ -7824,22 +7870,49 @@ $('#caixa-fechar').addEventListener('click', fecharCaixa);
   function vozFalarEleven(limpo, seq, chave, aoTerminar) {
     vozFalaNorm = vozNorm(limpo);
     vozFalando = true;
-    var terminou = false;
+    var terminou = false, blobGuardado = null;
     function fim() {
       if (terminou) return; terminou = true;
       if (seq !== vozFalaSeq) return;
       vozFalando = false; vozFalaFimEm = Date.now();
+      if (vozUltimoMotivo) { vozUltimoMotivo = ''; try { var es = document.getElementById('el-status'); if (es) es.textContent = 'Chave salva. A IA fala com a voz do Jarvis.'; } catch (e) {} }
       if (aoTerminar) aoTerminar();
     }
-    function cair() {
+    function cair(motivo) {
       if (terminou) return;
       terminou = true;
       if (seq !== vozFalaSeq) return;
+      vozMotivoPintar(motivo || 'falhou');
       vozFalarAparelho(limpo, seq, aoTerminar);
+    }
+    function tocarBlob(blob) {
+      var a = vozAudioPegar();
+      if (!a) { cair('sem-audio'); return; }
+      vozAudioParar();
+      vozAudioUrl = URL.createObjectURL(blob);
+      a.src = vozAudioUrl;
+      a.onended = function () { fim(); };
+      a.onerror = function () { cair('audio-erro'); };
+      var pr = a.play();
+      if (pr && pr.catch) pr.catch(function () { cair('play-bloqueado'); });
+    }
+    function tocarBuffer(ab) {
+      var c = vozCtxPegar();
+      if (!c) { tocarBlob(blobGuardado); return; }
+      try {
+        if (c.state === 'suspended' && c.resume) c.resume();
+        vozFonteParar();
+        var src = c.createBufferSource();
+        src.buffer = ab;
+        src.connect(c.destination);
+        vozFonte = src;
+        src.onended = function () { if (vozFonte === src) vozFonte = null; fim(); };
+        src.start(0);
+      } catch (e) { tocarBlob(blobGuardado); }
     }
     var ctl = null, timer = null;
     try { ctl = new AbortController(); } catch (e) {}
-    if (ctl) timer = setTimeout(function () { try { ctl.abort(); } catch (e) {} }, 9000);
+    if (ctl) timer = setTimeout(function () { try { ctl.abort(); } catch (e) {} }, 15000);
     fetch('https://api.elevenlabs.io/v1/text-to-speech/' + EL_VOZ_ID + '?output_format=mp3_44100_128', {
       method: 'POST',
       headers: { 'xi-api-key': chave, 'Content-Type': 'application/json' },
@@ -7852,18 +7925,31 @@ $('#caixa-fechar').addEventListener('click', fecharCaixa);
     }).then(function (blob) {
       if (seq !== vozFalaSeq) { terminou = true; return; }
       if (!blob || !blob.size) throw new Error('el-vazio');
-      var a = vozAudioPegar();
-      if (!a) throw new Error('el-audio');
-      vozAudioParar();
-      vozAudioUrl = URL.createObjectURL(blob);
-      a.src = vozAudioUrl;
-      a.onended = function () { fim(); };
-      a.onerror = function () { cair(); };
-      var pr = a.play();
-      if (pr && pr.catch) pr.catch(function () { cair(); });
-    }).catch(function () {
+      blobGuardado = blob;
+      var c = vozCtxPegar();
+      if (c && c.decodeAudioData && blob.arrayBuffer) {
+        return blob.arrayBuffer().then(function (buf) {
+          if (seq !== vozFalaSeq) { terminou = true; return; }
+          return new Promise(function (res, rej) {
+            var ok = false;
+            try {
+              var p = c.decodeAudioData(buf, function (ab) { if (!ok) { ok = true; res(ab); } }, function (e) { if (!ok) { ok = true; rej(e); } });
+              if (p && p.then) p.then(function (ab) { if (!ok) { ok = true; res(ab); } }, function (e) { if (!ok) { ok = true; rej(e); } });
+            } catch (e) { if (!ok) { ok = true; rej(e); } }
+          });
+        }).then(function (ab) {
+          if (seq !== vozFalaSeq) { terminou = true; return; }
+          tocarBuffer(ab);
+        }).catch(function () {
+          if (seq !== vozFalaSeq) { terminou = true; return; }
+          tocarBlob(blob);
+        });
+      }
+      tocarBlob(blob);
+    }).catch(function (e) {
       if (timer) clearTimeout(timer);
-      cair();
+      var m = (e && e.name === 'AbortError') ? 'tempo' : (e && e.message ? e.message : 'rede');
+      cair(m);
     });
   }
 
@@ -8315,6 +8401,8 @@ u.rate = 0.95;
       if (vozConversa || vozOuvindo || vozPensando || vozFalando) vozPararTudo();
       else { vozConversa = true; vozIniciarOuvir(); }
     });
+    document.addEventListener('touchstart', function () { vozDesbloquear(); }, { passive: true });
+    document.addEventListener('click', function () { vozDesbloquear(); }, true);
     document.addEventListener('click', function (ev) {
       if (!vozConversa || !vozPrecisaToque || vozOuvindo || vozPensando || vozFalando) return;
       var tg = ev && ev.target;
@@ -8388,7 +8476,7 @@ u.rate = 0.95;
       var inp = document.getElementById('el-chave');
       var k = elChave();
       if (inp && !inp.value) inp.value = k;
-      if (el) el.innerHTML = k ? '<span class="voz-chave-ok">Chave salva. A IA fala com a voz do Jarvis.</span>' : 'Nenhuma chave salva ainda. A IA usa a voz do aparelho.';
+      if (el) el.innerHTML = k ? '<span class="voz-chave-ok">Chave salva. A IA fala com a voz do Jarvis.</span>' + (vozUltimoMotivo ? ' <span style="color:#f5a623">Última fala: voz do aparelho (' + vozUltimoMotivo + ').</span>' : '') : 'Nenhuma chave salva ainda. A IA usa a voz do aparelho.';
     }
     var elSalvar = document.getElementById('el-salvar');
     if (elSalvar) elSalvar.addEventListener('click', function () {

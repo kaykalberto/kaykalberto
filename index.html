@@ -5,7 +5,7 @@
 <script>
 /* atualizacao automatica: confere o index.html publicado e recarrega se houver versao nova */
 (function(){
-  var BUILD='2026-12-20-2400';
+  var BUILD='2026-12-20-2405';
   try{
     var ja=null; try{ ja=sessionStorage.getItem('brik-build-visto'); }catch(e){}
     fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(html){
@@ -5673,6 +5673,10 @@ function abrirFormItem() {
       var mudou = false;
       (lista || []).forEach(function (d) {
         if (!d || !d.id) return;
+        if (!d.anuncios || !d.anuncios.length) {
+          if (window.BRIK && window.BRIK.fbApagar) window.BRIK.fbApagar(d.id).catch(function () {});
+          return;
+        }
         var limpos = fbLimparAnuncios(d);
         if (limpos) {
           d.anuncios = limpos;
@@ -5700,10 +5704,7 @@ function abrirFormItem() {
       if (mudou) { fbSalvarPedidos(); fbRenderCards(); }
       fbPedidos.forEach(function (p) {
         if (!fbEmAndamento(p)) return;
-        if (!p.canal) {
-          p.canal = 'brik-fb-' + p.id;
-          if (window.BRIK && window.BRIK.fbAtualizar) window.BRIK.fbAtualizar(p.id, { canal: p.canal }).catch(function () {});
-        }
+        if (!p.canal) p.canal = 'brik-fb-' + p.id;
         fbOuvirCanal(p);
       });
     }).catch(function () {});

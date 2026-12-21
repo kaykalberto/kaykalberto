@@ -5,7 +5,7 @@
 <script>
 /* atualizacao automatica: confere o index.html publicado e recarrega se houver versao nova */
 (function(){
-  var BUILD='2026-12-20-2405';
+  var BUILD='2026-12-20-2410';
   try{
     var ja=null; try{ ja=sessionStorage.getItem('brik-build-visto'); }catch(e){}
     fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(html){
@@ -5558,27 +5558,51 @@ function abrirFormItem() {
     if (!p || !p.canal || fbCanais[p.id]) return;
     fbCanais[p.id] = true;
     var desde = String(Math.floor((Number(p.criadoEm) || Date.now()) / 1000));
-    function ciclo() {
+    function ativo() {
       var ped = fbAcharPedido(p.id);
-      if (!ped || ped.cancelado || ped.status === 'cancelado' || ped.status === 'anunciado' || ped.status === 'ok') {
-        fbCanais[p.id] = false; return;
-      }
-      var url = 'https://ntfy.sh/' + encodeURIComponent(ped.canal) + '/json?poll=1&since=' + encodeURIComponent(desde);
-      fetch(url, { cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (txt) {
-        String(txt || '').split('\n').forEach(function (l) {
-          if (!l.trim()) return;
-          try {
-            var j = JSON.parse(l);
-            if (j && j.event === 'message' && j.message) {
-              if (j.id) desde = String(j.id);
-              fbAplicarCanal(ped, j.message);
-            }
-          } catch (e) {}
-        });
-      }).catch(function () {}).then(function () { setTimeout(ciclo, 2000); });
+      return !!(ped && !ped.cancelado && ped.status !== 'cancelado' && ped.status !== 'anunciado' && ped.status !== 'ok');
+    }
+    function tratarLinha(l) {
+      if (!l || !l.trim()) return;
+      try {
+        var j = JSON.parse(l);
+        if (j && j.event === 'message' && j.message) {
+          if (j.id) desde = String(j.id);
+          var ped = fbAcharPedido(p.id);
+          if (ped) fbAplicarCanal(ped, j.message);
+        }
+      } catch (e) {}
+    }
+    function ciclo() {
+      if (!ativo()) { fbCanais[p.id] = false; return; }
+      var ped = fbAcharPedido(p.id);
+      var url = 'https://ntfy.sh/' + encodeURIComponent(ped.canal) + '/json?since=' + encodeURIComponent(desde);
+      var leitor = null;
+      fetch(url, { cache: 'no-store' }).then(function (r) {
+        if (!r.ok || !r.body || !r.body.getReader) throw new Error('sem stream');
+        leitor = r.body.getReader();
+        var dec = new TextDecoder();
+        var resto = '';
+        function ler() {
+          return leitor.read().then(function (x) {
+            if (x.done) return;
+            resto += dec.decode(x.value, { stream: true });
+            var partes = resto.split('\n');
+            resto = partes.pop();
+            partes.forEach(tratarLinha);
+            if (!ativo()) { try { leitor.cancel(); } catch (e) {} return; }
+            return ler();
+          });
+        }
+        return ler();
+      }).catch(function () {}).then(function () {
+        if (!ativo()) { fbCanais[p.id] = false; return; }
+        setTimeout(ciclo, 5000);
+      });
     }
     ciclo();
   }
+
   function fbRenderCards() {
     var box = document.getElementById('an-cards');
     var box2 = document.getElementById('an-lista');

@@ -5,7 +5,7 @@
 <script>
 /* atualizacao automatica: confere o index.html publicado e recarrega se houver versao nova */
 (function(){
-  var BUILD='2026-12-20-2110';
+  var BUILD='2026-12-20-2130';
   try{
     var ja=null; try{ ja=sessionStorage.getItem('brik-build-visto'); }catch(e){}
     fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(html){
@@ -881,6 +881,9 @@ body.pin-lock{overflow:hidden}
 .an-linha{display:flex;gap:8px;align-items:baseline;margin-top:4px}
 .an-linha b{font-size:13px;color:#39FF14}
 .an-linha span{font-size:12px;color:#9C9C9C;margin:0}
+.an-btns{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
+.an-btns .btn{flex:0 0 auto}
+.an-conf{font-size:12px;color:#F2F2F2;margin-right:2px}
 .at-top{display:flex;gap:12px;align-items:flex-end;margin:0 0 10px}
 .at-top img{width:72px;height:90px;object-fit:cover;border-radius:10px;background:#1A1A1A}
 .at-top .field{flex:1}
@@ -2009,6 +2012,11 @@ window.__BRIK_DB = null;
       <button class="btn primary mini" type="button" id="an-novo">+ Novo anúncio</button>
     </div>
     <div id="an-lista"></div>
+    <div id="an-editar" hidden>
+      <div class="bloco-top"><h2>Editar anúncio</h2><button class="btn ghost mini" type="button" id="an-ed-fechar">Fechar</button></div>
+      <div id="an-ed-corpo"></div>
+      <button class="btn primary fb-go" type="button" id="an-ed-salvar">Salvar alterações</button>
+    </div>
     <div id="an-escolher" hidden>
       <div class="bloco-top"><h2>Escolha o aparelho</h2><button class="btn ghost mini" type="button" id="an-todos">Anunciar todos</button></div>
       <div id="an-aparelhos"></div>
@@ -4992,6 +5000,23 @@ function abrirFormItem() {
     if (todos) todos.addEventListener('click', function () { abrirAnunciarTodos(); });
     var canc = document.getElementById('an-cancelar');
     if (canc) canc.addEventListener('click', renderAnuncios);
+    var edFechar = document.getElementById('an-ed-fechar');
+    if (edFechar) edFechar.addEventListener('click', fbFecharEditar);
+    var edSalvar = document.getElementById('an-ed-salvar');
+    if (edSalvar) edSalvar.addEventListener('click', fbSalvarEditar);
+    ['an-lista', 'an-cards'].forEach(function (cid) {
+      var cbox = document.getElementById(cid);
+      if (!cbox) return;
+      cbox.addEventListener('click', function (ev) {
+        var b = ev.target.closest('[data-an-acao]');
+        if (!b) return;
+        var acao = b.getAttribute('data-an-acao'), id = b.getAttribute('data-an-id');
+        if (acao === 'editar') fbAbrirEditar(id);
+        else if (acao === 'cancelar') { fbCancelando = id; fbRenderCards(); }
+        else if (acao === 'cancelar-nao') { fbCancelando = null; fbRenderCards(); }
+        else if (acao === 'cancelar-sim') fbCancelarPedido(id);
+      });
+    });
     var box = document.getElementById('an-aparelhos');
     if (box) box.addEventListener('click', function (ev) {
       var b = ev.target.closest('[data-an-item]');
@@ -5119,7 +5144,8 @@ function abrirFormItem() {
       if (!d) return;
       var p = fbPedidos.filter(function (x) { return x.id === id; })[0];
       if (!p) { p = { id: id }; fbPedidos.unshift(p); }
-      if (d.status) p.status = d.status;
+      if (d.cancelado) { p.cancelado = true; p.status = 'cancelado'; }
+      else if (d.status) p.status = d.status;
       if (d.progresso != null) p.progresso = d.progresso;
       if (d.mensagem) p.mensagem = d.mensagem;
       if (d.etapas) p.etapas = d.etapas;
@@ -5153,6 +5179,7 @@ function abrirFormItem() {
   }
   function fbProgresso(p) {
     if (p.status === 'anunciado' || p.status === 'ok') return { pct: 100, texto: 'Anunciado' };
+    if (p.status === 'cancelado' || p.cancelado) return { pct: 0, texto: 'Cancelado' };
     var et = fbEtapasNorm(p);
     var total = 0, feitas = 0, gr = 0, grTot = 0;
     et.forEach(function (e) {
@@ -5174,6 +5201,7 @@ function abrirFormItem() {
     fbVigia = setInterval(function () {
       var agora = Date.now();
       fbPedidos.forEach(function (p) {
+        if (p.cancelado || p.status === 'cancelado') return;
         if (p.status !== 'publicando' && p.status !== 'erro') return;
         var visto = Number(p.atualizadoEm) || Number(p._vistoEm) || Number(p.criadoEm) || 0;
         var limite = p.status === 'erro' ? 8000 : 120000;
@@ -5197,6 +5225,70 @@ function abrirFormItem() {
     fbSalvarPedidos(); fbRenderCards();
     if (window.BRIK && window.BRIK.fbAtualizar) window.BRIK.fbAtualizar(p.id, dados).catch(function () {});
   }
+  var fbEditando = null, fbCancelando = null;
+  function fbAcharPedido(id) { return fbPedidos.filter(function (x) { return String(x.id) === String(id); })[0]; }
+  function fbEmAndamento(p) {
+    if (!p || p.cancelado) return false;
+    return p.status !== 'ok' && p.status !== 'anunciado' && p.status !== 'cancelado';
+  }
+  function fbAbrirEditar(id) {
+    var p = fbAcharPedido(id); if (!p) return;
+    var box = document.getElementById('an-editar'), corpo = document.getElementById('an-ed-corpo');
+    if (!box || !corpo) return;
+    fbEditando = p.id;
+    var ads = p.anuncios || [];
+    var html = '<div class="field"><label>Valor do anúncio (R$)</label><input id="an-ed-valor" inputmode="decimal" value="' + String(num(p.valor)).replace('.', ',') + '"></div>';
+    ads.forEach(function (a, k) {
+      html += '<div class="at-ad"><h3>Anúncio ' + (k + 1) + '</h3>' +
+        '<div class="field"><label>Título</label><input id="an-ed-tit' + k + '" value="' + esc(a.titulo || '') + '"></div>' +
+        '<div class="field"><label>Descrição</label><textarea id="an-ed-desc' + k + '" rows="6">' + esc(a.descricao || '') + '</textarea></div>' +
+        '<div class="field"><label>Grupos (um por linha)</label><textarea id="an-ed-grupos' + k + '" rows="4">' + esc((a.grupos || []).join('\n')) + '</textarea></div>' +
+        '</div>';
+    });
+    corpo.innerHTML = html;
+    var lis = document.getElementById('an-lista'); if (lis) lis.hidden = true;
+    box.hidden = false;
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+  function fbFecharEditar() {
+    fbEditando = null;
+    var box = document.getElementById('an-editar'); if (box) box.hidden = true;
+    var lis = document.getElementById('an-lista'); if (lis) lis.hidden = false;
+  }
+  function fbSalvarEditar() {
+    var p = fbAcharPedido(fbEditando); if (!p) { fbFecharEditar(); return; }
+    var valor = valorDigitado(document.getElementById('an-ed-valor').value);
+    if (!(valor > 0)) { toast('Digite o valor do anúncio.'); return; }
+    var ads = p.anuncios || [];
+    var novos = [];
+    for (var k = 0; k < ads.length; k++) {
+      var t = document.getElementById('an-ed-tit' + k).value.trim();
+      var d = document.getElementById('an-ed-desc' + k).value.trim();
+      if (!t || !d) { toast('Preencha o título e a descrição do anúncio ' + (k + 1) + '.'); return; }
+      var g = fbListaGrupos(document.getElementById('an-ed-grupos' + k).value);
+      novos.push(Object.assign({}, ads[k], { titulo: t, descricao: d, valor: valor, grupos: g }));
+    }
+    var etapas = novos.map(function () { return { titulo: false, descricao: false, grupos: 0 }; });
+    var agora = Date.now();
+    var dados = { valor: valor, anuncios: novos, status: 'pendente', progresso: 0, etapas: etapas, mensagem: 'Aguardando o Jota publicar', tentativas: 0, atualizadoEm: agora };
+    Object.assign(p, dados);
+    fbSalvarPedidos();
+    if (window.BRIK && window.BRIK.fbAtualizar) window.BRIK.fbAtualizar(p.id, dados).catch(function () {});
+    fbFecharEditar();
+    fbRenderCards();
+    toast('Anúncio atualizado.');
+  }
+  function fbCancelarPedido(id) {
+    var p = fbAcharPedido(id); if (!p) return;
+    var agora = Date.now();
+    var dados = { status: 'cancelado', cancelado: true, mensagem: 'Cancelado', atualizadoEm: agora };
+    Object.assign(p, dados);
+    fbCancelando = null;
+    fbSalvarPedidos();
+    if (window.BRIK && window.BRIK.fbAtualizar) window.BRIK.fbAtualizar(p.id, dados).catch(function () {});
+    fbRenderCards();
+    toast('Anúncio cancelado.');
+  }
   function fbRenderCards() {
     var box = document.getElementById('an-cards');
     var box2 = document.getElementById('an-lista');
@@ -5209,12 +5301,26 @@ function abrirFormItem() {
       var pct = pr.pct;
       var desc = pr.texto;
       var nAds = (p.anuncios || []).length;
+      var emAnd = fbEmAndamento(p);
+      var botoes = '';
+      if (emAnd) {
+        if (fbCancelando === p.id) {
+          botoes = '<div class="an-btns"><span class="an-conf">Cancelar este anúncio?</span>' +
+            '<button class="btn ghost mini" type="button" data-an-acao="cancelar-sim" data-an-id="' + esc(p.id) + '">Sim, cancelar</button>' +
+            '<button class="btn ghost mini" type="button" data-an-acao="cancelar-nao" data-an-id="' + esc(p.id) + '">Não</button></div>';
+        } else {
+          botoes = '<div class="an-btns">' +
+            '<button class="btn ghost mini" type="button" data-an-acao="editar" data-an-id="' + esc(p.id) + '">Editar</button>' +
+            '<button class="btn ghost mini" type="button" data-an-acao="cancelar" data-an-id="' + esc(p.id) + '">Cancelar</button></div>';
+        }
+      }
       return '<div class="an-card">' +
         (p.foto ? '<img src="' + p.foto + '" alt="">' : '') +
         '<div class="an-info"><b>' + esc(p.nome + (p.gb ? ' ' + p.gb : '')) + '</b>' +
         '<span>' + nAds + ' anúncio' + (nAds > 1 ? 's' : '') + ' nesse aparelho</span>' +
         '<div class="fb-barra"><i style="width:' + pct + '%"></i></div>' +
         '<div class="an-linha"><b>' + pct + '%</b><span>' + esc(desc) + '</span></div>' +
+        botoes +
         '</div></div>';
     }).join('');
     if (box) box.innerHTML = html;
@@ -5291,6 +5397,7 @@ function abrirFormItem() {
     var escBox = document.getElementById('an-escolher'), lis = document.getElementById('an-lista');
     if (escBox) escBox.hidden = true;
     if (lis) lis.hidden = false;
+    fbFecharEditar();
     fbRenderCards();
     fbCarregarNuvem();
     fbPedidos.forEach(function (p) { if (p.status !== 'ok' && p.status !== 'anunciado') fbOuvir(p.id); });

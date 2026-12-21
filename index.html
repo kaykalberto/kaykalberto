@@ -5,7 +5,7 @@
 <script>
 /* atualizacao automatica: confere o index.html publicado e recarrega se houver versao nova */
 (function(){
-  var BUILD='2026-12-20-2200';
+  var BUILD='2026-12-20-2310';
   try{
     var ja=null; try{ ja=sessionStorage.getItem('brik-build-visto'); }catch(e){}
     fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(html){
@@ -399,6 +399,20 @@ td.num, th.num { text-align: right; white-space: nowrap; }
 .tabbar.tabbar .tab-mic svg{width:22px;height:22px;stroke-width:2}
 .tabbar.tabbar .tab-mic:active i{transform:translateY(-6px) scale(.94)}
 .tabbar.tabbar .tab-mic.is-on i{box-shadow:0 0 0 4px rgba(10,10,10,.96),0 0 22px rgba(57,255,20,.85)}
+.voz-float{position:fixed;left:12px;right:12px;bottom:calc(78px + env(safe-area-inset-bottom,0px));z-index:70;display:flex;align-items:center;gap:12px;background:#0E0E0E;border:1px solid rgba(57,255,20,.4);border-radius:18px;padding:12px 14px;box-shadow:0 12px 34px rgba(0,0,0,.6)}
+.voz-float[hidden]{display:none}
+.voz-float-mic{flex:0 0 auto;width:46px;height:46px;border-radius:50%;background:var(--bk-neon);color:#0A0A0A;display:flex;align-items:center;justify-content:center}
+.voz-float-mic svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.voz-float.is-ouvindo .voz-float-mic{animation:vozBat 1s ease-in-out infinite}
+.voz-float.is-falando .voz-float-mic{background:var(--bk-danger);color:#fff;animation:vozBat .7s ease-in-out infinite}
+.voz-float.is-pensando .voz-float-mic{animation:vozBat 1.4s ease-in-out infinite}
+@keyframes vozBat{0%,100%{transform:scale(1);box-shadow:0 0 0 0 rgba(57,255,20,.55)}50%{transform:scale(1.12);box-shadow:0 0 0 12px rgba(57,255,20,0)}}
+.voz-float-corpo{flex:1;min-width:0}
+.voz-float-status{display:block;font-size:10.5px;letter-spacing:.09em;text-transform:uppercase;color:var(--bk-neon);font-weight:700}
+.voz-float-txt{margin:3px 0 0;font-size:13px;line-height:1.35;color:var(--bk-text);overflow:hidden;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical}
+.voz-float-x{flex:0 0 auto;appearance:none;border:0;background:transparent;color:var(--bk-muted);font-size:22px;line-height:1;padding:4px 6px;cursor:pointer}
+.voz-float-aj{flex:0 0 auto;appearance:none;border:1px solid var(--bk-line);background:transparent;color:var(--bk-muted);font-size:11px;font-weight:700;letter-spacing:.04em;border-radius:10px;padding:6px 8px;cursor:pointer}
+.tabbar.tabbar .tab-mic.is-live i{animation:vozBat 1s ease-in-out infinite}
 .voz-top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:10px}
 .voz-top h1{font-size:clamp(22px,4.4vw,30px);font-weight:800;letter-spacing:-.02em}
 .voz-status{font-size:13px;color:var(--bk-muted);font-weight:600;margin-top:2px}
@@ -611,6 +625,9 @@ body.aj-aberto{overflow:hidden}
 #bloco-venda.venda-inline .field{min-width:0}
 #bloco-venda.venda-inline .field label{white-space:normal;line-height:1.25;overflow-wrap:anywhere}
 #bloco-venda.venda-inline .field input,#bloco-venda.venda-inline .field select{min-width:0;max-width:100%;box-sizing:border-box}
+#bloco-venda .field input[type="date"]{-webkit-appearance:none;appearance:none;display:block;width:100%;min-width:0;max-width:100%;box-sizing:border-box;text-align:left}
+#bloco-venda .field input[type="date"]::-webkit-date-and-time-value{min-width:0;text-align:left}
+#bloco-venda.venda-inline .field{overflow:hidden}
 #bloco-venda.venda-inline .venda-prod{flex-wrap:wrap}
 @media (min-width:761px){#bloco-venda.venda-inline .form{grid-template-columns:repeat(4,minmax(0,1fr))}}
 .parcelas{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;grid-column:1/-1}
@@ -2103,6 +2120,15 @@ window.__BRIK_DB = null;
       <button class="btn danger" type="button" id="sair-confirmar">Sair</button>
     </div>
   </div>
+</div>
+<div class="voz-float" id="voz-float" hidden>
+  <div class="voz-float-mic" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="9" y="2.5" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0"/><path d="M12 18v3.5"/><path d="M8.5 21.5h7"/></svg></div>
+  <div class="voz-float-corpo">
+    <span class="voz-float-status" id="voz-float-status">Ouvindo...</span>
+    <p class="voz-float-txt" id="voz-float-txt"></p>
+  </div>
+  <button class="voz-float-aj" type="button" id="voz-float-aj">Ajustes</button>
+  <button class="voz-float-x" type="button" id="voz-float-x" aria-label="Fechar">×</button>
 </div>
 <nav class="tabbar" role="tablist" aria-label="Seções do painel">
   <button class="tab is-on" data-view="brique" role="tab" aria-selected="true" aria-label="Brik">
@@ -5048,7 +5074,9 @@ function abrirFormItem() {
   var FB_GRUPOS_KEY = 'brik_fb_grupos', FB_PEDIDOS_KEY = 'brik_fb_pedidos';
   var fbPedidos = [];
   try { fbPedidos = JSON.parse(localStorage.getItem(FB_PEDIDOS_KEY) || '[]') || []; } catch (e) { fbPedidos = []; }
+  fbPedidos.forEach(function (p) { p._vistoEm = Date.now(); });
   var fbOuvindo = {};
+  function fbEtapaNova() { return { titulo: false, imei: false, descricao: false, grupos: 0 }; }
   function fbSalvarPedidos() {
     try {
       var leve = fbPedidos.slice(0, 30).map(function (p) {
@@ -5136,9 +5164,11 @@ function abrirFormItem() {
       anuncios: anuncios,
       status: 'pendente',
       progresso: 0,
-      etapas: anuncios.map(function () { return { titulo: false, descricao: false, grupos: 0 }; }),
+      etapas: anuncios.map(function () { return fbEtapaNova(); }),
       tentativas: 0,
       atualizadoEm: Date.now(),
+      pedidoEm: Date.now(),
+      origem: 'painel',
       mensagem: 'Aguardando o Jota publicar',
       criadoEm: Date.now()
     };
@@ -5167,7 +5197,8 @@ function abrirFormItem() {
       if (d.etapas) p.etapas = d.etapas;
       if (d.atualizadoEm) p.atualizadoEm = d.atualizadoEm;
       if (d.tentativas != null) p.tentativas = d.tentativas;
-      if (d.anuncios && !p.anuncios) p.anuncios = d.anuncios;
+      if (d.anuncios && d.anuncios.length) p.anuncios = d.anuncios;
+      if (d.valor != null && d.valor !== p.valor) p.valor = d.valor;
       if (d.nome && !p.nome) p.nome = d.nome;
       if (d.gb && !p.gb) p.gb = d.gb;
       if (d.foto && !p.foto) p.foto = d.foto;
@@ -5184,8 +5215,11 @@ function abrirFormItem() {
     for (var i = 0; i < ads.length; i++) {
       var g = (ads[i].grupos || []).length;
       var e = et[i] || {};
+      var temImei = Object.prototype.hasOwnProperty.call(e, 'imei');
       out.push({
         titulo: !!e.titulo,
+        imei: !!e.imei,
+        temImei: temImei,
         descricao: !!e.descricao,
         grupos: Math.max(0, Math.min(g, Number(e.grupos) || 0)),
         totalGrupos: g
@@ -5199,8 +5233,8 @@ function abrirFormItem() {
     var et = fbEtapasNorm(p);
     var total = 0, feitas = 0, gr = 0, grTot = 0;
     et.forEach(function (e) {
-      total += 2 + e.totalGrupos;
-      feitas += (e.titulo ? 1 : 0) + (e.descricao ? 1 : 0) + e.grupos;
+      total += 2 + (e.temImei ? 1 : 0) + e.totalGrupos;
+      feitas += (e.titulo ? 1 : 0) + (e.temImei && e.imei ? 1 : 0) + (e.descricao ? 1 : 0) + e.grupos;
       gr += e.grupos; grTot += e.totalGrupos;
     });
     if (!total) return { pct: 0, texto: p.mensagem || 'Aguardando o Jota publicar' };
@@ -5219,8 +5253,8 @@ function abrirFormItem() {
       fbPedidos.forEach(function (p) {
         if (p.cancelado || p.status === 'cancelado') return;
         if (p.status !== 'publicando' && p.status !== 'erro') return;
-        var visto = Number(p.atualizadoEm) || Number(p._vistoEm) || Number(p.criadoEm) || 0;
-        var limite = p.status === 'erro' ? 8000 : 120000;
+        var visto = Math.max(Number(p.atualizadoEm) || 0, Number(p._vistoEm) || 0, Number(p.criadoEm) || 0);
+        var limite = p.status === 'erro' ? 8000 : 300000;
         if (agora - visto < limite) return;
         fbReiniciar(p);
       });
@@ -5228,15 +5262,19 @@ function abrirFormItem() {
   }
   function fbReiniciar(p) {
     var ads = p.anuncios || [];
-    var etapas = ads.map(function () { return { titulo: false, descricao: false, grupos: 0 }; });
+    var atuais = fbEtapasNorm(p);
+    var etapas = ads.map(function (a, i) {
+      var e = atuais[i] || {};
+      return { titulo: !!e.titulo, imei: !!e.imei, descricao: !!e.descricao, grupos: Number(e.grupos) || 0 };
+    });
     var tent = (Number(p.tentativas) || 0) + 1;
     var agora = Date.now();
     var dados = {
-      status: 'pendente', progresso: 0, etapas: etapas,
-      mensagem: 'Reiniciando do começo (tentativa ' + tent + ')',
+      status: 'pendente', etapas: etapas,
+      mensagem: 'Retomando de onde parou (tentativa ' + tent + ')',
       tentativas: tent, atualizadoEm: agora
     };
-    p.status = 'pendente'; p.progresso = 0; p.etapas = etapas;
+    p.status = 'pendente'; p.etapas = etapas;
     p.mensagem = dados.mensagem; p.tentativas = tent; p.atualizadoEm = agora; p._vistoEm = agora;
     fbSalvarPedidos(); fbRenderCards();
     if (window.BRIK && window.BRIK.fbAtualizar) window.BRIK.fbAtualizar(p.id, dados).catch(function () {});
@@ -5284,7 +5322,7 @@ function abrirFormItem() {
       var g = fbListaGrupos(document.getElementById('an-ed-grupos' + k).value);
       novos.push(Object.assign({}, ads[k], { titulo: t, descricao: d, valor: valor, grupos: g }));
     }
-    var etapas = novos.map(function () { return { titulo: false, descricao: false, grupos: 0 }; });
+    var etapas = novos.map(function () { return fbEtapaNova(); });
     var agora = Date.now();
     var dados = { valor: valor, anuncios: novos, status: 'pendente', progresso: 0, etapas: etapas, mensagem: 'Aguardando o Jota publicar', tentativas: 0, atualizadoEm: agora };
     Object.assign(p, dados);
@@ -5412,7 +5450,7 @@ function abrirFormItem() {
           if (window.BRIK.fbAtualizar) window.BRIK.fbAtualizar(d.id, { anuncios: limpos }).catch(function () {});
         }
         if (!d.etapas && d.status === 'pendente') {
-          var z = (d.anuncios || []).map(function () { return { titulo: false, descricao: false, grupos: 0 }; });
+          var z = (d.anuncios || []).map(function () { return fbEtapaNova(); });
           d.etapas = z;
           if (window.BRIK.fbAtualizar) window.BRIK.fbAtualizar(d.id, { etapas: z, progresso: 0, atualizadoEm: Date.now() }).catch(function () {});
         }
@@ -5432,6 +5470,14 @@ function abrirFormItem() {
       });
       if (mudou) { fbSalvarPedidos(); fbRenderCards(); }
     }).catch(function () {});
+  }
+  function fbRetomar() {
+    var tem = false;
+    fbPedidos.forEach(function (p) {
+      p._vistoEm = Date.now();
+      if (fbEmAndamento(p)) { tem = true; fbOuvir(p.id); }
+    });
+    if (tem) { fbSalvarPedidos(); fbRenderCards(); fbCarregarNuvem(); }
   }
   function renderAnuncios() {
     var escBox = document.getElementById('an-escolher'), lis = document.getElementById('an-lista');
@@ -5464,6 +5510,14 @@ function abrirFormItem() {
     escBox.hidden = false;
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
+  var FB_JOTA_WHATS = '5594981776862';
+  function fbAbrirWhatsJota(nome) {
+    var msg = 'anunciar ' + String(nome || 'produto').trim();
+    var url = 'https://wa.me/' + FB_JOTA_WHATS + '?text=' + encodeURIComponent(msg);
+    var w = null;
+    try { w = window.open(url, '_blank'); } catch (e) {}
+    if (!w) { try { window.location.href = url; } catch (e) {} }
+  }
   function fbAnunciarItem() {
     if (!fbItem) return;
     var valor = valorDigitado(document.getElementById('fb-valor').value);
@@ -5488,6 +5542,7 @@ function abrirFormItem() {
           btn.disabled = false; btn.textContent = 'Anunciar';
           irPara('anuncios');
           fbRenderCards();
+          fbAbrirWhatsJota(doc.nome);
         });
       });
     }).catch(function () {
@@ -5980,7 +6035,7 @@ function abrirFormItem() {
   /* ── navegação ── */
   function irPara(v) {
     if (document.body.classList.contains('aj-aberto')) ajFechar();
-    if (v !== 'voz' && typeof vozSair === 'function') vozSair();
+    if (v !== 'voz' && typeof vozSair === 'function' && abaAtual() === 'voz') vozSair();
     $$('.tab').forEach(function (b) {
       var on = b.getAttribute('data-view') === v;
       b.classList.toggle('is-on', on);
@@ -7224,17 +7279,28 @@ $('#caixa-fechar').addEventListener('click', fecharCaixa);
 
   function vozStatus(txt, live) {
     var el = document.getElementById('voz-status');
-    if (!el) return;
-    el.textContent = txt;
-    el.classList.toggle('is-live', !!live);
+    if (el) { el.textContent = txt; el.classList.toggle('is-live', !!live); }
+    var fs = document.getElementById('voz-float-status');
+    if (fs) fs.textContent = txt;
+    var fl = document.getElementById('voz-float');
+    if (fl) {
+      fl.classList.toggle('is-ouvindo', !!live && /Ouvindo/i.test(txt));
+      fl.classList.toggle('is-falando', !!live && /Falando/i.test(txt));
+      fl.classList.toggle('is-pensando', !!live && /Pensando/i.test(txt));
+    }
   }
   function vozTransc(txt, vazio) {
     var el = document.getElementById('voz-transc');
-    if (!el) return;
-    el.textContent = txt || 'A transcrição aparece aqui.';
-    el.classList.toggle('is-vazio', !!vazio || !txt);
+    if (el) {
+      el.textContent = txt || 'A transcrição aparece aqui.';
+      el.classList.toggle('is-vazio', !!vazio || !txt);
+    }
+    var ft = document.getElementById('voz-float-txt');
+    if (ft && txt) ft.textContent = txt;
   }
   function vozAdd(cls, html) {
+    var ft = document.getElementById('voz-float-txt');
+    if (ft) ft.textContent = String(html).replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
     var box = document.getElementById('voz-chat');
     if (!box) return null;
     var d = document.createElement('div');
@@ -7248,26 +7314,83 @@ $('#caixa-fechar').addEventListener('click', fecharCaixa);
 
   var vozConversa = false, vozFalando = false, vozTimer = null, vozFalaSeq = 0, vozSemFala = 0;
 
+  var vozVozes = [], vozDesbloqueado = false;
+  function vozCarregarVozes() {
+    if (!window.speechSynthesis) return;
+    try { vozVozes = window.speechSynthesis.getVoices() || []; } catch (e) { vozVozes = []; }
+  }
+  if (window.speechSynthesis) {
+    vozCarregarVozes();
+    try { window.speechSynthesis.addEventListener('voiceschanged', vozCarregarVozes); } catch (e) {}
+    try { window.speechSynthesis.onvoiceschanged = vozCarregarVozes; } catch (e) {}
+  }
+  function vozDesbloquear() {
+    if (!window.speechSynthesis || vozDesbloqueado) return;
+    try {
+      var u = new SpeechSynthesisUtterance(' ');
+      u.volume = 0;
+      u.lang = 'pt-BR';
+      window.speechSynthesis.speak(u);
+      vozDesbloqueado = true;
+    } catch (e) {}
+  }
+  function vozEscolherVoz() {
+    var vs = [];
+    try { vs = window.speechSynthesis.getVoices() || []; } catch (e) {}
+    if (!vs.length) vs = vozVozes || [];
+    if (!vs.length) return null;
+    var ptbr = null, pt = null;
+    for (var i = 0; i < vs.length; i++) {
+      var v = vs[i], l = String(v.lang || '').replace('_', '-').toLowerCase();
+      if (l === 'pt-br') {
+        if (/luciana|francisca|fernanda|maria|google/i.test(v.name || '')) return v;
+        if (!ptbr) ptbr = v;
+      } else if (l.indexOf('pt') === 0 && !pt) pt = v;
+    }
+    return ptbr || pt;
+  }
   function vozFalarTexto(txt, aoTerminar) {
     var seq = ++vozFalaSeq;
     if (!vozFalar || !window.speechSynthesis || !txt) { if (aoTerminar) aoTerminar(); return; }
-    try {
-      window.speechSynthesis.cancel();
-      var u = new SpeechSynthesisUtterance(String(txt));
+    var ss = window.speechSynthesis;
+    var limpo = String(txt).replace(/\s+/g, ' ').trim();
+    if (!limpo) { if (aoTerminar) aoTerminar(); return; }
+    try { ss.cancel(); } catch (e) {}
+    var partes = [];
+    while (limpo.length > 170) {
+      var corte = limpo.lastIndexOf(' ', 170);
+      if (corte < 60) corte = 170;
+      partes.push(limpo.slice(0, corte));
+      limpo = limpo.slice(corte).trim();
+    }
+    if (limpo) partes.push(limpo);
+    vozFalando = true;
+    var idx = 0;
+    function falarProxima() {
+      if (seq !== vozFalaSeq) return;
+      if (idx >= partes.length) { vozFalando = false; if (aoTerminar) aoTerminar(); return; }
+      var pedaco = partes[idx++];
+      var u = new SpeechSynthesisUtterance(pedaco);
       u.lang = 'pt-BR';
-      u.rate = 1.05;
-      var vs = window.speechSynthesis.getVoices() || [];
-      for (var i = 0; i < vs.length; i++) { if (/pt[-_]BR/i.test(vs[i].lang)) { u.voice = vs[i]; break; } }
-      vozFalando = true;
-      var fim = function () {
-        if (seq !== vozFalaSeq) return;
-        vozFalando = false;
-        if (aoTerminar) aoTerminar();
-      };
-      u.onend = fim;
-      u.onerror = fim;
-      window.speechSynthesis.speak(u);
-    } catch (e) { vozFalando = false; if (aoTerminar) aoTerminar(); }
+      u.rate = 1;
+      u.pitch = 1;
+      u.volume = 1;
+      var v = vozEscolherVoz();
+      if (v) u.voice = v;
+      var avancou = false;
+      var prox = function () { if (avancou) return; avancou = true; falarProxima(); };
+      u.onend = prox;
+      u.onerror = prox;
+      try { ss.resume(); } catch (e) {}
+      try { ss.speak(u); } catch (e) { prox(); return; }
+      setTimeout(function () {
+        if (seq !== vozFalaSeq || avancou) return;
+        var falando = false;
+        try { falando = ss.speaking || ss.pending; } catch (e) {}
+        if (!falando) prox();
+      }, Math.max(3000, pedaco.length * 110));
+    }
+    setTimeout(falarProxima, 80);
   }
 
   function vozCalar() {
@@ -7279,6 +7402,14 @@ $('#caixa-fechar').addEventListener('click', fecharCaixa);
   function vozMicPintar(on) {
     var b = document.getElementById('voz-mic');
     if (b) b.classList.toggle('is-live', !!on);
+    var mb = document.getElementById('abrir-voz');
+    if (mb) mb.classList.toggle('is-live', !!on);
+  }
+  function vozFloatMostrar(on) {
+    var fl = document.getElementById('voz-float');
+    if (fl) fl.hidden = !on;
+    var mb = document.getElementById('abrir-voz');
+    if (mb) mb.classList.toggle('is-on', !!on);
   }
 
   function vozAgendarOuvir(ms) {
@@ -7286,7 +7417,6 @@ $('#caixa-fechar').addEventListener('click', fecharCaixa);
     vozTimer = setTimeout(function () {
       vozTimer = null;
       if (!vozConversa) return;
-      if (abaAtual() !== 'voz') return;
       if (vozOuvindo || vozPensando || vozFalando) return;
       vozIniciarOuvir();
     }, ms || 300);
@@ -7349,7 +7479,7 @@ $('#caixa-fechar').addEventListener('click', fecharCaixa);
       if (enviado) return;
       var t = finalTxt.trim();
       if (t) { enviado = true; finalTxt = ''; vozTransc(t, false); vozEnviar(t); return; }
-      if (vozConversa && abaAtual() === 'voz' && !vozPensando) {
+      if (vozConversa && !vozPensando) {
         if (vozSemFala >= 4) { vozSemFala = 0; vozConversa = false; vozStatus('Toque no microfone para falar de novo.'); return; }
         vozAgendarOuvir(300);
         return;
@@ -7370,6 +7500,7 @@ $('#caixa-fechar').addEventListener('click', fecharCaixa);
     vozConversa = false;
     vozPararOuvir();
     vozCalar();
+    vozFloatMostrar(false);
     vozStatus('Toque no microfone e fale.');
   }
 
@@ -7379,8 +7510,7 @@ $('#caixa-fechar').addEventListener('click', fecharCaixa);
     if (vozOuvindo && vozRec) { try { vozRec.abort(); } catch (e) {} }
     vozOuvindo = false; vozMicPintar(false);
     vozCalar();
-    var mb = document.getElementById('abrir-voz');
-    if (mb) mb.classList.remove('is-on');
+    vozFloatMostrar(false);
   }
 
   function vozEnviar(texto) {
@@ -7402,7 +7532,7 @@ $('#caixa-fechar').addEventListener('click', fecharCaixa);
       vozAdd('ia', vozEsc(resp));
       vozStatus('Falando...', true);
       vozFalarTexto(resp, function () {
-        if (vozConversa && abaAtual() === 'voz') { vozStatus('Ouvindo... fale agora.', true); vozAgendarOuvir(250); }
+        if (vozConversa) { vozStatus('Ouvindo... fale agora.', true); vozAgendarOuvir(250); }
         else vozStatus('Toque no microfone e fale.');
       });
       vozTratarAcao(j);
@@ -7426,7 +7556,7 @@ $('#caixa-fechar').addEventListener('click', fecharCaixa);
         vozAdd('erro', 'Não consegui falar com a IA agora. Confira a internet e tente de novo.' + det);
         vozStatus('Sem resposta da IA.');
       }
-      if (vozConversa && abaAtual() === 'voz') vozAgendarOuvir(1200);
+      if (vozConversa) vozAgendarOuvir(1200);
     });
   }
 
@@ -7508,6 +7638,7 @@ $('#caixa-fechar').addEventListener('click', fecharCaixa);
           fbGuardarPedido(doc);
           irPara('anuncios');
           fbRenderCards();
+          fbAbrirWhatsJota(doc.nome);
           toast('Anúncio enviado.');
         });
       });
@@ -7563,18 +7694,28 @@ $('#caixa-fechar').addEventListener('click', fecharCaixa);
       : 'A IA usa a chave grátis do Google Gemini. <button class="btn ghost mini" type="button" data-voz-chave>Colocar a chave</button>';
   }
 
-  function vozAbrir() {
+  function vozAbrirTela() {
     var atual = abaAtual();
     if (atual !== 'voz') vozVoltar = atual;
     irPara('voz');
-    var mb = document.getElementById('abrir-voz');
-    if (mb) mb.classList.add('is-on');
     vozAjudaPintar();
-    vozStatus('Toque no microfone e fale.');
     if (!iaChave()) {
       vozAdd('erro', 'Ainda falta a chave grátis da IA. Toque em <b>Colocar a chave</b> aqui embaixo: o passo a passo está lá.');
     }
+  }
+
+  function vozIniciarFlutuante() {
     vozConversa = true;
+    vozFloatMostrar(true);
+    var ft = document.getElementById('voz-float-txt');
+    if (ft) ft.textContent = '';
+    if (!iaChave()) {
+      vozConversa = false;
+      vozStatus('Sem chave da IA.');
+      if (ft) ft.textContent = 'Falta colar a chave grátis da IA. Abra Ajustes e toque em Chave da IA.';
+      return;
+    }
+    vozStatus('Ouvindo... fale agora.', true);
     vozIniciarOuvir();
   }
 
@@ -7594,18 +7735,20 @@ $('#caixa-fechar').addEventListener('click', fecharCaixa);
   (function () {
     var mb = document.getElementById('abrir-voz');
     if (mb) mb.addEventListener('click', function () {
-      if (abaAtual() === 'voz') {
-        if (vozConversa || vozOuvindo || vozPensando || vozFalando) vozPararTudo();
-        else { vozConversa = true; vozIniciarOuvir(); }
-        return;
-      }
-      vozAbrir();
+      if (vozConversa || vozOuvindo || vozPensando || vozFalando) { vozPararTudo(); return; }
+      vozDesbloquear();
+      vozIniciarFlutuante();
     });
     var mic = document.getElementById('voz-mic');
     if (mic) mic.addEventListener('click', function () {
+      vozDesbloquear();
       if (vozConversa || vozOuvindo || vozPensando || vozFalando) vozPararTudo();
       else { vozConversa = true; vozIniciarOuvir(); }
     });
+    var fx = document.getElementById('voz-float-x');
+    if (fx) fx.addEventListener('click', function () { vozPararTudo(); });
+    var faj = document.getElementById('voz-float-aj');
+    if (faj) faj.addEventListener('click', function () { vozAbrirTela(); });
     var fec = document.getElementById('voz-fechar');
     if (fec) fec.addEventListener('click', vozFecharTela);
     var form = document.getElementById('voz-form');
@@ -7686,6 +7829,7 @@ $('#caixa-fechar').addEventListener('click', fecharCaixa);
   renderImei();
   atualizarResImei();
   retomarPedidoImei();
+  fbRetomar();
   calc();
 };
 </script>

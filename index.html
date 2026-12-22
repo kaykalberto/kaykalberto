@@ -5,7 +5,7 @@
 <script>
 /* atualizacao automatica: confere o index.html publicado e recarrega se houver versao nova */
 (function(){
-  var BUILD='2026-12-22-2315';
+  var BUILD='2026-12-22-2400';
   try{
     var ja=null, n=0;
     try{ ja=sessionStorage.getItem('brik-build-visto'); n=Number(sessionStorage.getItem('brik-build-tent')||0); }catch(e){}
@@ -797,7 +797,7 @@ textarea:focus{outline:none;border-color:var(--bk-neon)}
 .emp-total{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;margin:0 0 9px;border:1px solid var(--bk-line);border-radius:12px;background:var(--bk-surface);font-size:12.5px;color:var(--bk-muted)}
 .emp-total b{color:var(--bk-neon);font-size:15px;font-variant-numeric:tabular-nums}
 .item-det{display:grid;grid-template-columns:minmax(0,2.2fr) repeat(3,minmax(0,1fr)) minmax(0,210px);gap:12px;align-items:center;padding:12px 14px 14px;border-top:1px solid var(--bk-line)}
-.item-det[hidden]{display:none}
+.item-det[hidden]{display:none!important}
 .item-det .name{cursor:pointer}
 .det-chev{color:#39FF14;font-size:12px;margin-left:4px}
 .item.is-open .item-det{border-top:0}
@@ -914,7 +914,22 @@ body.pin-lock{overflow:hidden}
 .ct-bar{height:8px;background:#1A1A1A;border-radius:999px;overflow:hidden}
 .ct-bar i{display:block;height:100%;width:0;background:#39FF14;transition:width .2s}
 .ct-prog small{display:block;font-size:12px;color:#9A9A9A;margin-top:6px}
-.ct-acoes{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 10px}
+.ct-acoes{display:flex;gap:6px;flex-wrap:nowrap;margin:0 0 10px}
+.ct-btn{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;background:#121212;border:1px solid #2A2A2A;border-radius:10px;padding:8px 4px;color:#EDEDED;font:inherit;font-size:10.5px;font-weight:700;line-height:1.1;text-align:center;cursor:pointer}
+.ct-btn svg{width:20px;height:20px;fill:none;stroke:#39FF14;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.ct-btn:disabled{opacity:.4}
+.ct-btn.primary{border-color:rgba(57,255,20,.5);background:rgba(57,255,20,.08)}
+.ct-foto{width:52px;height:52px;border-radius:10px;object-fit:cover;background:#1A1A1A;flex:0 0 auto}
+.ct-foto.vazia{display:flex;align-items:center;justify-content:center;color:#555;font-size:10px}
+.ct-card{display:flex;align-items:center;gap:10px}
+.ct-info{flex:1 1 auto;min-width:0}
+.ct-info b.ct-nome{display:block;font-size:13.5px;overflow-wrap:anywhere}
+.ct-vals{display:flex;align-items:center;gap:10px;margin-top:6px;flex-wrap:wrap}
+.ct-custo{font-size:11.5px;color:#9A9A9A}
+.ct-custo b{color:#EDEDED;font-size:12.5px}
+.ct-venda{display:flex;align-items:center;gap:5px;font-size:11.5px;color:#9A9A9A}
+.ct-venda input{width:92px;background:#0A0A0A;border:1px solid #2A2A2A;border-radius:8px;color:#39FF14;font:inherit;font-size:13px;font-weight:700;padding:5px 7px;text-align:right}
+.ct-venda input:focus{outline:none;border-color:#39FF14}
 .ct-lista{display:flex;flex-direction:column;gap:10px}
 .ct-card{background:#121212;border:1px solid #262626;border-radius:12px;padding:10px}
 .ct-nome{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
@@ -931,9 +946,7 @@ body.pin-lock{overflow:hidden}
 .ct-link{background:#121212;border:1px solid #39FF14;border-radius:12px;padding:10px;margin:0 0 10px}
 .ct-link-t{font-size:11px;letter-spacing:.6px;color:#39FF14;font-weight:800}
 .ct-link-u{font:12px ui-monospace,monospace;color:#EDEDED;word-break:break-all;margin:6px 0 8px;user-select:all;-webkit-user-select:all}
-.ct-acoes{flex-direction:column}
-.ct-acoes .btn{width:100%}
-.ct-grande{min-height:48px;font-size:15px;font-weight:800}
+.ct-link-u{cursor:pointer}
 
 /* ── caixa para empréstimos no formato do caixa do brique ── */
 .caixa-hero>small{display:block;color:var(--bk-muted);font-size:11px;margin-top:7px}
@@ -1023,7 +1036,7 @@ body.pin-lock{overflow:hidden}
 .av-nota{font-size:11.5px;color:var(--bk-muted);margin-top:8px;line-height:1.45}
 
 #item-novo{display:flex;width:100%}
-#abrir-avancado{display:flex;width:100%;margin-top:10px;margin-bottom:20px}
+.dash-av-btn{flex:0 0 auto;width:34px;height:34px;border-radius:999px}
 .list-head{margin-top:0}
 
 /* ── dashboard (visual do print) ── */
@@ -1037,7 +1050,7 @@ body.pin-lock{overflow:hidden}
 .dash-btn{appearance:none;width:36px;height:36px;border-radius:11px;border:1px solid var(--bk-line);background:var(--bk-surface-2);color:var(--bk-muted);display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
 .dash-btn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .dash-btn.is-neon{background:var(--bk-neon);border-color:var(--bk-neon);color:#0A0A0A;box-shadow:0 0 16px rgba(57,255,20,.35)}
-.dash-filtro{position:relative;display:flex;margin:0 0 10px}
+.dash-filtro{position:relative;display:flex;align-items:center;gap:8px;margin:0 0 10px}
 .dash-fbtn{appearance:none;display:inline-flex;align-items:center;gap:6px;border:1px solid var(--bk-line);background:var(--bk-surface);color:var(--bk-text);font-size:12px;font-weight:700;padding:8px 12px;border-radius:999px;cursor:pointer;line-height:1.2}
 .dash-fbtn .dash-fcar{font-size:10px;color:var(--bk-muted);transition:transform .15s}
 .dash-fbtn[aria-expanded="true"] .dash-fcar{transform:rotate(180deg)}
@@ -1078,11 +1091,11 @@ body.pin-lock{overflow:hidden}
 /* card do aparelho: visual limpo e moderno */
 .item.item-col{border-radius:16px;background:linear-gradient(180deg,#151515 0%,#0F0F0F 100%)}
 .item.item-col.is-open{border-color:rgba(57,255,20,.35);box-shadow:0 10px 28px rgba(0,0,0,.45)}
-.item-det:not(.det-receber){display:flex;flex-direction:column;gap:12px;padding:0 14px 14px;border-top:0}
-.item-det:not(.det-receber) .name{display:flex;align-items:center;gap:10px;padding:12px 0 0;border-top:1px solid var(--bk-line)}
-.item-det:not(.det-receber) .name .txt{flex:1 1 auto;min-width:0}
-.item-det:not(.det-receber) .name b{font-size:16px;font-weight:700;letter-spacing:-.01em}
-.item-det:not(.det-receber) .name small{display:block;color:var(--bk-muted);font-size:12px;margin-top:3px;line-height:1.45}
+.item-det.det-item{display:flex;flex-direction:column;gap:12px;padding:0 14px 14px;border-top:0}
+.item-det.det-item .name{display:flex;align-items:center;gap:10px;padding:12px 0 0;border-top:1px solid var(--bk-line)}
+.item-det.det-item .name .txt{flex:1 1 auto;min-width:0}
+.item-det.det-item .name b{font-size:16px;font-weight:700;letter-spacing:-.01em}
+.item-det.det-item .name small{display:block;color:var(--bk-muted);font-size:12px;margin-top:3px;line-height:1.45}
 .det-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .det-stats .cell{background:var(--bk-surface-2);border:1px solid var(--bk-line);border-radius:12px;padding:9px 8px;text-align:center;min-width:0}
 .det-stats .cell span{display:block;font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:var(--bk-muted);font-weight:700}
@@ -1098,8 +1111,14 @@ body.pin-lock{overflow:hidden}
 .det-share .falta{text-align:center;width:100%}
 .det-acoes{display:flex;gap:8px;width:100%}
 .det-acoes .btn{flex:1 1 0;min-width:0;min-height:40px}
-.item-det:not(.det-receber) .acts-item{margin-top:0;gap:10px}
-.item-det:not(.det-receber) .btn.vender{width:100%;min-height:50px;border-radius:12px;font-size:14px}
+.item-det.det-item .acts-item{margin-top:0;gap:10px}
+.item-det.det-item .btn.vender{width:100%;min-height:50px;border-radius:12px;font-size:14px}
+.det-pills{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:6px}
+.det-ficha{display:flex;flex-wrap:wrap;gap:6px}
+.fchip{display:inline-flex;align-items:center;font-size:11.5px;font-weight:600;color:var(--bk-text);background:var(--bk-surface-2);border:1px solid var(--bk-line);border-radius:999px;padding:4px 10px;line-height:1.25}
+.fchip.ok{color:var(--bk-neon);border-color:rgba(57,255,20,.3);background:rgba(57,255,20,.08)}
+.fchip.bad{color:var(--bk-danger);border-color:rgba(255,92,92,.35);background:rgba(255,92,92,.08)}
+.fchip.wide{flex:1 1 100%;border-radius:10px;font-weight:500;color:var(--bk-muted);white-space:normal;overflow-wrap:anywhere}
 </style>
 </head>
 <body>
@@ -1534,6 +1553,7 @@ window.__BRIK_DB = null;
       </div>
       <div class="dash-filtro" id="dash-pills">
         <button class="dash-fbtn" type="button" id="dash-fbtn" aria-haspopup="true" aria-expanded="false">Últimos 30 dias <span class="dash-fcar">▾</span></button>
+        <button class="dash-btn dash-av-btn" type="button" id="abrir-avancado" aria-label="Painel avançado" title="Painel avançado"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></svg></button>
         <div class="dash-fmenu" id="dash-fmenu" hidden>
           <button class="dash-pill" type="button" data-p="hoje">Hoje</button>
           <button class="dash-pill" type="button" data-p="ontem">Ontem</button>
@@ -1611,7 +1631,6 @@ window.__BRIK_DB = null;
 
     <button class="btn primary" type="button" id="item-novo">+ Cadastrar produto</button>
 
-    <button class="btn ghost" type="button" id="abrir-avancado">Painel avançado</button>
 
     <div class="bloco" id="bloco-categoria" hidden>
       <div class="bloco-top">
@@ -3454,20 +3473,20 @@ window.__brikStart = function () {
       var foto = (i.fotos && i.fotos.length)
         ? '<img class="thumb" src="' + i.fotos[0] + '" alt="Foto de ' + esc(i.nome) + '" data-foto="' + i.id + '">'
         : '<span class="thumb vazio"></span>';
-      var specs = [];
-      if (i.gb) specs.push(esc(i.gb));
-      if (i.bateria === 'abaixo') specs.push('bateria abaixo de 40%');
-      else if (i.bateria) specs.push('bateria ' + esc(i.bateria) + '%');
-      specs.push(itemQtd(i) + ' un');
-      var flags = [];
-      if (i.trocado === 'sim') flags.push('trocado: ' + esc(i.trocadoDesc || 'sim'));
-      if (i.quebrado === 'sim') flags.push('quebrado: ' + esc(i.quebradoDesc || 'sim'));
-      if (i.faceid) flags.push('Face ID ' + (i.faceid === 'sim' ? 'ok' : 'ruim'));
-      if (i.chip) flags.push('chip ' + (i.chip === 'sim' ? 'ok' : 'ruim'));
-      if (i.wifi) flags.push('Wi-Fi ' + (i.wifi === 'sim' ? 'ok' : 'ruim'));
-      if (i.caixa) flags.push(i.caixa === 'sim' ? 'com caixa' : 'sem caixa');
-      if (i.origem) flags.push('origem: ' + esc(i.origem));
-      if (i.imei) flags.push('IMEI ' + esc(i.imei) + (i.imeiData ? ' · ' + dataBR(i.imeiData) : ''));
+      var chips = [];
+      if (i.gb) chips.push('<span class="fchip">' + esc(i.gb) + '</span>');
+      if (i.bateria === 'abaixo') chips.push('<span class="fchip bad">bateria abaixo de 40%</span>');
+      else if (i.bateria) chips.push('<span class="fchip">bateria ' + esc(i.bateria) + '%</span>');
+      chips.push('<span class="fchip">' + itemQtd(i) + ' un</span>');
+      if (i.faceid) chips.push('<span class="fchip ' + (i.faceid === 'sim' ? 'ok' : 'bad') + '">Face ID ' + (i.faceid === 'sim' ? 'ok' : 'ruim') + '</span>');
+      if (i.chip) chips.push('<span class="fchip ' + (i.chip === 'sim' ? 'ok' : 'bad') + '">chip ' + (i.chip === 'sim' ? 'ok' : 'ruim') + '</span>');
+      if (i.wifi) chips.push('<span class="fchip ' + (i.wifi === 'sim' ? 'ok' : 'bad') + '">Wi-Fi ' + (i.wifi === 'sim' ? 'ok' : 'ruim') + '</span>');
+      if (i.caixa) chips.push('<span class="fchip">' + (i.caixa === 'sim' ? 'com caixa' : 'sem caixa') + '</span>');
+      if (i.origem) chips.push('<span class="fchip">origem: ' + esc(i.origem) + '</span>');
+      var chipsWide = [];
+      if (i.trocado === 'sim') chipsWide.push('<span class="fchip wide">trocado: ' + esc(i.trocadoDesc || 'sim') + '</span>');
+      if (i.quebrado === 'sim') chipsWide.push('<span class="fchip wide bad">quebrado: ' + esc(i.quebradoDesc || 'sim') + '</span>');
+      if (i.imei) chipsWide.push('<span class="fchip wide">IMEI ' + esc(i.imei) + (i.imeiData ? ' · ' + dataBR(i.imeiData) : '') + '</span>');
       var imeiPill = i.imei ? '<span class="pill ' + sitClasse(i.imeiSit || 'nao') + '">' + sitRotulo(i.imeiSit || 'nao') + '</span> ' : '';
       var aberto = !!itensAbertos[i.id];
       return '<div class="item item-col' + (aberto ? ' is-open' : '') + '" data-id="' + i.id + '">' +
@@ -3476,12 +3495,12 @@ window.__brikStart = function () {
           '<span class="linha-txt"><b>' + esc(i.nome) + '</b><small>' + rotulo + (itemQtd(i) > 1 ? ' · ' + itemQtd(i) + ' un' : '') + '</small></span>' +
           '<span class="linha-val"><span>Custo <b>' + brl(itemCusto(i)) + '</b></span><span>Venda <b>' + brl(i.venda) + '</b></span><span>Lucro <b class="' + (lucro >= 0 ? 'v-ok' : 'v-late') + '">' + brl(lucro) + '</b></span></span>' +
         '</button>' +
-        '<div class="item-det"' + (aberto ? '' : ' hidden') + '>' +
+        '<div class="item-det det-item"' + (aberto ? '' : ' hidden') + '>' +
         '<div class="name" data-acao="toggle-item" title="Toque para fechar">' + foto + '<div class="txt">' +
           '<b>' + esc(i.nome) + ' <span class="det-chev">▾</span></b>' +
-          '<small><span class="pill ' + cls + '">' + rotulo + '</span> ' + imeiPill + specs.join(' · ') + '</small>' +
-          (flags.length ? '<small>' + flags.join(' · ') + '</small>' : '') +
+          '<div class="det-pills"><span class="pill ' + cls + '">' + rotulo + '</span>' + imeiPill + '</div>' +
         '</div></div>' +
+        '<div class="det-ficha">' + chips.join('') + chipsWide.join('') + '</div>' +
         '<div class="det-stats">' +
           '<div class="cell"><span>Custo</span><b>' + brl(itemCusto(i)) + '</b>' +
             (num(i.custoadd) > 0 ? '<small>' + brl(i.custo) + ' + ' + brl(i.custoadd) + (i.custoaddDesc ? ' · ' + esc(i.custoaddDesc) : ' adicional') + '</small>' : '') + '</div>' +
@@ -4326,7 +4345,8 @@ window.__brikStart = function () {
     if (zt) {
       var temTexto = ctItens.some(function (x) { return x.texto; });
       zt.disabled = !(temTexto && ctFotosOk);
-      zt.textContent = (temTexto && !ctFotosOk) ? 'WhatsApp · preparando fotos…' : 'WhatsApp · todos os aparelhos';
+      var ztt = document.getElementById('ct-zap-todos-txt');
+      if (ztt) ztt.textContent = (temTexto && !ctFotosOk) ? 'Preparando…' : 'WhatsApp';
     }
     var at = document.getElementById('ct-artes-todas'), bt = document.getElementById('ct-baixar-artes');
     var temArte = ctItens.some(function (x) { return x.blob; });
@@ -4334,24 +4354,17 @@ window.__brikStart = function () {
     if (bt) bt.disabled = !temArte;
     box.innerHTML = ctItens.map(function (x, k) {
       var nome = (x.it.nome || 'Produto') + (x.it.gb ? ' ' + x.it.gb : '');
-      var est = [];
-      est.push(x.texto ? '<span class="ct-ok">Texto pronto</span>' : '<span class="ct-wait">Texto…</span>');
-      if (x.link) est.push('<span class="ct-ok">Link pronto</span>');
-      else if (x.linkErro) est.push('<span class="ct-err">' + esc(x.linkErro) + '</span>');
-      else est.push('<span class="ct-wait">Link…</span>');
-      if (x.blob) est.push('<span class="ct-ok">Arte pronta</span>');
-      else if (x.arteErro) est.push('<span class="ct-err">' + esc(x.arteErro) + '</span>');
-      else est.push('<span class="ct-wait">Arte…</span>');
+      var foto = (x.it.fotos && x.it.fotos.length)
+        ? '<img class="ct-foto" src="' + x.it.fotos[0] + '" alt="">'
+        : '<span class="ct-foto vazia">sem foto</span>';
       return '<div class="ct-card" data-k="' + k + '">' +
-        '<div class="ct-nome"><b>' + esc(nome) + '</b><span>' + brl(x.preco) + '</span></div>' +
-        '<div class="ct-est">' + est.join('') + '</div>' +
-        '<div class="ct-btns">' +
-          '<button type="button" class="btn ghost mini" data-ct="zap" data-k="' + k + '"' + (x.texto ? '' : ' disabled') + '>WhatsApp</button>' +
-          '<button type="button" class="btn ghost mini" data-ct="texto" data-k="' + k + '"' + (x.texto ? '' : ' disabled') + '>Copiar texto</button>' +
-          '<button type="button" class="btn ghost mini" data-ct="link" data-k="' + k + '"' + (x.link ? '' : ' disabled') + '>Copiar link</button>' +
-          '<button type="button" class="btn ghost mini" data-ct="abrir" data-k="' + k + '"' + (x.link ? '' : ' disabled') + '>Abrir link</button>' +
-          '<button type="button" class="btn ghost mini" data-ct="insta" data-k="' + k + '"' + (x.blob ? '' : ' disabled') + '>Instagram</button>' +
-          '<button type="button" class="btn ghost mini" data-ct="baixar" data-k="' + k + '"' + (x.blob ? '' : ' disabled') + '>Baixar arte</button>' +
+        foto +
+        '<div class="ct-info">' +
+          '<b class="ct-nome">' + esc(nome) + '</b>' +
+          '<div class="ct-vals">' +
+            '<span class="ct-custo">Custo <b>' + brl(itemCusto(x.it)) + '</b></span>' +
+            '<label class="ct-venda">Venda <input type="text" inputmode="decimal" data-ct="preco" data-k="' + k + '" value="' + String(num(x.preco)).replace('.', ',') + '"></label>' +
+          '</div>' +
         '</div>' +
       '</div>';
     }).join('');
@@ -4361,6 +4374,7 @@ window.__brikStart = function () {
     var b = ev.target.closest('[data-ct]');
     if (!b || b.disabled) return;
     var acao = b.getAttribute('data-ct');
+    if (acao === 'preco') return;
     if (acao === 'copiar-lista') {
       if (!ctLinkLista) return;
       copiarTexto(ctLinkLista, function (deu) { toast(deu ? 'Link copiado.' : 'Toque e segure para copiar.'); });
@@ -4422,6 +4436,48 @@ window.__brikStart = function () {
       toast('Arte baixada: ' + nomeStory(x.it));
       return;
     }
+  }
+
+  function ctRegerarItem(k) {
+    var x = ctItens[k];
+    if (!x) return;
+    x.texto = ''; x.link = ''; x.linkId = ''; x.linkErro = ''; x.arteErro = '';
+    if (x.url) { try { URL.revokeObjectURL(x.url); } catch (e) {} }
+    x.blob = null; x.url = '';
+    ctPintar();
+    x.texto = msgItem(x.it, x.preco);
+    var pLink;
+    if (x.falta.length) {
+      x.linkErro = 'Link: falta ' + x.falta.join(', ');
+      pLink = Promise.resolve();
+    } else {
+      pLink = publicarLinkItem(x.it, x.preco).then(function (r) { x.link = r.url; x.linkId = r.id; }).catch(function () { x.linkErro = 'Link: sem internet'; });
+    }
+    pLink.then(function () {
+      return gerarStory(x.it, x.preco).then(function (b) {
+        if (b) { x.blob = b; x.url = URL.createObjectURL(b); }
+        else x.arteErro = 'Arte: sem foto';
+      });
+    }).then(function () {
+      ctPintar();
+      ctPublicarLista();
+    });
+  }
+
+  function ctMudouPreco(ev) {
+    var inp = ev.target;
+    if (!inp || inp.getAttribute('data-ct') !== 'preco') return;
+    var k = Number(inp.getAttribute('data-k'));
+    var x = ctItens[k];
+    if (!x) return;
+    var v = num(inp.value);
+    if (!(v > 0)) { inp.value = String(num(x.preco)).replace('.', ','); toast('Digite um valor de venda.'); return; }
+    if (v === num(x.preco)) return;
+    x.preco = v;
+    x.it.venda = v;
+    salvar();
+    try { renderItens(); } catch (e) {}
+    ctRegerarItem(k);
   }
 
   function ctPublicarLista() {
@@ -4494,18 +4550,23 @@ window.__brikStart = function () {
           '<button type="button" class="ct-x" id="ct-fechar">Fechar</button>' +
         '</div>' +
         '<div class="ct-prog" id="ct-prog" hidden><div class="ct-bar"><i id="ct-bar"></i></div><small id="ct-progtxt"></small></div>' +
+        '<div class="ct-acoes" id="ct-acoes">' +
+          '<button type="button" class="ct-btn primary" data-ct="zap-todos" id="ct-zap-todos" disabled title="WhatsApp · todos os aparelhos">' +
+            '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 11.6a8.5 8.5 0 0 1-12.6 7.4L3.5 20.5l1.5-4.3A8.5 8.5 0 1 1 20.5 11.6z"/><path d="M8.8 8.4c.3-.6.6-.6.9-.6h.5c.2 0 .4 0 .6.5l.7 1.6c.1.3 0 .5-.1.7l-.5.6c-.1.2-.2.3 0 .6.5.9 1.3 1.7 2.3 2.2.3.1.4.1.6-.1l.6-.7c.2-.2.4-.2.6-.1l1.6.8c.3.1.4.3.4.5 0 .5-.2 1.2-.7 1.6-.5.4-1.2.5-1.9.4-1.2-.1-2.9-.8-4.3-2.1-1.4-1.3-2.3-3-2.4-4.1-.1-.7 0-1.4.4-1.8z"/></svg>' +
+            '<span id="ct-zap-todos-txt">WhatsApp</span></button>' +
+          '<button type="button" class="ct-btn" data-ct="artes-todas" id="ct-artes-todas" disabled title="Enviar todas as artes">' +
+            '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r="1" fill="currentColor" stroke="none"/></svg>' +
+            '<span>Enviar artes</span></button>' +
+          '<button type="button" class="ct-btn" data-ct="copiar-lista" id="ct-copiar-lista" disabled title="Copiar o link de todos os aparelhos">' +
+            '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a4 4 0 0 0 5.7 0l2.3-2.3a4 4 0 0 0-5.7-5.7L11 6.3"/><path d="M14 11a4 4 0 0 0-5.7 0L6 13.3a4 4 0 0 0 5.7 5.7l1.3-1.3"/></svg>' +
+            '<span>Link</span></button>' +
+          '<button type="button" class="ct-btn" data-ct="baixar-artes" id="ct-baixar-artes" disabled title="Baixar todas as artes">' +
+            '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11"/><path d="M7.5 11.5 12 16l4.5-4.5"/><path d="M5 19.5h14"/></svg>' +
+            '<span>Baixar artes</span></button>' +
+        '</div>' +
         '<div class="ct-link" id="ct-link">' +
           '<div class="ct-link-t">LINK DE TODOS OS APARELHOS</div>' +
-          '<div class="ct-link-u" id="ct-link-u">Gerando…</div>' +
-          '<div class="ct-btns">' +
-            '<button type="button" class="btn ghost mini" data-ct="copiar-lista" id="ct-copiar-lista" disabled>Copiar link</button>' +
-            '<button type="button" class="btn ghost mini" data-ct="abrir-lista" id="ct-abrir-lista" disabled>Abrir link</button>' +
-          '</div>' +
-        '</div>' +
-        '<div class="ct-acoes" id="ct-acoes">' +
-          '<button type="button" class="btn primary ct-grande" data-ct="zap-todos" id="ct-zap-todos" disabled>WhatsApp · todos os aparelhos</button>' +
-          '<button type="button" class="btn primary ct-grande" data-ct="artes-todas" id="ct-artes-todas" disabled>Enviar todas as artes</button>' +
-          '<button type="button" class="btn ghost mini" data-ct="baixar-artes" id="ct-baixar-artes" disabled>Baixar todas as artes</button>' +
+          '<div class="ct-link-u" id="ct-link-u" data-ct="abrir-lista">Gerando…</div>' +
         '</div>' +
         '<div class="ct-lista" id="ct-lista"></div>' +
       '</div>';
@@ -4513,6 +4574,7 @@ window.__brikStart = function () {
     document.getElementById('ct-fechar').addEventListener('click', ctFechar);
     d.addEventListener('click', function (ev) { if (ev.target === d) ctFechar(); });
     d.addEventListener('click', ctClique);
+    d.addEventListener('change', ctMudouPreco);
     document.getElementById('ct-sub').textContent = estoque.length
       ? estoque.length + (estoque.length === 1 ? ' aparelho em estoque' : ' aparelhos em estoque') + ' · preço do estoque'
       : '';
@@ -5392,7 +5454,7 @@ function abrirFormItem() {
       }
       var aberto = !!empsAbertos[e.id];
       return '<div class="item item-col' + (aberto ? ' is-open' : '') + '" data-id="' + e.id + '">' +
-        '<button class="item-linha" type="button" data-acao="toggle-emp">' +
+        '<button class="item-linha" type="button" data-acao="toggle-emp"' + (aberto ? ' hidden' : '') + '>' +
           '<span class="chev">' + (aberto ? '▾' : '▸') + '</span>' +
           '<span class="linha-txt"><b' + (atrasado ? ' class="v-late"' : '') + '>' + esc(e.cliente) + '</b></span>' +
           '<span class="linha-val">' +
@@ -5401,7 +5463,7 @@ function abrirFormItem() {
           '</span>' +
         '</button>' +
         '<div class="item-det"' + (aberto ? '' : ' hidden') + '>' +
-          '<div class="name"><div class="txt"><b>' + esc(e.cliente) + '</b>' +
+          '<div class="name" data-acao="toggle-emp" title="Toque para fechar"><div class="txt"><b>' + esc(e.cliente) + ' <span class="det-chev">▾</span></b>' +
             '<small><span class="pill ' + s.cls + '">' + s.txt + '</span> pegou ' + dataBR(e.data) + ' · vence ' + dataBR(e.vencimento) + '</small>' +
             '<small>Juros ' + brl(jurosEmp(e)) + ' (' + pctTxt(pctEmp(e)) + '%)' + (atrasado && atr > 0 ? ' · atraso ' + brl(atr) : '') + '</small>' +
           '</div></div>' +

@@ -5,7 +5,7 @@
 <script>
 /* atualizacao automatica: confere o index.html publicado e recarrega se houver versao nova */
 (function(){
-  var BUILD='2026-12-22-1715';
+  var BUILD='2026-12-22-1800';
   try{
     var ja=null, n=0;
     try{ ja=sessionStorage.getItem('brik-build-visto'); n=Number(sessionStorage.getItem('brik-build-tent')||0); }catch(e){}
@@ -888,6 +888,8 @@ body.pin-lock{overflow:hidden}
 .share-tit{font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--bk-muted);font-weight:700;white-space:nowrap}
 .share-btns{display:flex;gap:6px;flex-wrap:wrap;flex:1 1 auto;min-width:0}
 .share-btns>.btn{flex:1 1 auto}
+.share-btns>.share-ico{flex:0 0 auto;width:34px;height:34px;min-height:0;padding:0;border-radius:50%}
+.share-btns>.share-ico svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;display:block}
 .share-bloco .falta{flex-basis:100%;margin-top:0}
 .itens-topo{flex-wrap:nowrap;gap:6px;font-size:11.5px}
 .itens-topo .btn{flex:1 1 0;min-width:0;padding:0 4px;font-size:inherit;min-height:38px;white-space:nowrap;letter-spacing:-.02em}
@@ -1883,6 +1885,45 @@ window.__BRIK_DB = null;
       <div>
         <h1>Empréstimos</h1>
         <p>Quem está devendo, quanto e até quando.</p>
+      </div>
+    </div>
+
+    <div class="dash" id="dash-emp">
+      <div class="dash-top">
+        <div class="dash-tit">Dashboard</div>
+      </div>
+      <div class="dash-pills" id="dash-emp-pills">
+        <button class="dash-pill" type="button" data-p="hoje">Hoje</button>
+        <button class="dash-pill" type="button" data-p="ontem">Ontem</button>
+        <button class="dash-pill" type="button" data-p="7">Últimos 7 dias</button>
+        <button class="dash-pill is-on" type="button" data-p="30">Últimos 30 dias</button>
+        <button class="dash-pill" type="button" data-p="mes">Este mês</button>
+        <button class="dash-pill" type="button" data-p="mespassado">Mês passado</button>
+        <button class="dash-pill" type="button" data-p="max">Máximo</button>
+        <button class="dash-pill" type="button" data-p="custom">Personalizado</button>
+      </div>
+      <div class="dash-custom" id="dash-emp-custom" hidden>
+        <input type="date" id="dash-emp-de" aria-label="De">
+        <input type="date" id="dash-emp-ate" aria-label="Até">
+      </div>
+      <div class="dash-kpi">
+        <div class="dash-kpi-rot" id="dash-emp-rot">EMPRÉSTIMOS FEITOS · ÚLTIMOS 30 DIAS</div>
+        <div class="dash-kpi-val" id="dash-emp-val">R$ 0,00</div>
+        <div class="dash-kpi-tk">Juros previstos <b id="dash-emp-juros">R$ 0,00</b></div>
+        <div class="dash-minis">
+          <div class="dash-mini"><span>Empréstimos</span><b id="dash-emp-n">0</b></div>
+          <div class="dash-mini"><span>Em aberto</span><b id="dash-emp-abertos">0</b></div>
+          <div class="dash-mini"><span>A receber</span><b id="dash-emp-receber">R$ 0,00</b></div>
+        </div>
+      </div>
+      <div class="dash-chart">
+        <div class="dash-chart-top"><b>Emprestado por período</b><span id="dash-emp-chart-tot">R$ 0,00</span></div>
+        <div id="dash-emp-svg"></div>
+      </div>
+      <div class="dash-cards">
+        <div class="dash-card"><span>Capital na rua</span><b id="dash-emp-rua">R$ 0,00</b></div>
+        <div class="dash-card"><span>Juros a receber</span><b id="dash-emp-juros-rec">R$ 0,00</b></div>
+        <div class="dash-card"><span>Atrasado</span><b id="dash-emp-atraso">R$ 0,00</b></div>
       </div>
     </div>
 
@@ -3374,12 +3415,12 @@ window.__brikStart = function () {
           '<div class="share-bloco">' +
             '<span class="share-tit">Compartilhar</span>' +
             '<div class="share-btns">' +
-              '<button class="btn ghost mini" data-acao="zap-item">WhatsApp</button>' +
-              '<button class="btn ghost mini" data-acao="story-share">Instagram</button>' +
-              '<button class="btn ghost mini" data-acao="market-item">Facebook</button>' +
+              '<button class="btn ghost mini ico-btn share-ico" type="button" data-acao="zap-item" aria-label="WhatsApp" title="WhatsApp"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 11.6a8.5 8.5 0 0 1-12.6 7.4L3.5 20.5l1.5-4.3A8.5 8.5 0 1 1 20.5 11.6z"/><path d="M8.8 8.4c.3-.6.6-.6.9-.6h.5c.2 0 .4 0 .6.5l.7 1.6c.1.3 0 .5-.1.7l-.5.6c-.1.2-.2.3 0 .6.5.9 1.3 1.7 2.3 2.2.3.1.4.1.6-.1l.6-.7c.2-.2.4-.2.6-.1l1.6.8c.3.1.4.3.4.5 0 .5-.2 1.2-.7 1.6-.5.4-1.2.5-1.9.4-1.2-.1-2.9-.8-4.3-2.1-1.4-1.3-2.3-3-2.4-4.1-.1-.7 0-1.4.4-1.8z"/></svg></button>' +
+              '<button class="btn ghost mini ico-btn share-ico" type="button" data-acao="story-share" aria-label="Instagram" title="Instagram"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r="1" fill="currentColor" stroke="none"/></svg></button>' +
+              '<button class="btn ghost mini ico-btn share-ico" type="button" data-acao="market-item" aria-label="Facebook" title="Facebook"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 8.5H17V5.5h-2.5A3.5 3.5 0 0 0 11 9v2H8.5v3H11v6h3v-6h2.3l.5-3H14V9.3c0-.5.2-.8.5-.8z"/></svg></button>' +
               (falta.length
-                ? '<button class="btn ghost mini" data-acao="link-item" disabled>Gerar link</button>'
-                : '<button class="btn primary mini" data-acao="link-item">Gerar link</button>') +
+                ? '<button class="btn ghost mini ico-btn share-ico" type="button" data-acao="link-item" disabled aria-label="Gerar link" title="Gerar link"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a4 4 0 0 0 5.7 0l2.3-2.3a4 4 0 0 0-5.7-5.7L11 6.3"/><path d="M14 11a4 4 0 0 0-5.7 0L6 13.3a4 4 0 0 0 5.7 5.7l1.3-1.3"/></svg></button>'
+                : '<button class="btn primary mini ico-btn share-ico" type="button" data-acao="link-item" aria-label="Gerar link" title="Gerar link"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a4 4 0 0 0 5.7 0l2.3-2.3a4 4 0 0 0-5.7-5.7L11 6.3"/><path d="M14 11a4 4 0 0 0-5.7 0L6 13.3a4 4 0 0 0 5.7 5.7l1.3-1.3"/></svg></button>') +
             '</div>' +
             (falta.length ? '<small class="falta">Falta: ' + esc(falta.join(', ')) + '</small>' : '') +
           '</div>' +
@@ -5074,6 +5115,7 @@ function abrirFormItem() {
 
   function renderEmp() {
     migrarCaixa();
+    try { empDashRender(); } catch (e) {}
     var todos = db.emprestimos.slice();
     var abertos = todos.filter(function (e) { return !e.pago; });
     var pagos = todos.filter(function (e) { return e.pago; });
@@ -9260,6 +9302,152 @@ u.rate = 0.95;
     var nv = $('#dash-novo'); if (nv) nv.addEventListener('click', function () { var t = $('#item-novo'); if (t) t.click(); });
   }
 
+  /* ── dashboard de empréstimos ── */
+  var empDashPeriodo = '30';
+  var empDashDe = '', empDashAte = '';
+
+  function empDashData(e) {
+    if (e.data) return String(e.data).slice(0, 10);
+    if (e.criado) return isoLocal(new Date(e.criado));
+    return '';
+  }
+
+  function empDashRange() {
+    var h = hoje(), d = parseISO(h);
+    if (empDashPeriodo === 'hoje') return [h, h];
+    if (empDashPeriodo === 'ontem') { var o = addDias(h, -1); return [o, o]; }
+    if (empDashPeriodo === '7') return [addDias(h, -6), h];
+    if (empDashPeriodo === '30') return [addDias(h, -29), h];
+    if (empDashPeriodo === 'mes') return [isoLocal(new Date(d.getFullYear(), d.getMonth(), 1)), h];
+    if (empDashPeriodo === 'mespassado') return [isoLocal(new Date(d.getFullYear(), d.getMonth() - 1, 1)), isoLocal(new Date(d.getFullYear(), d.getMonth(), 0))];
+    if (empDashPeriodo === 'max') {
+      var min = '';
+      (db.emprestimos || []).forEach(function (e) {
+        var dv = empDashData(e);
+        if (dv && (!min || dv < min)) min = dv;
+      });
+      return [min || addDias(h, -29), h];
+    }
+    var a = empDashDe || addDias(h, -29), b = empDashAte || h;
+    return a <= b ? [a, b] : [b, a];
+  }
+
+  function empDashSvg(pts) {
+    var W = 320, H = 150, L = 36, R = 8, T = 10, B = 24;
+    var n = pts.length;
+    if (!n) return '';
+    var max = 0;
+    pts.forEach(function (p) { if (p.v > max) max = p.v; });
+    if (max <= 0) max = 1;
+    var iw = W - L - R, ih = H - T - B;
+    var x = function (k) { return n === 1 ? L + iw / 2 : L + iw * k / (n - 1); };
+    var y = function (v) { return T + ih - ih * (v / max); };
+    var linha = '';
+    pts.forEach(function (p, k) {
+      linha += (k ? 'L' : 'M') + x(k).toFixed(1) + ' ' + y(p.v).toFixed(1) + ' ';
+    });
+    var area = linha + 'L' + x(n - 1).toFixed(1) + ' ' + (T + ih) + ' L' + x(0).toFixed(1) + ' ' + (T + ih) + ' Z';
+    var grid = '', yl = '';
+    for (var g = 0; g <= 3; g++) {
+      var v = max * g / 3, gy = y(v).toFixed(1);
+      grid += '<line x1="' + L + '" y1="' + gy + '" x2="' + (W - R) + '" y2="' + gy + '" stroke="#232323" stroke-width="1"/>';
+      yl += '<text x="' + (L - 6) + '" y="' + (Number(gy) + 3.5) + '" text-anchor="end" font-size="8.5" fill="#8A8A8A">' + dashK(v) + '</text>';
+    }
+    var xl = '', passo = Math.max(1, Math.ceil(n / 5));
+    pts.forEach(function (p, k) {
+      if (k % passo !== 0 && k !== n - 1) return;
+      xl += '<text x="' + x(k).toFixed(1) + '" y="' + (H - 6) + '" text-anchor="middle" font-size="8.5" fill="#8A8A8A">' + esc(p.l) + '</text>';
+    });
+    return '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Emprestado por período">' +
+      '<defs><linearGradient id="dashEmpGrad" x1="0" y1="0" x2="0" y2="1">' +
+      '<stop offset="0%" stop-color="#39FF14" stop-opacity=".38"/><stop offset="100%" stop-color="#39FF14" stop-opacity="0"/></linearGradient></defs>' +
+      grid + yl +
+      '<path d="' + area + '" fill="url(#dashEmpGrad)"/>' +
+      '<path d="' + linha + '" fill="none" stroke="#39FF14" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>' +
+      xl + '</svg>';
+  }
+
+  function empDashRender() {
+    var box = $('#dash-emp');
+    if (!box) return;
+    var r = empDashRange();
+    var de = r[0], ate = r[1];
+    var todos = db.emprestimos || [];
+    var noPer = todos.filter(function (e) { var d = empDashData(e); return d && d >= de && d <= ate; });
+    var emprestado = noPer.reduce(function (s, e) { return s + num(e.valor); }, 0);
+    var jurosPer = noPer.reduce(function (s, e) { return s + (num(e.voltar) - num(e.valor)); }, 0);
+    var n = noPer.length;
+    var abertos = todos.filter(function (e) { return !e.pago; });
+    var aReceber = abertos.reduce(function (s, e) { return s + totalEmp(e); }, 0);
+    var naRua = abertos.reduce(function (s, e) { return s + num(e.valor); }, 0);
+    var atrasados = abertos.filter(function (e) { return dias(e.vencimento) < 0; });
+    var atraso = atrasados.reduce(function (s, e) { return s + totalEmp(e); }, 0);
+
+    $('#dash-emp-rot').textContent = 'EMPRÉSTIMOS FEITOS · ' + (DASH_ROT[empDashPeriodo] || '');
+    $('#dash-emp-val').textContent = brl(emprestado);
+    $('#dash-emp-juros').textContent = brl(jurosPer);
+    $('#dash-emp-n').textContent = String(n);
+    $('#dash-emp-abertos').textContent = String(abertos.length);
+    $('#dash-emp-receber').textContent = brl(aReceber);
+    $('#dash-emp-chart-tot').textContent = brl(emprestado);
+    $('#dash-emp-rua').textContent = brl(naRua);
+    $('#dash-emp-juros-rec').textContent = brl(aReceber - naRua);
+    $('#dash-emp-atraso').textContent = brl(atraso);
+
+    var diasN = Math.round((parseISO(ate) - parseISO(de)) / 86400000) + 1;
+    var porMes = diasN > 62;
+    var mapa = {};
+    noPer.forEach(function (e) {
+      var d = empDashData(e);
+      var k = porMes ? d.slice(0, 7) : d;
+      mapa[k] = (mapa[k] || 0) + num(e.valor);
+    });
+    var pts = [];
+    if (porMes) {
+      var a = parseISO(de), b = parseISO(ate);
+      var cur = new Date(a.getFullYear(), a.getMonth(), 1), guard = 0;
+      while (cur <= b && guard < 400) {
+        var km = isoLocal(cur).slice(0, 7);
+        pts.push({ l: String(cur.getMonth() + 1).padStart(2, '0') + '/' + String(cur.getFullYear()).slice(2), v: mapa[km] || 0 });
+        cur = new Date(cur.getFullYear(), cur.getMonth() + 1, 1);
+        guard++;
+      }
+    } else {
+      var cur2 = parseISO(de), fim = parseISO(ate), g2 = 0;
+      while (cur2 <= fim && g2 < 400) {
+        var kd = isoLocal(cur2);
+        pts.push({ l: String(cur2.getDate()).padStart(2, '0') + '/' + String(cur2.getMonth() + 1).padStart(2, '0'), v: mapa[kd] || 0 });
+        cur2 = new Date(cur2.getFullYear(), cur2.getMonth(), cur2.getDate() + 1);
+        g2++;
+      }
+    }
+    if (!pts.length) pts = [{ l: '', v: 0 }];
+    $('#dash-emp-svg').innerHTML = emprestado > 0 ? empDashSvg(pts) : '<div class="dash-vazio">Sem empréstimos nesse período</div>';
+  }
+
+  function empDashInit() {
+    var pills = $('#dash-emp-pills');
+    if (!pills) return;
+    pills.addEventListener('click', function (e) {
+      var b = e.target && e.target.closest ? e.target.closest('.dash-pill') : null;
+      if (!b) return;
+      empDashPeriodo = b.getAttribute('data-p');
+      $$('.dash-pill', pills).forEach(function (x) { x.classList.toggle('is-on', x === b); });
+      var c = $('#dash-emp-custom');
+      if (c) c.hidden = empDashPeriodo !== 'custom';
+      if (empDashPeriodo === 'custom') {
+        var de = $('#dash-emp-de'), ate = $('#dash-emp-ate');
+        if (de && !de.value) de.value = addDias(hoje(), -29);
+        if (ate && !ate.value) ate.value = hoje();
+        empDashDe = de ? de.value : ''; empDashAte = ate ? ate.value : '';
+      }
+      empDashRender();
+    });
+    var de = $('#dash-emp-de'), ate = $('#dash-emp-ate');
+    if (de) de.addEventListener('change', function () { empDashDe = de.value; empDashRender(); });
+    if (ate) ate.addEventListener('change', function () { empDashAte = ate.value; empDashRender(); });
+  }
+
   /* ── início ── */
   carregar();
   if (veioDoEspelho) {
@@ -9275,6 +9463,8 @@ u.rate = 0.95;
   renderItens();
   dashInit();
   dashRender();
+  empDashInit();
+  empDashRender();
   renderEmp();
   renderAtraso();
   renderImei();

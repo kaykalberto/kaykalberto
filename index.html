@@ -5,7 +5,7 @@
 <script>
 /* atualizacao automatica: confere o index.html publicado e recarrega se houver versao nova */
 (function(){
-  var BUILD='2026-12-22-2300';
+  var BUILD='2026-12-22-2315';
   try{
     var ja=null, n=0;
     try{ ja=sessionStorage.getItem('brik-build-visto'); n=Number(sessionStorage.getItem('brik-build-tent')||0); }catch(e){}
@@ -7650,6 +7650,7 @@ $('#caixa-fechar').addEventListener('click', fecharCaixa);
       return;
     }
     var acao = b.getAttribute('data-acao');
+    if (['vender-item','editar-item','editar-venda','market-item','story-share','zap-item','link-item'].indexOf(acao) >= 0 && abaAtual() !== 'brique') irPara('brique');
     if (acao === 'toggle-item') {
       var idT = b.closest('.item').getAttribute('data-id');
       if (itensAbertos[idT]) { if (vendaAtual && String(vendaAtual.id) === String(idT)) fecharVenda(); delete itensAbertos[idT]; } else itensAbertos[idT] = true;

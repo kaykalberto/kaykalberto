@@ -5,7 +5,7 @@
 <script>
 /* atualizacao automatica: confere o index.html publicado e recarrega se houver versao nova */
 (function(){
-  var BUILD='2026-12-22-1545';
+  var BUILD='2026-12-22-1610';
   try{
     var ja=null, n=0;
     try{ ja=sessionStorage.getItem('brik-build-visto'); n=Number(sessionStorage.getItem('brik-build-tent')||0); }catch(e){}
@@ -1024,9 +1024,9 @@ body.pin-lock{overflow:hidden}
 .dash-btn{appearance:none;width:36px;height:36px;border-radius:11px;border:1px solid var(--bk-line);background:var(--bk-surface-2);color:var(--bk-muted);display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
 .dash-btn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .dash-btn.is-neon{background:var(--bk-neon);border-color:var(--bk-neon);color:#0A0A0A;box-shadow:0 0 16px rgba(57,255,20,.35)}
-.dash-pills{display:flex;gap:7px;overflow-x:auto;margin:0 -16px 10px;padding:2px 16px 8px;scrollbar-width:none}
+.dash-pills{display:flex;gap:5px;overflow-x:auto;-webkit-overflow-scrolling:touch;margin:0 -16px 10px;padding:2px 16px 8px;scrollbar-width:none}
 .dash-pills::-webkit-scrollbar{display:none}
-.dash-pill{appearance:none;flex:0 0 auto;border:1px solid var(--bk-line);background:var(--bk-surface);color:var(--bk-muted);font-size:12.5px;font-weight:600;padding:8px 13px;border-radius:999px;cursor:pointer;white-space:nowrap}
+.dash-pill{appearance:none;flex:0 0 auto;border:1px solid var(--bk-line);background:var(--bk-surface);color:var(--bk-muted);font-size:11px;font-weight:600;padding:5px 9px;border-radius:999px;cursor:pointer;white-space:nowrap;line-height:1.2}
 .dash-pill.is-on{background:var(--bk-neon);border-color:var(--bk-neon);color:#0A0A0A;font-weight:700}
 .dash-custom{display:flex;gap:8px;margin-bottom:10px}
 .dash-custom[hidden]{display:none}
@@ -1480,12 +1480,7 @@ window.__BRIK_DB = null;
   <section class="view is-on" id="view-brique">
     <div class="dash" id="dash">
       <div class="dash-top">
-        <div class="dash-tit"><i><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.6"/><rect x="14" y="3" width="7" height="7" rx="1.6"/><rect x="3" y="14" width="7" height="7" rx="1.6"/><rect x="14" y="14" width="7" height="7" rx="1.6"/></svg></i>Dashboard</div>
-        <div class="dash-acts">
-          <button class="dash-btn" type="button" id="dash-ajustes" aria-label="Ajustes"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.1"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1.03 1.56V21a2 2 0 1 1-4 0v-.09A1.7 1.7 0 0 0 8.9 19.3a1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.7 15a1.7 1.7 0 0 0-1.56-1.03H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.7 8.9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.7a1.7 1.7 0 0 0 1.03-1.56V3a2 2 0 1 1 4 0v.09A1.7 1.7 0 0 0 15 4.7a1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.3 9v.09A1.7 1.7 0 0 0 20.86 10H21a2 2 0 1 1 0 4h-.09A1.7 1.7 0 0 0 19.4 15z"/></svg></button>
-          <button class="dash-btn" type="button" id="dash-atualizar" aria-label="Atualizar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 6.3"/><path d="M20 4v7h-7"/></svg></button>
-          <button class="dash-btn is-neon" type="button" id="dash-novo" aria-label="Cadastrar produto"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
-        </div>
+        <div class="dash-tit">Dashboard</div>
       </div>
       <div class="dash-pills" id="dash-pills">
         <button class="dash-pill" type="button" data-p="hoje">Hoje</button>
@@ -1514,11 +1509,6 @@ window.__BRIK_DB = null;
       <div class="dash-chart">
         <div class="dash-chart-top"><b>Faturamento por período</b><span id="dash-chart-tot">R$ 0,00</span></div>
         <div id="dash-svg"></div>
-      </div>
-      <div class="dash-cards">
-        <div class="dash-card"><span>Ticket médio por venda</span><b id="dash-c1">R$ 0,00</b></div>
-        <div class="dash-card"><span>Lucro realizado</span><b id="dash-c2">R$ 0,00</b></div>
-        <div class="dash-card"><span>Estoque a vender</span><b id="dash-c3">R$ 0,00</b></div>
       </div>
     </div>
 
@@ -9221,9 +9211,6 @@ u.rate = 0.95;
     $('#dash-nvendas').textContent = String(nv);
     $('#dash-est').textContent = String(estN);
     $('#dash-receber').textContent = brl(receber);
-    $('#dash-c1').textContent = brl(ticket);
-    $('#dash-c2').textContent = brl(lucro);
-    $('#dash-c3').textContent = brl(estV);
     $('#dash-chart-tot').textContent = brl(fat);
 
     var dias = Math.round((parseISO(ate) - parseISO(de)) / 86400000) + 1;

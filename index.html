@@ -7599,8 +7599,8 @@ $('#emp-fechar').addEventListener('click', function () { limparEmp(); });
     var files = Array.prototype.slice.call(this.files || []);
     this.value = '';
     if (!files.length) return;
-    var espaco = 6 - fotosTemp.length;
-    if (espaco <= 0) { toast('Máximo de 6 fotos por produto.'); return; }
+    var espaco = 12 - fotosTemp.length;
+    if (espaco <= 0) { toast('Máximo de 12 fotos por produto.'); return; }
     files = files.slice(0, espaco);
     toast('Enviando foto em alta...');
     Promise.all(files.map(enviarFoto)).then(function (arr) {

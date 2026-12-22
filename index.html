@@ -3473,10 +3473,19 @@ window.__brikStart = function () {
   }
 
   function enviarItemPreco(i, preco) {
-    var fotos = (i.fotos || []).slice(0, 6);
+    var brutas = (i.fotos || []).slice(0, 6);
+    var texto = msgItem(i, preco);
+    var nome = i.nome || 'Produto';
+    Promise.all(brutas.map(function (s) { return fotoLink(s, 1280, 0.8); })).then(function (lista) {
+      var fotos = lista.filter(Boolean);
+      enviarItemComFotos(nome, texto, fotos);
+    });
+  }
+
+  function enviarItemComFotos(nome, texto, fotos) {
     var pacote = {
-      nome: i.nome || 'Produto',
-      texto: msgItem(i, preco),
+      nome: nome,
+      texto: texto,
       fotos: []
     };
     idbEnvioGravar({ nome: pacote.nome, texto: pacote.texto, fotos: fotos });
@@ -3559,9 +3568,8 @@ window.__brikStart = function () {
 
   function fotoLink(src, maxW, q) {
     var s = String(src || '');
-    if (s.indexOf('res.cloudinary.com') >= 0 && s.indexOf('/upload/') >= 0) {
-      if (/\/upload\/[^/]*(w_|q_)/.test(s)) return Promise.resolve(s);
-      return Promise.resolve(s.replace('/upload/', '/upload/w_' + maxW + ',q_' + Math.round(q * 100) + '/'));
+    if (s.indexOf('res.cloudinary.com') >= 0 && s.indexOf('/upload/') >= 0 && !/\/upload\/[^/]*(w_|q_)/.test(s)) {
+      s = s.replace('/upload/', '/upload/w_' + maxW + ',q_' + Math.round(q * 100) + '/');
     }
     return new Promise(function (resolve) {
       var img = new Image();
@@ -3575,7 +3583,7 @@ window.__brikStart = function () {
         try { resolve(c.toDataURL('image/jpeg', q)); } catch (e) { resolve(s.indexOf('http') === 0 ? s : null); }
       };
       img.onerror = function () { resolve(s.indexOf('http') === 0 ? s : null); };
-      img.src = src;
+      img.src = s;
     });
   }
 

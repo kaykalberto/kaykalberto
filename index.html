@@ -5,7 +5,7 @@
 <script>
 /* atualizacao automatica: confere o index.html publicado e recarrega se houver versao nova */
 (function(){
-  var BUILD='2026-12-22-1915';
+  var BUILD='2026-12-22-1930';
   try{
     var ja=null, n=0;
     try{ ja=sessionStorage.getItem('brik-build-visto'); n=Number(sessionStorage.getItem('brik-build-tent')||0); }catch(e){}
@@ -1921,7 +1921,7 @@ window.__BRIK_DB = null;
       <div class="dash-kpi">
         <div class="dash-kpi-rot" id="dash-emp-rot">EMPRÉSTIMOS FEITOS · ÚLTIMOS 30 DIAS</div>
         <div class="dash-kpi-val" id="dash-emp-val">R$ 0,00</div>
-        <div class="dash-kpi-tk">Juros previstos <b id="dash-emp-juros">R$ 0,00</b></div>
+        <div class="dash-kpi-tk">Juros projetados <b id="dash-emp-juros">R$ 0,00</b></div>
         <div class="dash-minis">
           <div class="dash-mini"><span>Empréstimos</span><b id="dash-emp-n">0</b></div>
           <div class="dash-mini"><span>Em aberto</span><b id="dash-emp-abertos">0</b></div>
@@ -1932,11 +1932,6 @@ window.__BRIK_DB = null;
         <div class="dash-chart-top"><b>Emprestado por período</b><span id="dash-emp-chart-tot">R$ 0,00</span></div>
         <div id="dash-emp-svg"></div>
       </div>
-      <div class="dash-cards">
-        <div class="dash-card"><span>Capital na rua</span><b id="dash-emp-rua">R$ 0,00</b></div>
-        <div class="dash-card"><span>Juros a receber</span><b id="dash-emp-juros-rec">R$ 0,00</b></div>
-        <div class="dash-card"><span>Atrasado</span><b id="dash-emp-atraso">R$ 0,00</b></div>
-      </div>
     </div>
 
     <div class="estoque-hero">
@@ -1946,8 +1941,8 @@ window.__BRIK_DB = null;
     </div>
 
     <div class="kpis">
-      <div class="kpi is-neon"><span>Lucro previsto</span><b id="k-lucro-prev">R$ 0,00</b><small id="k-lucro-prev-sub">juros a receber</small></div>
-      <div class="kpi is-neon"><span>Faturamento previsto</span><b id="k-receber">R$ 0,00</b><small id="k-abertos">0 em aberto</small></div>
+      <div class="kpi is-neon"><span>Lucro projetado</span><b id="k-lucro-prev">R$ 0,00</b><small id="k-lucro-prev-sub">juros a receber</small></div>
+      <div class="kpi is-neon"><span>Faturamento projetado</span><b id="k-receber">R$ 0,00</b><small id="k-abertos">0 em aberto</small></div>
       <div class="kpi"><span>Juros médio</span><b id="k-emp-juros">0%</b><small id="k-emp-juros-n">0 empréstimos</small></div>
       <div class="kpi"><span>Atrasado</span><b id="k-atraso">R$ 0,00</b><small id="k-atrasados">0 vencidos</small></div>
     </div>
@@ -9415,9 +9410,6 @@ u.rate = 0.95;
     $('#dash-emp-abertos').textContent = String(abertos.length);
     $('#dash-emp-receber').textContent = brl(aReceber);
     $('#dash-emp-chart-tot').textContent = brl(emprestado);
-    $('#dash-emp-rua').textContent = brl(naRua);
-    $('#dash-emp-juros-rec').textContent = brl(aReceber - naRua);
-    $('#dash-emp-atraso').textContent = brl(atraso);
 
     var diasN = Math.round((parseISO(ate) - parseISO(de)) / 86400000) + 1;
     var porMes = diasN > 62;

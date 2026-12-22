@@ -5,7 +5,7 @@
 <script>
 /* atualizacao automatica: confere o index.html publicado e recarrega se houver versao nova */
 (function(){
-  var BUILD='2026-12-21-1900';
+  var BUILD='2026-12-21-2300';
   try{
     var ja=null, n=0;
     try{ ja=sessionStorage.getItem('brik-build-visto'); n=Number(sessionStorage.getItem('brik-build-tent')||0); }catch(e){}
@@ -887,7 +887,8 @@ body.pin-lock{overflow:hidden}
 .share-btns{display:flex;gap:6px;flex-wrap:wrap;flex:1 1 auto;min-width:0}
 .share-btns>.btn{flex:1 1 auto}
 .share-bloco .falta{flex-basis:100%;margin-top:0}
-.itens-topo{flex-wrap:wrap}
+.itens-topo{flex-wrap:nowrap;gap:6px}
+.itens-topo .btn{flex:1 1 0;min-width:0;padding:0 6px;font-size:11.5px;min-height:38px;white-space:nowrap;letter-spacing:-.01em}
 /* ── compartilhar todos ── */
 .ct-modal{position:fixed;inset:0;z-index:85;background:rgba(0,0,0,.92);display:flex;align-items:flex-start;justify-content:center;padding:14px;overflow:auto}
 .ct-box{width:100%;max-width:520px;background:#0A0A0A;border:1px solid #39FF14;border-radius:16px;padding:14px;color:#EDEDED;box-sizing:border-box;margin:auto 0}
@@ -913,6 +914,12 @@ body.pin-lock{overflow:hidden}
 .ct-btns{display:flex;gap:6px;flex-wrap:wrap}
 .ct-btns .btn{flex:1 1 auto}
 .ct-vazio{color:#9A9A9A;font-size:13px;margin:8px 0}
+.ct-link{background:#121212;border:1px solid #39FF14;border-radius:12px;padding:10px;margin:0 0 10px}
+.ct-link-t{font-size:11px;letter-spacing:.6px;color:#39FF14;font-weight:800}
+.ct-link-u{font:12px ui-monospace,monospace;color:#EDEDED;word-break:break-all;margin:6px 0 8px;user-select:all;-webkit-user-select:all}
+.ct-acoes{flex-direction:column}
+.ct-acoes .btn{width:100%}
+.ct-grande{min-height:48px;font-size:15px;font-weight:800}
 
 /* ── caixa para empréstimos no formato do caixa do brique ── */
 .caixa-hero>small{display:block;color:var(--bk-muted);font-size:12px;margin-top:10px}
@@ -3574,8 +3581,8 @@ window.__brikStart = function () {
         var doc = { n: i.nome, p: brl(preco), d: descricaoItem(i), em: Date.now() };
         if (lista && lista.length) doc.f = lista;
         var url = linkDoAparelho(i, id);
-        if (!window.BRIK || !window.BRIK.publicar) { resolve(url); return; }
-        window.BRIK.publicar(id, doc).then(function () { resolve(url); }).catch(function () { reject(new Error('sem-internet')); });
+        if (!window.BRIK || !window.BRIK.publicar) { resolve({ url: url, id: id }); return; }
+        window.BRIK.publicar(id, doc).then(function () { resolve({ url: url, id: id }); }).catch(function () { reject(new Error('sem-internet')); });
       }
       if (!fotos.length) { publicar(null); return; }
       (function tentar(k) {
@@ -3591,8 +3598,8 @@ window.__brikStart = function () {
   }
 
   function gerarLinkPreco(i, preco) {
-    publicarLinkItem(i, preco).then(function (url) {
-      abrirLinkModal(i, url, preco);
+    publicarLinkItem(i, preco).then(function (r) {
+      abrirLinkModal(i, r.url, preco);
     }).catch(function () {
       toast('Não consegui publicar o link. Confira a internet.');
     });
@@ -3914,18 +3921,30 @@ window.__brikStart = function () {
   }
 
   /* ── COMPARTILHAR TODOS ── */
-  var ctItens = [], ctGerando = false;
+  var ctItens = [], ctGerando = false, ctLinkLista = '', ctLinkListaErro = '', ctFotosOk = false;
 
   function ctFechar() {
     var m = document.getElementById('ct-modal');
     if (m && m.parentNode) m.parentNode.removeChild(m);
     ctItens.forEach(function (x) { if (x.url) { try { URL.revokeObjectURL(x.url); } catch (e) {} } });
     ctItens = [];
+    ctLinkLista = ''; ctLinkListaErro = ''; ctFotosOk = false;
+  }
+
+  function ctLinkDaLista(id) {
+    return baseLink().replace(/produto\.html$/, 'vitrine.html') + '?id=' + id;
   }
 
   function ctTextoZap(x) {
     var t = x.texto || '';
     if (x.link) t += '\n\nDetalhes: ' + x.link;
+    return t;
+  }
+
+  function ctTextoZapTodos() {
+    var partes = ctItens.filter(function (x) { return x.texto; }).map(function (x) { return x.texto; });
+    var t = partes.join('\n\n————————\n\n');
+    if (ctLinkLista) t += '\n\n*Todos os aparelhos com fotos:* ' + ctLinkLista;
     return t;
   }
 
@@ -3941,9 +3960,117 @@ window.__brikStart = function () {
     document.body.removeChild(a);
   }
 
+  function ctBaixarTodas() {
+    var prontos = ctItens.filter(function (x) { return x.blob; });
+    if (!prontos.length) { toast('Nenhuma arte pronta ainda.'); return 0; }
+    prontos.forEach(function (x, k) { setTimeout(function () { ctBaixarArte(x); }, k * 450); });
+    return prontos.length;
+  }
+
+  function ctEnviarArtes() {
+    var prontos = ctItens.filter(function (x) { return x.blob; });
+    if (!prontos.length) { toast('Nenhuma arte pronta ainda.'); return; }
+    var files = [];
+    prontos.forEach(function (x) {
+      try { files.push(new File([x.blob], nomeStory(x.it), { type: 'image/png' })); } catch (e) {}
+    });
+    var pode = false;
+    try { pode = !!(files.length && navigator.canShare && navigator.share && navigator.canShare({ files: files })); } catch (e) { pode = false; }
+    if (pode) {
+      var txt = '*Brik* · aparelhos disponíveis' + (ctLinkLista ? '\n' + ctLinkLista : '');
+      navigator.share({ files: files, text: txt }).then(function () {
+        toast(prontos.length + (prontos.length === 1 ? ' arte enviada.' : ' artes enviadas.'));
+      }).catch(function (err) {
+        if (err && err.name === 'AbortError') return;
+        var n = ctBaixarTodas();
+        toast('O compartilhar não abriu. Baixei ' + n + (n === 1 ? ' arte.' : ' artes.'));
+      });
+      return;
+    }
+    var n = ctBaixarTodas();
+    toast('Este navegador não compartilha várias imagens. Baixei ' + n + (n === 1 ? ' arte.' : ' artes.'));
+  }
+
+  function ctFotoUrlLeve(src) {
+    var s = String(src || '');
+    if (s.indexOf('res.cloudinary.com') >= 0 && s.indexOf('/upload/') >= 0 && !/\/upload\/[^/]*(w_|q_)/.test(s)) {
+      return s.replace('/upload/', '/upload/w_1280,q_80/');
+    }
+    return s;
+  }
+
+  function ctFotoFile(src, nome) {
+    var s = String(src || '');
+    if (s.indexOf('data:') === 0) {
+      try { return Promise.resolve(dataUrlToFile(s, nome)); } catch (e) { return Promise.resolve(null); }
+    }
+    return fetch(ctFotoUrlLeve(s), { mode: 'cors' }).then(function (r) { return r.ok ? r.blob() : null; }).then(function (b) {
+      if (!b) return null;
+      var tipo = b.type || 'image/jpeg';
+      var ext = tipo.indexOf('png') >= 0 ? '.png' : '.jpg';
+      return new File([b], nome.replace(/\.[a-z0-9]+$/i, '') + ext, { type: tipo });
+    }).catch(function () { return null; });
+  }
+
+  function ctFotosPreparar() {
+    ctFotosOk = false;
+    var tarefas = [];
+    ctItens.forEach(function (x) {
+      x.fotosFiles = [];
+      (x.it.fotos || []).filter(Boolean).forEach(function (src, k) {
+        var nome = nomeStory(x.it).replace(/\.png$/i, '') + '-' + (k + 1);
+        tarefas.push(ctFotoFile(src, nome).then(function (f) { if (f) x.fotosFiles[k] = f; }));
+      });
+    });
+    Promise.all(tarefas).then(function () {
+      ctFotosOk = true;
+      ctPintar();
+    });
+  }
+
+  function ctZapTodos() {
+    var txt = ctTextoZapTodos();
+    if (!txt) { toast('Nada pronto ainda.'); return; }
+    var files = [];
+    ctItens.forEach(function (x) { (x.fotosFiles || []).forEach(function (f) { if (f) files.push(f); }); });
+    var pode = false;
+    try { pode = !!(files.length && navigator.canShare && navigator.share && navigator.canShare({ files: files })); } catch (e) { pode = false; }
+    if (pode) {
+      navigator.share({ files: files, text: txt }).then(function () {
+        toast('Escolha o contato no WhatsApp e toque em enviar.');
+      }).catch(function (err) {
+        if (err && err.name === 'AbortError') return;
+        var w = window.open('https://wa.me/?text=' + encodeURIComponent(txt), '_blank');
+        if (!w) toast('Libere a janela nova no Safari e toque de novo.');
+      });
+      return;
+    }
+    var w2 = window.open('https://wa.me/?text=' + encodeURIComponent(txt), '_blank');
+    if (!w2) toast('Libere a janela nova no Safari e toque de novo.');
+  }
+
   function ctPintar() {
     var box = document.getElementById('ct-lista');
     if (!box) return;
+    var lu = document.getElementById('ct-link-u');
+    if (lu) {
+      if (ctLinkLista) lu.textContent = ctLinkLista;
+      else if (ctLinkListaErro) lu.textContent = ctLinkListaErro;
+      else lu.textContent = 'Gerando…';
+    }
+    var cl = document.getElementById('ct-copiar-lista'), al = document.getElementById('ct-abrir-lista');
+    if (cl) cl.disabled = !ctLinkLista;
+    if (al) al.disabled = !ctLinkLista;
+    var zt = document.getElementById('ct-zap-todos');
+    if (zt) {
+      var temTexto = ctItens.some(function (x) { return x.texto; });
+      zt.disabled = !(temTexto && ctFotosOk);
+      zt.textContent = (temTexto && !ctFotosOk) ? 'WhatsApp · preparando fotos…' : 'WhatsApp · todos os aparelhos';
+    }
+    var at = document.getElementById('ct-artes-todas'), bt = document.getElementById('ct-baixar-artes');
+    var temArte = ctItens.some(function (x) { return x.blob; });
+    if (at) at.disabled = !temArte;
+    if (bt) bt.disabled = !temArte;
     box.innerHTML = ctItens.map(function (x, k) {
       var nome = (x.it.nome || 'Produto') + (x.it.gb ? ' ' + x.it.gb : '');
       var est = [];
@@ -3972,10 +4099,28 @@ window.__brikStart = function () {
   function ctClique(ev) {
     var b = ev.target.closest('[data-ct]');
     if (!b || b.disabled) return;
+    var acao = b.getAttribute('data-ct');
+    if (acao === 'copiar-lista') {
+      if (!ctLinkLista) return;
+      copiarTexto(ctLinkLista, function (deu) { toast(deu ? 'Link copiado.' : 'Toque e segure para copiar.'); });
+      return;
+    }
+    if (acao === 'abrir-lista') {
+      if (!ctLinkLista) return;
+      var wl0 = window.open(ctLinkLista, '_blank');
+      if (!wl0) toast('Libere a janela nova no Safari e toque de novo.');
+      return;
+    }
+    if (acao === 'zap-todos') { ctZapTodos(); return; }
+    if (acao === 'artes-todas') { ctEnviarArtes(); return; }
+    if (acao === 'baixar-artes') {
+      var n = ctBaixarTodas();
+      if (n) toast(n + (n === 1 ? ' arte baixada.' : ' artes baixadas.'));
+      return;
+    }
     var k = Number(b.getAttribute('data-k'));
     var x = ctItens[k];
     if (!x) return;
-    var acao = b.getAttribute('data-ct');
     if (acao === 'zap') {
       var w = window.open('https://wa.me/?text=' + encodeURIComponent(ctTextoZap(x)), '_blank');
       if (!w) toast('Libere a janela nova no Safari e toque de novo.');
@@ -4005,6 +4150,20 @@ window.__brikStart = function () {
     }
   }
 
+  function ctPublicarLista() {
+    var ids = ctItens.filter(function (x) { return x.linkId; }).map(function (x) { return x.linkId; });
+    if (!ids.length) { ctLinkListaErro = 'Nenhum aparelho com link.'; ctPintar(); return; }
+    if (!window.BRIK || !window.BRIK.publicar) { ctLinkListaErro = 'Sem conexão com o banco.'; ctPintar(); return; }
+    var idL = idCurto();
+    window.BRIK.publicar(idL, { l: true, ids: ids, em: Date.now() }).then(function () {
+      ctLinkLista = ctLinkDaLista(idL);
+      ctPintar();
+    }).catch(function () {
+      ctLinkListaErro = 'Não consegui publicar o link. Confira a internet.';
+      ctPintar();
+    });
+  }
+
   function ctGerar() {
     if (ctGerando) return;
     ctGerando = true;
@@ -4015,8 +4174,9 @@ window.__brikStart = function () {
       if (!document.getElementById('ct-modal')) { ctGerando = false; return; }
       if (feitos >= total) {
         ctGerando = false;
-        var ac = document.getElementById('ct-acoes'); if (ac) ac.hidden = false;
         var p = document.getElementById('ct-prog'); if (p) p.hidden = true;
+        ctPublicarLista();
+        ctFotosPreparar();
         return;
       }
       var x = ctItens[feitos];
@@ -4029,7 +4189,7 @@ window.__brikStart = function () {
         x.linkErro = 'Link: falta ' + x.falta.join(', ');
         pLink = Promise.resolve();
       } else {
-        pLink = publicarLinkItem(x.it, x.preco).then(function (u) { x.link = u; }).catch(function () { x.linkErro = 'Link: sem internet'; });
+        pLink = publicarLinkItem(x.it, x.preco).then(function (r) { x.link = r.url; x.linkId = r.id; }).catch(function () { x.linkErro = 'Link: sem internet'; });
       }
       pLink.then(function () {
         return gerarStory(x.it, x.preco).then(function (b) {
@@ -4060,33 +4220,25 @@ window.__brikStart = function () {
           '<button type="button" class="ct-x" id="ct-fechar">Fechar</button>' +
         '</div>' +
         '<div class="ct-prog" id="ct-prog" hidden><div class="ct-bar"><i id="ct-bar"></i></div><small id="ct-progtxt"></small></div>' +
-        '<div class="ct-acoes" id="ct-acoes" hidden>' +
-          '<button type="button" class="btn ghost mini" id="ct-copiar-textos">Copiar todos os textos</button>' +
-          '<button type="button" class="btn ghost mini" id="ct-copiar-links">Copiar todos os links</button>' +
-          '<button type="button" class="btn ghost mini" id="ct-baixar-artes">Baixar todas as artes</button>' +
+        '<div class="ct-link" id="ct-link">' +
+          '<div class="ct-link-t">LINK DE TODOS OS APARELHOS</div>' +
+          '<div class="ct-link-u" id="ct-link-u">Gerando…</div>' +
+          '<div class="ct-btns">' +
+            '<button type="button" class="btn ghost mini" data-ct="copiar-lista" id="ct-copiar-lista" disabled>Copiar link</button>' +
+            '<button type="button" class="btn ghost mini" data-ct="abrir-lista" id="ct-abrir-lista" disabled>Abrir link</button>' +
+          '</div>' +
+        '</div>' +
+        '<div class="ct-acoes" id="ct-acoes">' +
+          '<button type="button" class="btn primary ct-grande" data-ct="zap-todos" id="ct-zap-todos" disabled>WhatsApp · todos os aparelhos</button>' +
+          '<button type="button" class="btn primary ct-grande" data-ct="artes-todas" id="ct-artes-todas" disabled>Enviar todas as artes</button>' +
+          '<button type="button" class="btn ghost mini" data-ct="baixar-artes" id="ct-baixar-artes" disabled>Baixar todas as artes</button>' +
         '</div>' +
         '<div class="ct-lista" id="ct-lista"></div>' +
       '</div>';
     document.body.appendChild(d);
     document.getElementById('ct-fechar').addEventListener('click', ctFechar);
     d.addEventListener('click', function (ev) { if (ev.target === d) ctFechar(); });
-    document.getElementById('ct-copiar-textos').addEventListener('click', function () {
-      var txt = ctItens.filter(function (x) { return x.texto; }).map(function (x) { return ctTextoZap(x); }).join('\n\n———\n\n');
-      if (!txt) { toast('Nada pronto ainda.'); return; }
-      copiarTexto(txt, function (deu) { toast(deu ? 'Textos copiados.' : 'Não consegui copiar.'); });
-    });
-    document.getElementById('ct-copiar-links').addEventListener('click', function () {
-      var ls = ctItens.filter(function (x) { return x.link; }).map(function (x) { return x.link; });
-      if (!ls.length) { toast('Nenhum link pronto ainda.'); return; }
-      copiarTexto(ls.join('\n'), function (deu) { toast(deu ? 'Links copiados.' : 'Não consegui copiar.'); });
-    });
-    document.getElementById('ct-baixar-artes').addEventListener('click', function () {
-      var prontos = ctItens.filter(function (x) { return x.blob; });
-      if (!prontos.length) { toast('Nenhuma arte pronta ainda.'); return; }
-      prontos.forEach(function (x, k) { setTimeout(function () { ctBaixarArte(x); }, k * 450); });
-      toast(prontos.length + (prontos.length === 1 ? ' arte baixada.' : ' artes baixadas.'));
-    });
-    document.getElementById('ct-lista').addEventListener('click', ctClique);
+    d.addEventListener('click', ctClique);
     document.getElementById('ct-sub').textContent = estoque.length
       ? estoque.length + (estoque.length === 1 ? ' aparelho em estoque' : ' aparelhos em estoque') + ' · preço do estoque'
       : '';
@@ -4095,11 +4247,12 @@ window.__brikStart = function () {
       return;
     }
     ctItens = estoque.map(function (it) {
-      return { it: it, preco: num(it.venda), texto: '', link: '', linkErro: '', blob: null, url: '', arteErro: '', falta: faltandoFicha(it) };
+      return { it: it, preco: num(it.venda), texto: '', link: '', linkId: '', linkErro: '', blob: null, url: '', arteErro: '', falta: faltandoFicha(it) };
     });
     ctPintar();
     ctGerar();
   }
+
 
   function subItem(v) {
     $$('.subtab', $('#subtabs-item')).forEach(function (b) { b.classList.toggle('is-on', b.getAttribute('data-sub') === v); });

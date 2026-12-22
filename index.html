@@ -5,7 +5,7 @@
 <script>
 /* atualizacao automatica: confere o index.html publicado e recarrega se houver versao nova */
 (function(){
-  var BUILD='2026-12-22-2145';
+  var BUILD='2026-12-22-2300';
   try{
     var ja=null, n=0;
     try{ ja=sessionStorage.getItem('brik-build-visto'); n=Number(sessionStorage.getItem('brik-build-tent')||0); }catch(e){}
@@ -546,6 +546,13 @@ main{padding:22px 0 90px}
 .caixa-hero .caixa-parts span{display:block;font-size:8.5px;letter-spacing:.07em;text-transform:uppercase;color:var(--bk-muted);font-weight:600}
 .caixa-hero .caixa-parts b{display:block;font-size:13.5px;margin-top:1px;font-variant-numeric:tabular-nums}
 .caixa-hero .caixa-toggle{margin:0;padding:4px 9px;font-size:10.5px;min-height:26px}
+.caixa-hero{text-align:center}
+.caixa-hero-top{position:relative;justify-content:center}
+.caixa-hero .caixa-toggle{position:absolute;right:0;top:50%;transform:translateY(-50%)}
+.caixa-hero .caixa-parts.parts-3>div{display:flex;align-items:center;justify-content:center;gap:6px}
+.caixa-hero .caixa-parts .cx-ico{display:inline-flex;align-items:center;justify-content:center;color:var(--bk-neon);flex:0 0 auto}
+.caixa-hero .caixa-parts .cx-ico svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;display:block}
+.caixa-hero .caixa-parts.parts-3 b{margin-top:0}
 
 /* ── ajustes: página que desliza por cima ── */
 .brik-gear{display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;padding:0;border-radius:50%}
@@ -796,6 +803,7 @@ textarea:focus{outline:none;border-color:var(--bk-neon)}
 .item.is-open .item-det{border-top:0}
 .item-det.det-receber{grid-template-columns:minmax(0,1.7fr) minmax(0,1fr) auto}
 #bloco-receber{padding:12px 14px}
+.bloco-sub{font-size:12.5px;color:var(--bk-muted);font-weight:600;margin:-4px 0 10px}
 #bloco-receber .bloco-top{margin-bottom:8px}
 #bloco-receber .item:last-child{margin-bottom:0}
 .item-linha .linha-txt small.v-late{color:var(--bk-danger)}
@@ -1065,6 +1073,33 @@ body.pin-lock{overflow:hidden}
 .dash-card span{display:block;font-size:9.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--bk-muted);font-weight:700;line-height:1.3}
 .dash-card b{display:block;font-size:clamp(14px,4vw,17px);font-weight:700;margin-top:5px;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
 .dash-vazio{padding:36px 0 42px;text-align:center;color:var(--bk-muted);font-size:13px}
+</style>
+<style>
+/* card do aparelho: visual limpo e moderno */
+.item.item-col{border-radius:16px;background:linear-gradient(180deg,#151515 0%,#0F0F0F 100%)}
+.item.item-col.is-open{border-color:rgba(57,255,20,.35);box-shadow:0 10px 28px rgba(0,0,0,.45)}
+.item-det:not(.det-receber){display:flex;flex-direction:column;gap:12px;padding:0 14px 14px;border-top:0}
+.item-det:not(.det-receber) .name{display:flex;align-items:center;gap:10px;padding:12px 0 0;border-top:1px solid var(--bk-line)}
+.item-det:not(.det-receber) .name .txt{flex:1 1 auto;min-width:0}
+.item-det:not(.det-receber) .name b{font-size:16px;font-weight:700;letter-spacing:-.01em}
+.item-det:not(.det-receber) .name small{display:block;color:var(--bk-muted);font-size:12px;margin-top:3px;line-height:1.45}
+.det-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.det-stats .cell{background:var(--bk-surface-2);border:1px solid var(--bk-line);border-radius:12px;padding:9px 8px;text-align:center;min-width:0}
+.det-stats .cell span{display:block;font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:var(--bk-muted);font-weight:700}
+.det-stats .cell b{display:block;font-size:14.5px;font-weight:700;margin-top:3px;font-variant-numeric:tabular-nums;letter-spacing:-.02em;overflow-wrap:anywhere}
+.det-stats .cell b.pos{color:var(--bk-neon)}
+.det-stats .cell b.neg{color:var(--bk-danger)}
+.det-stats .cell small{display:block;font-size:10px;color:var(--bk-muted);margin-top:2px;line-height:1.3}
+.det-share{display:flex;justify-content:center;width:100%}
+.det-share .share-bloco{justify-content:center;width:100%;flex-direction:column;gap:6px}
+.det-share .share-btns{gap:24px;justify-content:center;width:100%}
+.det-share .share-btns>.share-ico{width:40px;height:40px}
+.det-share .share-btns>.share-ico svg{width:24px;height:24px}
+.det-share .falta{text-align:center;width:100%}
+.det-acoes{display:flex;gap:8px;width:100%}
+.det-acoes .btn{flex:1 1 0;min-width:0;min-height:40px}
+.item-det:not(.det-receber) .acts-item{margin-top:0;gap:10px}
+.item-det:not(.det-receber) .btn.vender{width:100%;min-height:50px;border-radius:12px;font-size:14px}
 </style>
 </head>
 <body>
@@ -1519,8 +1554,8 @@ window.__BRIK_DB = null;
         <div class="dash-kpi-val" id="dash-val">R$ 0,00</div>
         <div class="dash-kpi-tk">Ticket médio <b id="dash-ticket">R$ 0,00</b></div>
         <div class="dash-minis">
-          <div class="dash-mini"><span>Vendas</span><b id="dash-nvendas">0</b></div>
-          <div class="dash-mini"><span>Em estoque</span><b id="dash-est">0</b></div>
+          <button class="dash-mini dash-mini-link" type="button" id="dash-vendas-btn" aria-label="Ver vendas"><span>Vendas</span><b id="dash-nvendas">0</b></button>
+          <button class="dash-mini dash-mini-link" type="button" id="dash-est-btn" aria-label="Ver estoque"><span>Em estoque</span><b id="dash-est">0</b></button>
           <button class="dash-mini dash-mini-link" type="button" id="dash-receber-btn" aria-label="Ver tudo a receber"><span>A receber</span><b id="dash-receber">R$ 0,00</b></button>
         </div>
       </div>
@@ -1553,11 +1588,10 @@ window.__BRIK_DB = null;
       </div>
       <b id="k-caixa-brique">R$ 0,00</b>
       <div class="caixa-parts parts-3">
-        <div><span>Em dinheiro</span><b id="k-caixa-dinheiro">R$ 0,00</b></div>
-        <div><span>No Pix</span><b id="k-caixa-pix">R$ 0,00</b></div>
-        <div><span>No cartão</span><b id="k-caixa-cartao">R$ 0,00</b></div>
+        <div><span class="cx-ico" aria-label="Em dinheiro" title="Em dinheiro"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="2.6"/><path d="M6 9.5v5M18 9.5v5"/></svg></span><b id="k-caixa-dinheiro">R$ 0,00</b></div>
+        <div><span class="cx-ico" aria-label="No Pix" title="No Pix"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.6l8.4 8.4-8.4 8.4L3.6 12z"/><path d="M8.4 12l3.6-3.6 3.6 3.6-3.6 3.6z"/></svg></span><b id="k-caixa-pix">R$ 0,00</b></div>
+        <div><span class="cx-ico" aria-label="No cartão" title="No cartão"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="M2.5 9.5h19"/><path d="M6 15h4"/></svg></span><b id="k-caixa-cartao">R$ 0,00</b></div>
       </div>
-      <small id="k-caixa-brique-sub">R$ 0,00 em estoque</small>
     </div>
 
     <div class="bloco" id="bloco-caixa" hidden>
@@ -1887,6 +1921,44 @@ window.__BRIK_DB = null;
       <button class="btn ghost mini ico-btn" type="button" id="abrir-anunciar-todos" aria-label="Anunciar todos" title="Anunciar todos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 10.4 19.5 5v14L3.5 13.6a1.6 1.6 0 0 1 0-3.2z"/><path d="M11.4 16.4a3 3 0 1 1-5.7-1.5"/><path d="M22 9.8a3.6 3.6 0 0 1 0 4.4"/></svg></button>
     </div>
     <div id="lista-itens"></div>
+  </section>
+
+  <!-- ══ VENDAS ══ -->
+  <section class="view" id="view-vendas">
+    <div class="head">
+      <div>
+        <h1>Vendas</h1>
+        <p>Tudo o que já foi vendido ou trocado.</p>
+      </div>
+      <button class="btn ghost mini" type="button" id="vendas-voltar">Voltar</button>
+    </div>
+    <div class="bloco" id="bloco-vendas">
+      <div class="bloco-top">
+        <h2>Vendas</h2>
+        <b id="vendas-total">R$ 0,00</b>
+      </div>
+      <div class="bloco-sub" id="vendas-sub"></div>
+      <div id="vendas-lista"></div>
+    </div>
+  </section>
+
+  <!-- ══ EM ESTOQUE ══ -->
+  <section class="view" id="view-estoque">
+    <div class="head">
+      <div>
+        <h1>Em estoque</h1>
+        <p>Os aparelhos disponíveis para venda.</p>
+      </div>
+      <button class="btn ghost mini" type="button" id="estoque-voltar">Voltar</button>
+    </div>
+    <div class="bloco" id="bloco-estoque">
+      <div class="bloco-top">
+        <h2>Em estoque</h2>
+        <b id="estoque-total">R$ 0,00</b>
+      </div>
+      <div class="bloco-sub" id="estoque-sub"></div>
+      <div id="estoque-lista"></div>
+    </div>
   </section>
 
   <!-- ══ A RECEBER ══ -->
@@ -3374,6 +3446,75 @@ window.__brikStart = function () {
 
   var itensAbertos = {}, todosAbertos = false;
   var empsAbertos = {};
+  function itemCardHtml(i) {
+      var lucro = itemLucroTotal(i);
+      var rotulo = i.status === 'estoque' ? 'Em estoque' : (i.status === 'trocado' ? 'Trocado' : 'Vendido');
+      var cls = i.status === 'estoque' ? '' : 'ok';
+      var falta = faltandoFicha(i);
+      var foto = (i.fotos && i.fotos.length)
+        ? '<img class="thumb" src="' + i.fotos[0] + '" alt="Foto de ' + esc(i.nome) + '" data-foto="' + i.id + '">'
+        : '<span class="thumb vazio"></span>';
+      var specs = [];
+      if (i.gb) specs.push(esc(i.gb));
+      if (i.bateria === 'abaixo') specs.push('bateria abaixo de 40%');
+      else if (i.bateria) specs.push('bateria ' + esc(i.bateria) + '%');
+      specs.push(itemQtd(i) + ' un');
+      var flags = [];
+      if (i.trocado === 'sim') flags.push('trocado: ' + esc(i.trocadoDesc || 'sim'));
+      if (i.quebrado === 'sim') flags.push('quebrado: ' + esc(i.quebradoDesc || 'sim'));
+      if (i.faceid) flags.push('Face ID ' + (i.faceid === 'sim' ? 'ok' : 'ruim'));
+      if (i.chip) flags.push('chip ' + (i.chip === 'sim' ? 'ok' : 'ruim'));
+      if (i.wifi) flags.push('Wi-Fi ' + (i.wifi === 'sim' ? 'ok' : 'ruim'));
+      if (i.caixa) flags.push(i.caixa === 'sim' ? 'com caixa' : 'sem caixa');
+      if (i.origem) flags.push('origem: ' + esc(i.origem));
+      if (i.imei) flags.push('IMEI ' + esc(i.imei) + (i.imeiData ? ' · ' + dataBR(i.imeiData) : ''));
+      var imeiPill = i.imei ? '<span class="pill ' + sitClasse(i.imeiSit || 'nao') + '">' + sitRotulo(i.imeiSit || 'nao') + '</span> ' : '';
+      var aberto = !!itensAbertos[i.id];
+      return '<div class="item item-col' + (aberto ? ' is-open' : '') + '" data-id="' + i.id + '">' +
+        '<button class="item-linha" type="button" data-acao="toggle-item"' + (aberto ? ' hidden' : '') + '>' +
+          '<span class="chev">' + (aberto ? '▾' : '▸') + '</span>' + foto +
+          '<span class="linha-txt"><b>' + esc(i.nome) + '</b><small>' + rotulo + (itemQtd(i) > 1 ? ' · ' + itemQtd(i) + ' un' : '') + '</small></span>' +
+          '<span class="linha-val"><span>Custo <b>' + brl(itemCusto(i)) + '</b></span><span>Venda <b>' + brl(i.venda) + '</b></span><span>Lucro <b class="' + (lucro >= 0 ? 'v-ok' : 'v-late') + '">' + brl(lucro) + '</b></span></span>' +
+        '</button>' +
+        '<div class="item-det"' + (aberto ? '' : ' hidden') + '>' +
+        '<div class="name" data-acao="toggle-item" title="Toque para fechar">' + foto + '<div class="txt">' +
+          '<b>' + esc(i.nome) + ' <span class="det-chev">▾</span></b>' +
+          '<small><span class="pill ' + cls + '">' + rotulo + '</span> ' + imeiPill + specs.join(' · ') + '</small>' +
+          (flags.length ? '<small>' + flags.join(' · ') + '</small>' : '') +
+        '</div></div>' +
+        '<div class="det-stats">' +
+          '<div class="cell"><span>Custo</span><b>' + brl(itemCusto(i)) + '</b>' +
+            (num(i.custoadd) > 0 ? '<small>' + brl(i.custo) + ' + ' + brl(i.custoadd) + (i.custoaddDesc ? ' · ' + esc(i.custoaddDesc) : ' adicional') + '</small>' : '') + '</div>' +
+          '<div class="cell"><span>Venda</span><b>' + brl(i.venda) + '</b></div>' +
+          '<div class="cell"><span>' + (i.status === 'estoque' ? 'Lucro futuro' : 'Lucro') + '</span><b class="' + (lucro >= 0 ? 'pos' : 'neg') + '">' + brl(lucro) + '</b>' +
+            '<small>' + margemTxt(itemMargem(i)) + '% de margem</small>' +
+            (itemQtd(i) > 1 ? '<small>' + itemQtd(i) + ' un</small>' : '') + '</div>' +
+        '</div>' +
+        '<div class="acts acts-item">' +
+          '<div class="det-share">' +
+          '<div class="share-bloco">' +
+            '<div class="share-btns">' +
+              '<button class="btn ghost mini ico-btn share-ico" type="button" data-acao="zap-item" aria-label="WhatsApp" title="WhatsApp"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 11.6a8.5 8.5 0 0 1-12.6 7.4L3.5 20.5l1.5-4.3A8.5 8.5 0 1 1 20.5 11.6z"/><path d="M8.8 8.4c.3-.6.6-.6.9-.6h.5c.2 0 .4 0 .6.5l.7 1.6c.1.3 0 .5-.1.7l-.5.6c-.1.2-.2.3 0 .6.5.9 1.3 1.7 2.3 2.2.3.1.4.1.6-.1l.6-.7c.2-.2.4-.2.6-.1l1.6.8c.3.1.4.3.4.5 0 .5-.2 1.2-.7 1.6-.5.4-1.2.5-1.9.4-1.2-.1-2.9-.8-4.3-2.1-1.4-1.3-2.3-3-2.4-4.1-.1-.7 0-1.4.4-1.8z"/></svg></button>' +
+              '<button class="btn ghost mini ico-btn share-ico" type="button" data-acao="story-share" aria-label="Instagram" title="Instagram"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r="1" fill="currentColor" stroke="none"/></svg></button>' +
+              '<button class="btn ghost mini ico-btn share-ico" type="button" data-acao="market-item" aria-label="Facebook" title="Facebook"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 8.5H17V5.5h-2.5A3.5 3.5 0 0 0 11 9v2H8.5v3H11v6h3v-6h2.3l.5-3H14V9.3c0-.5.2-.8.5-.8z"/></svg></button>' +
+              (falta.length
+                ? '<button class="btn ghost mini ico-btn share-ico" type="button" data-acao="link-item" disabled aria-label="Gerar link" title="Gerar link"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a4 4 0 0 0 5.7 0l2.3-2.3a4 4 0 0 0-5.7-5.7L11 6.3"/><path d="M14 11a4 4 0 0 0-5.7 0L6 13.3a4 4 0 0 0 5.7 5.7l1.3-1.3"/></svg></button>'
+                : '<button class="btn primary mini ico-btn share-ico" type="button" data-acao="link-item" aria-label="Gerar link" title="Gerar link"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a4 4 0 0 0 5.7 0l2.3-2.3a4 4 0 0 0-5.7-5.7L11 6.3"/><path d="M14 11a4 4 0 0 0-5.7 0L6 13.3a4 4 0 0 0 5.7 5.7l1.3-1.3"/></svg></button>') +
+            '</div>' +
+            (falta.length ? '<small class="falta">Falta: ' + esc(falta.join(', ')) + '</small>' : '') +
+          '</div>' +
+          '</div>' +
+          '<div class="det-acoes">' +
+            '<button class="btn ghost mini" data-acao="editar-item">Editar</button>' +
+            (i.status !== 'estoque' ? '<button class="btn ghost mini" data-acao="editar-venda">Editar venda</button>' : '') +
+            '<button class="btn danger mini" data-acao="apagar-item">Apagar</button>' +
+          '</div>' +
+          (i.status === 'estoque' ? '<button class="btn vender" data-acao="vender-item">VENDIDO</button>' : '') +
+        '</div>' +
+        '</div>' +
+      '</div>';
+  }
+
   function renderItens() {
     try { dashRender(); } catch (e) {}
     var itens = db.itens.slice();
@@ -3415,77 +3556,13 @@ window.__brikStart = function () {
       box.innerHTML = '<div class="empty"><b>Nada aqui ainda</b>Cadastre o primeiro produto no formulário acima.</div>';
       return;
     }
-    box.innerHTML = lista.map(function (i) {
-      var lucro = itemLucroTotal(i);
-      var rotulo = i.status === 'estoque' ? 'Em estoque' : (i.status === 'trocado' ? 'Trocado' : 'Vendido');
-      var cls = i.status === 'estoque' ? '' : 'ok';
-      var falta = faltandoFicha(i);
-      var foto = (i.fotos && i.fotos.length)
-        ? '<img class="thumb" src="' + i.fotos[0] + '" alt="Foto de ' + esc(i.nome) + '" data-foto="' + i.id + '">'
-        : '<span class="thumb vazio"></span>';
-      var specs = [];
-      if (i.gb) specs.push(esc(i.gb));
-      if (i.bateria === 'abaixo') specs.push('bateria abaixo de 40%');
-      else if (i.bateria) specs.push('bateria ' + esc(i.bateria) + '%');
-      specs.push(itemQtd(i) + ' un');
-      var flags = [];
-      if (i.trocado === 'sim') flags.push('trocado: ' + esc(i.trocadoDesc || 'sim'));
-      if (i.quebrado === 'sim') flags.push('quebrado: ' + esc(i.quebradoDesc || 'sim'));
-      if (i.faceid) flags.push('Face ID ' + (i.faceid === 'sim' ? 'ok' : 'ruim'));
-      if (i.chip) flags.push('chip ' + (i.chip === 'sim' ? 'ok' : 'ruim'));
-      if (i.wifi) flags.push('Wi-Fi ' + (i.wifi === 'sim' ? 'ok' : 'ruim'));
-      if (i.caixa) flags.push(i.caixa === 'sim' ? 'com caixa' : 'sem caixa');
-      if (i.origem) flags.push('origem: ' + esc(i.origem));
-      if (i.imei) flags.push('IMEI ' + esc(i.imei) + (i.imeiData ? ' · ' + dataBR(i.imeiData) : ''));
-      var imeiPill = i.imei ? '<span class="pill ' + sitClasse(i.imeiSit || 'nao') + '">' + sitRotulo(i.imeiSit || 'nao') + '</span> ' : '';
-      var aberto = !!itensAbertos[i.id];
-      return '<div class="item item-col' + (aberto ? ' is-open' : '') + '" data-id="' + i.id + '">' +
-        '<button class="item-linha" type="button" data-acao="toggle-item"' + (aberto ? ' hidden' : '') + '>' +
-          '<span class="chev">' + (aberto ? '▾' : '▸') + '</span>' + foto +
-          '<span class="linha-txt"><b>' + esc(i.nome) + '</b><small>' + rotulo + (itemQtd(i) > 1 ? ' · ' + itemQtd(i) + ' un' : '') + '</small></span>' +
-          '<span class="linha-val"><span>Custo <b>' + brl(itemCusto(i)) + '</b></span><span>Venda <b>' + brl(i.venda) + '</b></span><span>Lucro <b class="' + (lucro >= 0 ? 'v-ok' : 'v-late') + '">' + brl(lucro) + '</b></span></span>' +
-        '</button>' +
-        '<div class="item-det"' + (aberto ? '' : ' hidden') + '>' +
-        '<div class="name" data-acao="toggle-item" title="Toque para fechar">' + foto + '<div class="txt">' +
-          '<b>' + esc(i.nome) + ' <span class="det-chev">▾</span></b>' +
-          '<small><span class="pill ' + cls + '">' + rotulo + '</span> ' + imeiPill + specs.join(' · ') + '</small>' +
-          (flags.length ? '<small>' + flags.join(' · ') + '</small>' : '') +
-        '</div></div>' +
-        '<div class="cell"><span>Custo</span><b>' + brl(itemCusto(i)) + '</b>' +
-          (num(i.custoadd) > 0 ? '<small>' + brl(i.custo) + ' + ' + brl(i.custoadd) + (i.custoaddDesc ? ' · ' + esc(i.custoaddDesc) : ' adicional') + '</small>' : '') + '</div>' +
-        '<div class="cell"><span>Venda</span><b>' + brl(i.venda) + '</b>' +
-          '</div>' +
-        '<div class="cell"><span>' + (i.status === 'estoque' ? 'Lucro futuro' : 'Lucro') + '</span><b class="' + (lucro >= 0 ? 'pos' : 'neg') + '">' + brl(lucro) + '</b>' +
-          '<small>' + margemTxt(itemMargem(i)) + '% de margem</small>' +
-          (itemQtd(i) > 1 ? '<small>' + itemQtd(i) + ' un</small>' : '') + '</div>' +
-        '<div class="acts acts-item">' +
-          (i.status === 'estoque' ? '<button class="btn vender" data-acao="vender-item">VENDIDO</button>' : '') +
-          '<div class="share-bloco">' +
-            '<div class="share-btns">' +
-              '<button class="btn ghost mini ico-btn share-ico" type="button" data-acao="zap-item" aria-label="WhatsApp" title="WhatsApp"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 11.6a8.5 8.5 0 0 1-12.6 7.4L3.5 20.5l1.5-4.3A8.5 8.5 0 1 1 20.5 11.6z"/><path d="M8.8 8.4c.3-.6.6-.6.9-.6h.5c.2 0 .4 0 .6.5l.7 1.6c.1.3 0 .5-.1.7l-.5.6c-.1.2-.2.3 0 .6.5.9 1.3 1.7 2.3 2.2.3.1.4.1.6-.1l.6-.7c.2-.2.4-.2.6-.1l1.6.8c.3.1.4.3.4.5 0 .5-.2 1.2-.7 1.6-.5.4-1.2.5-1.9.4-1.2-.1-2.9-.8-4.3-2.1-1.4-1.3-2.3-3-2.4-4.1-.1-.7 0-1.4.4-1.8z"/></svg></button>' +
-              '<button class="btn ghost mini ico-btn share-ico" type="button" data-acao="story-share" aria-label="Instagram" title="Instagram"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r="1" fill="currentColor" stroke="none"/></svg></button>' +
-              '<button class="btn ghost mini ico-btn share-ico" type="button" data-acao="market-item" aria-label="Facebook" title="Facebook"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 8.5H17V5.5h-2.5A3.5 3.5 0 0 0 11 9v2H8.5v3H11v6h3v-6h2.3l.5-3H14V9.3c0-.5.2-.8.5-.8z"/></svg></button>' +
-              (falta.length
-                ? '<button class="btn ghost mini ico-btn share-ico" type="button" data-acao="link-item" disabled aria-label="Gerar link" title="Gerar link"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a4 4 0 0 0 5.7 0l2.3-2.3a4 4 0 0 0-5.7-5.7L11 6.3"/><path d="M14 11a4 4 0 0 0-5.7 0L6 13.3a4 4 0 0 0 5.7 5.7l1.3-1.3"/></svg></button>'
-                : '<button class="btn primary mini ico-btn share-ico" type="button" data-acao="link-item" aria-label="Gerar link" title="Gerar link"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a4 4 0 0 0 5.7 0l2.3-2.3a4 4 0 0 0-5.7-5.7L11 6.3"/><path d="M14 11a4 4 0 0 0-5.7 0L6 13.3a4 4 0 0 0 5.7 5.7l1.3-1.3"/></svg></button>') +
-            '</div>' +
-            (falta.length ? '<small class="falta">Falta: ' + esc(falta.join(', ')) + '</small>' : '') +
-          '</div>' +
-          '<div class="acts-par">' +
-            '<button class="btn ghost mini" data-acao="toggle-item">Fechar</button>' +
-            (i.status !== 'estoque' ? '<button class="btn ghost mini" data-acao="editar-venda">Editar venda</button>' : '') +
-            '<button class="btn ghost mini" data-acao="editar-item">Editar</button>' +
-            '<button class="btn danger mini" data-acao="apagar-item">Apagar</button>' +
-          '</div>' +
-        '</div>' +
-        '</div>' +
-      '</div>';
-    }).join('');
+    box.innerHTML = lista.map(itemCardHtml).join('');
     var bt = $('#toggle-todos');
     if (bt) { var rot = todosAbertos ? 'Fechar todos' : 'Abrir todos'; bt.setAttribute('aria-label', rot); bt.setAttribute('title', rot); }
     vendaInlinePosicionar();
     preGerarStories();
     renderFuturo();
+    try { renderEstoqueView(); renderVendasView(); } catch (e) {}
   }
 
   (function () {
@@ -4996,6 +5073,59 @@ function abrirFormItem() {
     fecharVenda();
     var cxB = num(db.cfg.caixaDinheiro) + num(db.cfg.caixaPix) + num(db.cfg.caixaCartao);
     toast('Venda registrada. Caixa do brique: ' + brl(cxB) + '.');
+  }
+
+  function renderVendasView() {
+    var box = $('#vendas-lista');
+    if (!box) return;
+    var vendas = db.itens.filter(function (i) { return i.status !== 'estoque'; });
+    vendas.sort(function (a, b) { return String(dashDataVenda(b) || '').localeCompare(String(dashDataVenda(a) || '')); });
+    var total = vendas.reduce(function (s, i) { return s + num(i.venda) * itemQtd(i); }, 0);
+    var lucro = vendas.reduce(function (s, i) { return s + itemLucroTotal(i); }, 0);
+    var el = $('#vendas-total'); if (el) el.textContent = brl(total);
+    var sub = $('#vendas-sub'); if (sub) sub.textContent = vendas.length + (vendas.length === 1 ? ' venda' : ' vendas') + ' · lucro ' + brl(lucro);
+    if (!vendas.length) { box.innerHTML = '<div class="empty"><b>Nenhuma venda ainda</b><span>As vendas registradas aparecem aqui.</span></div>'; return; }
+    box.innerHTML = vendas.map(function (i) {
+      var d = dashDataVenda(i);
+      var lucroI = itemLucroTotal(i);
+      var rotulo = i.status === 'trocado' ? 'Trocado' : 'Vendido';
+      var pg = i.pagamento || {};
+      var formas = [];
+      if (num(pg.dinheiro) > 0) formas.push('Dinheiro ' + brl(pg.dinheiro));
+      if (num(pg.pix) > 0) formas.push('Pix ' + brl(pg.pix));
+      if (num(pg.cartao) > 0) formas.push('Cartão ' + brl(pg.cartao));
+      if (i.troca && num(i.troca.valor) > 0) formas.push('Troca ' + brl(i.troca.valor) + (i.troca.nome ? ' (' + esc(i.troca.nome) + ')' : ''));
+      if (i.fiado && num(i.fiado.valor) > 0) formas.push('Fiado ' + brl(i.fiado.valor) + (i.fiado.cliente ? ' (' + esc(i.fiado.cliente) + ')' : ''));
+      var foto = (i.fotos && i.fotos.length)
+        ? '<img class="thumb" src="' + i.fotos[0] + '" alt="Foto de ' + esc(i.nome) + '">'
+        : '<span class="thumb vazio"></span>';
+      return '<div class="item item-col" data-id="' + i.id + '">' +
+        '<div class="item-linha" style="cursor:default">' + foto +
+          '<span class="linha-txt"><b>' + esc(i.nome) + '</b><small>' + rotulo + (d ? ' · ' + dataBR(d) : '') + (itemQtd(i) > 1 ? ' · ' + itemQtd(i) + ' un' : '') + '</small></span>' +
+          '<span class="linha-val"><span>Venda <b>' + brl(num(i.venda) * itemQtd(i)) + '</b></span><span>Lucro <b class="' + (lucroI >= 0 ? 'v-ok' : 'v-late') + '">' + brl(lucroI) + '</b></span></span>' +
+        '</div>' +
+        '<div class="item-det" style="display:grid">' +
+          '<div class="cell"><span>Custo</span><b>' + brl(itemCusto(i)) + '</b></div>' +
+          '<div class="cell"><span>Venda</span><b>' + brl(i.venda) + '</b></div>' +
+          '<div class="cell"><span>Lucro</span><b class="' + (lucroI >= 0 ? 'pos' : 'neg') + '">' + brl(lucroI) + '</b></div>' +
+          (formas.length ? '<div class="cell" style="grid-column:1/-1"><span>Pagamento</span><b>' + formas.join(' · ') + '</b></div>' : '') +
+        '</div>' +
+      '</div>';
+    }).join('');
+  }
+
+  function renderEstoqueView() {
+    var box = $('#estoque-lista');
+    if (!box) return;
+    var estoque = db.itens.filter(function (i) { return i.status === 'estoque'; })
+      .sort(function (a, b) { return (b.criado || 0) - (a.criado || 0); });
+    var un = estoque.reduce(function (s, i) { return s + itemQtd(i); }, 0);
+    var custo = estoque.reduce(function (s, i) { return s + itemTotal(i); }, 0);
+    var venda = estoque.reduce(function (s, i) { return s + num(i.venda) * itemQtd(i); }, 0);
+    var el = $('#estoque-total'); if (el) el.textContent = brl(custo);
+    var sub = $('#estoque-sub'); if (sub) sub.textContent = un + (un === 1 ? ' unidade' : ' unidades') + ' · venda ' + brl(venda);
+    if (!estoque.length) { box.innerHTML = '<div class="empty"><b>Nada em estoque</b><span>Cadastre um produto na aba Brik.</span></div>'; return; }
+    box.innerHTML = estoque.map(itemCardHtml).join('');
   }
 
   var fiadosAbertos = {};
@@ -6994,6 +7124,14 @@ function abrirFormItem() {
     if (vol) vol.addEventListener('click', function () { irPara('brique'); });
     var recBtn = $('#dash-receber-btn');
     if (recBtn) recBtn.addEventListener('click', function () { irPara('receber'); });
+    var vdBtn = $('#dash-vendas-btn');
+    if (vdBtn) vdBtn.addEventListener('click', function () { irPara('vendas'); });
+    var esBtn = $('#dash-est-btn');
+    if (esBtn) esBtn.addEventListener('click', function () { irPara('estoque'); });
+    var vdVol = $('#vendas-voltar');
+    if (vdVol) vdVol.addEventListener('click', function () { irPara('brique'); });
+    var esVol = $('#estoque-voltar');
+    if (esVol) esVol.addEventListener('click', function () { irPara('brique'); });
     var recVol = $('#rec-voltar');
     if (recVol) recVol.addEventListener('click', function () { irPara('brique'); });
     var ab = $('#abrir-avancado');
@@ -7021,6 +7159,8 @@ function abrirFormItem() {
     if (v === 'anunciando') { fbRenderCards(); fbPedidos.forEach(function (p) { if (p.status !== 'ok' && p.status !== 'anunciado') fbOuvir(p.id); }); }
     if (v === 'anuncios') renderAnuncios();
     if (v === 'receber') renderReceber();
+    if (v === 'vendas') renderVendasView();
+    if (v === 'estoque') renderEstoqueView();
     if (v === 'juros') { renderAtraso(); calc(); }
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
@@ -7037,7 +7177,7 @@ function abrirFormItem() {
     if (document.body.classList.contains('aj-aberto')) return;
     if (abaAtual() === 'facebook' || abaAtual() === 'anunciar-todos' || abaAtual() === 'anunciando') { if (dir < 0) irPara('brique'); return; }
     if (abaAtual() === 'avancado') { if (dir < 0) irPara('brique'); return; }
-    if (abaAtual() === 'receber') { if (dir < 0) irPara('brique'); return; }
+    if (abaAtual() === 'receber' || abaAtual() === 'vendas' || abaAtual() === 'estoque') { if (dir < 0) irPara('brique'); return; }
     if (abaAtual() === 'voz') { irPara(vozVoltar || 'brique'); return; }
     var i = ORDEM_ABAS.indexOf(abaAtual());
     if (i < 0) i = 0;
@@ -7492,7 +7632,7 @@ $('#caixa-fechar').addEventListener('click', fecharCaixa);
     });
   })();
 
-  $('#lista-itens').addEventListener('click', function (ev) {
+  function listaItensClick(ev) {
     if (ev.target.closest('#bloco-venda')) return;
     var f = ev.target.closest('[data-foto]');
     if (f) {
@@ -7502,7 +7642,7 @@ $('#caixa-fechar').addEventListener('click', fecharCaixa);
     }
     var b = ev.target.closest('[data-acao]');
     if (!b) {
-      var det = ev.target.closest('.item-det');
+      var det = ev.target.closest('.item-det .name');
       if (det) {
         var idD = det.closest('.item').getAttribute('data-id');
         if (itensAbertos[idD]) { if (vendaAtual && String(vendaAtual.id) === String(idD)) fecharVenda(); delete itensAbertos[idD]; renderItens(); }
@@ -7576,7 +7716,9 @@ $('#caixa-fechar').addEventListener('click', fecharCaixa);
         salvar(); renderItens(); toast(tirouTroca ? 'Item apagado. O aparelho da troca também saiu do estoque.' : 'Item apagado.');
       });
     }
-  });
+  }
+  $('#lista-itens').addEventListener('click', listaItensClick);
+  var elEst = $('#estoque-lista'); if (elEst) elEst.addEventListener('click', listaItensClick);
 
   $('#emp-salvar').addEventListener('click', function () {
     var id = $('#emp-id').value;

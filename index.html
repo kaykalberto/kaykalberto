@@ -3558,17 +3558,23 @@ window.__brikStart = function () {
   }
 
   function fotoLink(src, maxW, q) {
+    var s = String(src || '');
+    if (s.indexOf('res.cloudinary.com') >= 0 && s.indexOf('/upload/') >= 0) {
+      if (/\/upload\/[^/]*(w_|q_)/.test(s)) return Promise.resolve(s);
+      return Promise.resolve(s.replace('/upload/', '/upload/w_' + maxW + ',q_' + Math.round(q * 100) + '/'));
+    }
     return new Promise(function (resolve) {
       var img = new Image();
+      try { img.crossOrigin = 'anonymous'; } catch (e) { }
       img.onload = function () {
         var w = img.width, h = img.height;
         if (w > maxW) { h = Math.round(h * maxW / w); w = maxW; }
         var c = document.createElement('canvas');
         c.width = w; c.height = h;
         c.getContext('2d').drawImage(img, 0, 0, w, h);
-        try { resolve(c.toDataURL('image/jpeg', q)); } catch (e) { resolve(null); }
+        try { resolve(c.toDataURL('image/jpeg', q)); } catch (e) { resolve(s.indexOf('http') === 0 ? s : null); }
       };
-      img.onerror = function () { resolve(null); };
+      img.onerror = function () { resolve(s.indexOf('http') === 0 ? s : null); };
       img.src = src;
     });
   }
@@ -4012,12 +4018,31 @@ window.__brikStart = function () {
     if (s.indexOf('data:') === 0) {
       try { return Promise.resolve(dataUrlToFile(s, nome)); } catch (e) { return Promise.resolve(null); }
     }
+    function porCanvas() {
+      return new Promise(function (resolve) {
+        var img = new Image();
+        try { img.crossOrigin = 'anonymous'; } catch (e) { }
+        img.onload = function () {
+          try {
+            var w = img.width, h = img.height, maxW = 1280;
+            if (w > maxW) { h = Math.round(h * maxW / w); w = maxW; }
+            var c = document.createElement('canvas');
+            c.width = w; c.height = h;
+            c.getContext('2d').drawImage(img, 0, 0, w, h);
+            var d = c.toDataURL('image/jpeg', 0.8);
+            resolve(dataUrlToFile(d, nome.replace(/\.[a-z0-9]+$/i, '') + '.jpg'));
+          } catch (e) { resolve(null); }
+        };
+        img.onerror = function () { resolve(null); };
+        img.src = ctFotoUrlLeve(s);
+      });
+    }
     return fetch(ctFotoUrlLeve(s), { mode: 'cors' }).then(function (r) { return r.ok ? r.blob() : null; }).then(function (b) {
-      if (!b) return null;
+      if (!b) return porCanvas();
       var tipo = b.type || 'image/jpeg';
       var ext = tipo.indexOf('png') >= 0 ? '.png' : '.jpg';
       return new File([b], nome.replace(/\.[a-z0-9]+$/i, '') + ext, { type: tipo });
-    }).catch(function () { return null; });
+    }).catch(function () { return porCanvas(); });
   }
 
   function ctFotosPreparar() {
@@ -4130,6 +4155,19 @@ window.__brikStart = function () {
     var x = ctItens[k];
     if (!x) return;
     if (acao === 'zap') {
+      var zfiles = (x.fotosFiles || []).filter(Boolean);
+      var zpode = false;
+      try { zpode = !!(zfiles.length && navigator.canShare && navigator.share && navigator.canShare({ files: zfiles })); } catch (e) { zpode = false; }
+      if (zpode) {
+        navigator.share({ files: zfiles, text: ctTextoZap(x) }).then(function () {
+          toast('Escolha o contato no WhatsApp e toque em enviar.');
+        }).catch(function (err) {
+          if (err && err.name === 'AbortError') return;
+          var wz = window.open('https://wa.me/?text=' + encodeURIComponent(ctTextoZap(x)), '_blank');
+          if (!wz) toast('Libere a janela nova no Safari e toque de novo.');
+        });
+        return;
+      }
       var w = window.open('https://wa.me/?text=' + encodeURIComponent(ctTextoZap(x)), '_blank');
       if (!w) toast('Libere a janela nova no Safari e toque de novo.');
       return;
@@ -5657,6 +5695,7 @@ function abrirFormItem() {
   function fbFotoAnuncio(src, maxW, q) {
     return new Promise(function (resolve) {
       var img = new Image();
+      try { img.crossOrigin = 'anonymous'; } catch (e) { }
       img.onload = function () {
         var w = img.width, h = img.height;
         var cw = Math.round(w * 0.84), ch = Math.round(h * 0.84);
@@ -5665,9 +5704,9 @@ function abrirFormItem() {
         var c = document.createElement('canvas');
         c.width = dw; c.height = dh;
         c.getContext('2d').drawImage(img, sx, sy, cw, ch, 0, 0, dw, dh);
-        try { resolve(c.toDataURL('image/jpeg', q)); } catch (e) { resolve(null); }
+        try { resolve(c.toDataURL('image/jpeg', q)); } catch (e) { resolve(String(src || '').indexOf('http') === 0 ? src : null); }
       };
-      img.onerror = function () { resolve(null); };
+      img.onerror = function () { resolve(String(src || '').indexOf('http') === 0 ? src : null); };
       img.src = src;
     });
   }

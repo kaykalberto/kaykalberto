@@ -5,7 +5,7 @@
 <script>
 /* atualizacao automatica: confere o index.html publicado e recarrega se houver versao nova */
 (function(){
-  var BUILD='2026-12-22-1645';
+  var BUILD='2026-12-22-1705';
   try{
     var ja=null, n=0;
     try{ ja=sessionStorage.getItem('brik-build-visto'); n=Number(sessionStorage.getItem('brik-build-tent')||0); }catch(e){}
@@ -971,7 +971,6 @@ body.pin-lock{overflow:hidden}
 /* painel avançado */
 .kpi-link{cursor:pointer;transition:border-color .15s}
 .kpi-link:active{border-color:var(--bk-neon)}
-.kpi-link::after{content:'Ver detalhes ›';display:block;margin-top:6px;font-size:11px;color:#fff;font-weight:600;letter-spacing:.02em}
 .av-tabs{overflow-x:auto;flex-wrap:nowrap;-webkit-overflow-scrolling:touch;padding-bottom:2px}
 .av-tabs .subtab{white-space:nowrap;flex:0 0 auto}
 .av-kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:14px}

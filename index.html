@@ -5,7 +5,7 @@
 <script>
 /* atualizacao automatica: confere o index.html publicado e recarrega se houver versao nova */
 (function(){
-  var BUILD='2026-12-22-1610';
+  var BUILD='2026-12-22-1645';
   try{
     var ja=null, n=0;
     try{ ja=sessionStorage.getItem('brik-build-visto'); n=Number(sessionStorage.getItem('brik-build-tent')||0); }catch(e){}
@@ -536,15 +536,15 @@ main{padding:22px 0 90px}
 .estoque-hero>small{display:block;color:var(--bk-muted);font-size:12px}
 
 /* caixa do brique em destaque, primeiro bloco */
-.caixa-hero{background:linear-gradient(165deg,#151515 0%,#0D0D0D 100%);border:1px solid var(--bk-neon);border-radius:20px;padding:16px 18px 16px;margin-bottom:16px;box-shadow:0 0 0 1px rgba(57,255,20,.07),0 12px 34px rgba(0,0,0,.5)}
+.caixa-hero{background:linear-gradient(165deg,#151515 0%,#0D0D0D 100%);border:1px solid var(--bk-neon);border-radius:16px;padding:11px 13px 12px;margin-bottom:12px;box-shadow:0 0 0 1px rgba(57,255,20,.07),0 12px 34px rgba(0,0,0,.5)}
 .caixa-hero-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .caixa-hero-top>span{font-size:10.5px;letter-spacing:.13em;text-transform:uppercase;color:var(--bk-muted);font-weight:700}
-.caixa-hero>b{display:block;font-size:clamp(34px,9.4vw,48px);line-height:1.04;letter-spacing:-.035em;font-weight:700;color:var(--bk-neon);margin:4px 0 14px;font-variant-numeric:tabular-nums}
-.caixa-hero .caixa-parts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.caixa-hero .caixa-parts>div{background:var(--bk-surface-2);border:1px solid var(--bk-line);border-radius:13px;padding:10px 12px}
-.caixa-hero .caixa-parts span{display:block;font-size:9.5px;letter-spacing:.09em;text-transform:uppercase;color:var(--bk-muted);font-weight:600}
-.caixa-hero .caixa-parts b{display:block;font-size:17px;margin-top:2px;font-variant-numeric:tabular-nums}
-.caixa-hero .caixa-toggle{margin:0;padding:6px 11px;font-size:11.5px;min-height:32px}
+.caixa-hero>b{display:block;font-size:clamp(24px,6.6vw,32px);line-height:1.04;letter-spacing:-.03em;font-weight:700;color:var(--bk-neon);margin:2px 0 9px;font-variant-numeric:tabular-nums}
+.caixa-hero .caixa-parts{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.caixa-hero .caixa-parts>div{background:var(--bk-surface-2);border:1px solid var(--bk-line);border-radius:10px;padding:6px 9px}
+.caixa-hero .caixa-parts span{display:block;font-size:8.5px;letter-spacing:.07em;text-transform:uppercase;color:var(--bk-muted);font-weight:600}
+.caixa-hero .caixa-parts b{display:block;font-size:13.5px;margin-top:1px;font-variant-numeric:tabular-nums}
+.caixa-hero .caixa-toggle{margin:0;padding:4px 9px;font-size:10.5px;min-height:26px}
 
 /* ── ajustes: página que desliza por cima ── */
 .brik-gear{display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;padding:0;border-radius:50%}
@@ -767,7 +767,9 @@ textarea:focus{outline:none;border-color:var(--bk-neon)}
 .garantia .g-val{color:var(--bk-text);font-weight:600}
 .garantia .pill{margin-left:auto}
 
-.itens-topo{display:flex;justify-content:flex-end;gap:8px;margin:0 0 8px}
+.itens-topo{display:flex;justify-content:flex-end;align-items:center;gap:8px;margin:0 0 8px}
+.itens-topo .ico-btn{display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;min-height:0;padding:0;border-radius:50%}
+.itens-topo .ico-btn svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;display:block}
 .itens-contagem{font-size:13px;color:var(--bk-muted,#9a9a9a);margin:0 0 6px;font-weight:600}
 .itens-contagem b{color:#fff}
 .item.item-col{display:block;padding:0;overflow:hidden}
@@ -923,7 +925,7 @@ body.pin-lock{overflow:hidden}
 .ct-grande{min-height:48px;font-size:15px;font-weight:800}
 
 /* ── caixa para empréstimos no formato do caixa do brique ── */
-.caixa-hero>small{display:block;color:var(--bk-muted);font-size:12px;margin-top:10px}
+.caixa-hero>small{display:block;color:var(--bk-muted);font-size:11px;margin-top:7px}
 .caixa-hist{margin-top:12px;border-top:1px solid var(--bk-line);padding-top:8px}
 .caixa-hist:empty{display:none}
 .caixa-hist .ch-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:5px 0;font-size:12px;color:var(--bk-muted)}
@@ -931,9 +933,9 @@ body.pin-lock{overflow:hidden}
 .caixa-hist .ch-row b{font-size:12px;white-space:nowrap}
 .caixa-hist .ch-tit{font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--bk-muted);font-weight:700;padding-bottom:2px}
 #bloco-caixa-emp[hidden]{display:none}
-.caixa-hero .caixa-parts.parts-3{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-.caixa-hero .caixa-parts.parts-3>div{padding:9px 10px}
-.caixa-hero .caixa-parts.parts-3 b{font-size:15px}
+.caixa-hero .caixa-parts.parts-3{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.caixa-hero .caixa-parts.parts-3>div{padding:5px 7px}
+.caixa-hero .caixa-parts.parts-3 b{font-size:12px}
 #bloco-caixa[hidden]{display:none}
 </style>
 <style>
@@ -1548,7 +1550,6 @@ window.__BRIK_DB = null;
         <div><span>No cartão</span><b id="k-caixa-cartao">R$ 0,00</b></div>
       </div>
       <small id="k-caixa-brique-sub">R$ 0,00 em estoque</small>
-      <div class="caixa-hist" id="caixa-brique-hist"></div>
     </div>
 
     <div class="bloco" id="bloco-caixa" hidden>
@@ -1870,9 +1871,9 @@ window.__BRIK_DB = null;
     </div>
     <div class="itens-contagem" id="itens-contagem"></div>
     <div class="itens-topo">
-      <button class="btn primary mini" type="button" id="compartilhar-todos">Compartilhar todos</button>
-      <button class="btn ghost mini" type="button" id="toggle-todos">Abrir todos</button>
-      <button class="btn ghost mini" type="button" id="abrir-anunciar-todos">Anunciar todos</button>
+      <button class="btn primary mini ico-btn" type="button" id="compartilhar-todos" aria-label="Compartilhar todos" title="Compartilhar todos"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg></button>
+      <button class="btn ghost mini ico-btn" type="button" id="toggle-todos" aria-label="Abrir todos" title="Abrir todos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg></button>
+      <button class="btn ghost mini ico-btn" type="button" id="abrir-anunciar-todos" aria-label="Anunciar todos" title="Anunciar todos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11v2a1 1 0 0 0 1 1h2l4 4V6L6 10H4a1 1 0 0 0-1 1z"/><path d="M14 8.5a5 5 0 0 1 0 7"/><path d="M17 6a8.5 8.5 0 0 1 0 12"/></svg></button>
     </div>
     <div id="lista-itens"></div>
   </section>
@@ -3312,16 +3313,6 @@ window.__brikStart = function () {
   $('#k-caixa-dinheiro').textContent = brl(cxDin);
   $('#k-caixa-pix').textContent = brl(cxPix);
   if ($('#k-caixa-cartao')) $('#k-caixa-cartao').textContent = brl(cxCart);
-  var histB = db.cfg.caixaHist || [];
-  var hElB = $('#caixa-brique-hist');
-  if (hElB) {
-    hElB.innerHTML = histB.length
-      ? '<div class="ch-tit">Últimos movimentos</div>' + histB.slice(0, 4).map(function (h) {
-          var d = num(h.d);
-          return '<div class="ch-row"><span>' + esc(h.m || 'Movimento') + '</span><b class="' + (d < 0 ? 'v-late' : 'v-ok') + '">' + (d < 0 ? '−' : '+') + ' ' + brl(Math.abs(d)) + '</b></div>';
-        }).join('')
-      : '';
-  }
 
     renderReceber();
 
@@ -3404,7 +3395,7 @@ window.__brikStart = function () {
       '</div>';
     }).join('');
     var bt = $('#toggle-todos');
-    if (bt) bt.textContent = todosAbertos ? 'Fechar todos' : 'Abrir todos';
+    if (bt) { var rot = todosAbertos ? 'Fechar todos' : 'Abrir todos'; bt.setAttribute('aria-label', rot); bt.setAttribute('title', rot); }
     vendaInlinePosicionar();
     preGerarStories();
     renderFuturo();

@@ -5,7 +5,7 @@
 <script>
 /* atualizacao automatica: confere o index.html publicado e recarrega se houver versao nova */
 (function(){
-  var BUILD='2026-12-22-1110';
+  var BUILD='2026-12-22-1530';
   try{
     var ja=null, n=0;
     try{ ja=sessionStorage.getItem('brik-build-visto'); n=Number(sessionStorage.getItem('brik-build-tent')||0); }catch(e){}
@@ -1013,6 +1013,42 @@ body.pin-lock{overflow:hidden}
 #item-novo{display:flex;width:100%}
 #abrir-avancado{display:flex;width:100%;margin-top:10px;margin-bottom:20px}
 .list-head{margin-top:0}
+
+/* ── dashboard (visual do print) ── */
+.dash{margin-bottom:14px}
+.dash-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+.dash-tit{display:flex;align-items:center;gap:10px;font-size:20px;font-weight:700;letter-spacing:-.01em}
+.dash-tit i{width:34px;height:34px;border-radius:10px;background:var(--bk-surface-2);border:1px solid var(--bk-line);display:flex;align-items:center;justify-content:center;color:var(--bk-muted)}
+.dash-tit i svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.dash-acts{display:flex;gap:6px}
+.dash-btn{appearance:none;width:36px;height:36px;border-radius:11px;border:1px solid var(--bk-line);background:var(--bk-surface-2);color:var(--bk-muted);display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
+.dash-btn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.dash-btn.is-neon{background:var(--bk-neon);border-color:var(--bk-neon);color:#0A0A0A;box-shadow:0 0 16px rgba(57,255,20,.35)}
+.dash-pills{display:flex;gap:7px;overflow-x:auto;margin:0 -16px 10px;padding:2px 16px 8px;scrollbar-width:none}
+.dash-pills::-webkit-scrollbar{display:none}
+.dash-pill{appearance:none;flex:0 0 auto;border:1px solid var(--bk-line);background:var(--bk-surface);color:var(--bk-muted);font-size:12.5px;font-weight:600;padding:8px 13px;border-radius:999px;cursor:pointer;white-space:nowrap}
+.dash-pill.is-on{background:var(--bk-neon);border-color:var(--bk-neon);color:#0A0A0A;font-weight:700}
+.dash-custom{display:flex;gap:8px;margin-bottom:10px}
+.dash-custom[hidden]{display:none}
+.dash-custom input{flex:1;min-width:0;background:var(--bk-surface-2);border:1px solid var(--bk-line);border-radius:11px;color:var(--bk-text);padding:9px 11px;font-size:13px}
+.dash-kpi{background:linear-gradient(170deg,#161616 0%,#101010 100%);border:1px solid var(--bk-line);border-radius:20px;padding:16px 16px 14px;margin-bottom:12px}
+.dash-kpi-rot{font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--bk-muted);font-weight:700}
+.dash-kpi-val{font-size:clamp(34px,10.5vw,46px);line-height:1.05;letter-spacing:-.035em;font-weight:800;color:var(--bk-neon);margin:4px 0 2px;font-variant-numeric:tabular-nums;text-shadow:0 0 26px rgba(57,255,20,.25)}
+.dash-kpi-tk{font-size:12.5px;color:var(--bk-muted)}
+.dash-kpi-tk b{color:var(--bk-text);font-weight:700}
+.dash-minis{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px}
+.dash-mini{background:var(--bk-surface-2);border:1px solid var(--bk-line);border-radius:13px;padding:9px 10px}
+.dash-mini span{display:block;font-size:9.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--bk-muted);font-weight:700}
+.dash-mini b{display:block;font-size:clamp(15px,4.4vw,19px);font-weight:700;margin-top:2px;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.dash-chart{background:var(--bk-surface);border:1px solid var(--bk-line);border-radius:20px;padding:14px 12px 8px;margin-bottom:12px}
+.dash-chart-top{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:0 4px 6px}
+.dash-chart-top b{font-size:13.5px;font-weight:700}
+.dash-chart-top span{font-size:13px;font-weight:700;color:var(--bk-neon);font-variant-numeric:tabular-nums}
+.dash-chart svg{display:block;width:100%;height:auto}
+.dash-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}
+.dash-card{background:var(--bk-surface);border:1px solid var(--bk-line);border-radius:16px;padding:11px 11px 12px}
+.dash-card span{display:block;font-size:9.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--bk-muted);font-weight:700;line-height:1.3}
+.dash-card b{display:block;font-size:clamp(14px,4vw,17px);font-weight:700;margin-top:5px;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
 </style>
 </head>
 <body>
@@ -1441,10 +1477,47 @@ window.__BRIK_DB = null;
 
   <!-- ══ BRIQUE ══ -->
   <section class="view is-on" id="view-brique">
-    <div class="head">
-      <div>
-        <h1>Brique</h1>
-        <p>Estoque, vendas e o lucro de cada produto.</p>
+    <div class="dash" id="dash">
+      <div class="dash-top">
+        <div class="dash-tit"><i><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.6"/><rect x="14" y="3" width="7" height="7" rx="1.6"/><rect x="3" y="14" width="7" height="7" rx="1.6"/><rect x="14" y="14" width="7" height="7" rx="1.6"/></svg></i>Dashboard</div>
+        <div class="dash-acts">
+          <button class="dash-btn" type="button" id="dash-ajustes" aria-label="Ajustes"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.1"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1.03 1.56V21a2 2 0 1 1-4 0v-.09A1.7 1.7 0 0 0 8.9 19.3a1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.7 15a1.7 1.7 0 0 0-1.56-1.03H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.7 8.9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.7a1.7 1.7 0 0 0 1.03-1.56V3a2 2 0 1 1 4 0v.09A1.7 1.7 0 0 0 15 4.7a1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.3 9v.09A1.7 1.7 0 0 0 20.86 10H21a2 2 0 1 1 0 4h-.09A1.7 1.7 0 0 0 19.4 15z"/></svg></button>
+          <button class="dash-btn" type="button" id="dash-atualizar" aria-label="Atualizar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 6.3"/><path d="M20 4v7h-7"/></svg></button>
+          <button class="dash-btn is-neon" type="button" id="dash-novo" aria-label="Cadastrar produto"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+        </div>
+      </div>
+      <div class="dash-pills" id="dash-pills">
+        <button class="dash-pill" type="button" data-p="hoje">Hoje</button>
+        <button class="dash-pill" type="button" data-p="ontem">Ontem</button>
+        <button class="dash-pill" type="button" data-p="7">Últimos 7 dias</button>
+        <button class="dash-pill is-on" type="button" data-p="30">Últimos 30 dias</button>
+        <button class="dash-pill" type="button" data-p="mes">Este mês</button>
+        <button class="dash-pill" type="button" data-p="mespassado">Mês passado</button>
+        <button class="dash-pill" type="button" data-p="max">Máximo</button>
+        <button class="dash-pill" type="button" data-p="custom">Personalizado</button>
+      </div>
+      <div class="dash-custom" id="dash-custom" hidden>
+        <input type="date" id="dash-de" aria-label="De">
+        <input type="date" id="dash-ate" aria-label="Até">
+      </div>
+      <div class="dash-kpi">
+        <div class="dash-kpi-rot" id="dash-rot">VENDAS APROVADAS · ÚLTIMOS 30 DIAS</div>
+        <div class="dash-kpi-val" id="dash-val">R$ 0,00</div>
+        <div class="dash-kpi-tk">Ticket médio <b id="dash-ticket">R$ 0,00</b></div>
+        <div class="dash-minis">
+          <div class="dash-mini"><span>Vendas</span><b id="dash-nvendas">0</b></div>
+          <div class="dash-mini"><span>Em estoque</span><b id="dash-est">0</b></div>
+          <div class="dash-mini"><span>A receber</span><b id="dash-receber">R$ 0,00</b></div>
+        </div>
+      </div>
+      <div class="dash-chart">
+        <div class="dash-chart-top"><b>Faturamento por período</b><span id="dash-chart-tot">R$ 0,00</span></div>
+        <div id="dash-svg"></div>
+      </div>
+      <div class="dash-cards">
+        <div class="dash-card"><span>Ticket médio por venda</span><b id="dash-c1">R$ 0,00</b></div>
+        <div class="dash-card"><span>Lucro realizado</span><b id="dash-c2">R$ 0,00</b></div>
+        <div class="dash-card"><span>Estoque a vender</span><b id="dash-c3">R$ 0,00</b></div>
       </div>
     </div>
 
@@ -3222,6 +3295,7 @@ window.__brikStart = function () {
   var itensAbertos = {}, todosAbertos = false;
   var empsAbertos = {};
   function renderItens() {
+    try { dashRender(); } catch (e) {}
     var itens = db.itens.slice();
     var ct = $('#itens-contagem');
     if (ct) ct.innerHTML = '<b>' + itens.length + '</b> ' + (itens.length === 1 ? 'produto no total' : 'produtos no total');
@@ -9049,6 +9123,164 @@ u.rate = 0.95;
     iaPintarStatus();
   })();
 
+  /* ── dashboard ── */
+  var dashPeriodo = '30';
+  var dashDe = '', dashAte = '';
+  var DASH_ROT = { hoje: 'HOJE', ontem: 'ONTEM', '7': 'ÚLTIMOS 7 DIAS', '30': 'ÚLTIMOS 30 DIAS', mes: 'ESTE MÊS', mespassado: 'MÊS PASSADO', max: 'MÁXIMO', custom: 'PERSONALIZADO' };
+
+  function dashDataVenda(i) {
+    if (i.vendidoEm) return String(i.vendidoEm).slice(0, 10);
+    if (i.criado) return isoLocal(new Date(i.criado));
+    return '';
+  }
+
+  function dashRange() {
+    var h = hoje(), d = parseISO(h);
+    if (dashPeriodo === 'hoje') return [h, h];
+    if (dashPeriodo === 'ontem') { var o = addDias(h, -1); return [o, o]; }
+    if (dashPeriodo === '7') return [addDias(h, -6), h];
+    if (dashPeriodo === '30') return [addDias(h, -29), h];
+    if (dashPeriodo === 'mes') return [isoLocal(new Date(d.getFullYear(), d.getMonth(), 1)), h];
+    if (dashPeriodo === 'mespassado') return [isoLocal(new Date(d.getFullYear(), d.getMonth() - 1, 1)), isoLocal(new Date(d.getFullYear(), d.getMonth(), 0))];
+    if (dashPeriodo === 'max') {
+      var min = '';
+      db.itens.forEach(function (i) {
+        if (i.status === 'estoque') return;
+        var dv = dashDataVenda(i);
+        if (dv && (!min || dv < min)) min = dv;
+      });
+      return [min || addDias(h, -29), h];
+    }
+    var a = dashDe || addDias(h, -29), b = dashAte || h;
+    return a <= b ? [a, b] : [b, a];
+  }
+
+  function dashK(v) {
+    if (v >= 1000000) return (v / 1000000).toFixed(1).replace('.', ',') + 'M';
+    if (v >= 1000) return (v / 1000).toFixed(1).replace('.', ',') + 'k';
+    return String(Math.round(v));
+  }
+
+  function dashSvg(pts) {
+    var W = 320, H = 150, L = 36, R = 8, T = 10, B = 24;
+    var n = pts.length;
+    if (!n) return '';
+    var max = 0;
+    pts.forEach(function (p) { if (p.v > max) max = p.v; });
+    if (max <= 0) max = 1;
+    var iw = W - L - R, ih = H - T - B;
+    var x = function (k) { return n === 1 ? L + iw / 2 : L + iw * k / (n - 1); };
+    var y = function (v) { return T + ih - ih * (v / max); };
+    var linha = '';
+    pts.forEach(function (p, k) {
+      linha += (k ? 'L' : 'M') + x(k).toFixed(1) + ' ' + y(p.v).toFixed(1) + ' ';
+    });
+    var area = linha + 'L' + x(n - 1).toFixed(1) + ' ' + (T + ih) + ' L' + x(0).toFixed(1) + ' ' + (T + ih) + ' Z';
+    var grid = '', yl = '';
+    for (var g = 0; g <= 3; g++) {
+      var v = max * g / 3, gy = y(v).toFixed(1);
+      grid += '<line x1="' + L + '" y1="' + gy + '" x2="' + (W - R) + '" y2="' + gy + '" stroke="#232323" stroke-width="1"/>';
+      yl += '<text x="' + (L - 6) + '" y="' + (Number(gy) + 3.5) + '" text-anchor="end" font-size="8.5" fill="#8A8A8A">' + dashK(v) + '</text>';
+    }
+    var xl = '', passo = Math.max(1, Math.ceil(n / 5));
+    pts.forEach(function (p, k) {
+      if (k % passo !== 0 && k !== n - 1) return;
+      xl += '<text x="' + x(k).toFixed(1) + '" y="' + (H - 6) + '" text-anchor="middle" font-size="8.5" fill="#8A8A8A">' + esc(p.l) + '</text>';
+    });
+    return '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Faturamento por período">' +
+      '<defs><linearGradient id="dashGrad" x1="0" y1="0" x2="0" y2="1">' +
+      '<stop offset="0%" stop-color="#39FF14" stop-opacity=".38"/><stop offset="100%" stop-color="#39FF14" stop-opacity="0"/></linearGradient></defs>' +
+      grid + yl +
+      '<path d="' + area + '" fill="url(#dashGrad)"/>' +
+      '<path d="' + linha + '" fill="none" stroke="#39FF14" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>' +
+      xl + '</svg>';
+  }
+
+  function dashRender() {
+    var box = $('#dash');
+    if (!box) return;
+    var r = dashRange();
+    var de = r[0], ate = r[1];
+    var vendas = db.itens.filter(function (i) { return i.status !== 'estoque'; });
+    var noPer = vendas.filter(function (i) { var d = dashDataVenda(i); return d && d >= de && d <= ate; });
+    var fat = noPer.reduce(function (s, i) { return s + num(i.venda) * itemQtd(i); }, 0);
+    var lucro = noPer.reduce(function (s, i) { return s + itemLucroTotal(i); }, 0);
+    var nv = noPer.length;
+    var ticket = nv ? fat / nv : 0;
+    var estoque = db.itens.filter(function (i) { return i.status === 'estoque'; });
+    var estN = estoque.reduce(function (s, i) { return s + itemQtd(i); }, 0);
+    var estV = estoque.reduce(function (s, i) { return s + num(i.venda) * itemQtd(i); }, 0);
+    var receber = 0;
+    (db.fiados || []).forEach(function (f) { (f.parcelas || []).forEach(function (pc) { if (!pc.pago) receber += num(pc.valor); }); });
+
+    $('#dash-rot').textContent = 'VENDAS APROVADAS · ' + (DASH_ROT[dashPeriodo] || '');
+    $('#dash-val').textContent = brl(fat);
+    $('#dash-ticket').textContent = brl(ticket);
+    $('#dash-nvendas').textContent = String(nv);
+    $('#dash-est').textContent = String(estN);
+    $('#dash-receber').textContent = brl(receber);
+    $('#dash-c1').textContent = brl(ticket);
+    $('#dash-c2').textContent = brl(lucro);
+    $('#dash-c3').textContent = brl(estV);
+    $('#dash-chart-tot').textContent = brl(fat);
+
+    var dias = Math.round((parseISO(ate) - parseISO(de)) / 86400000) + 1;
+    var porMes = dias > 62;
+    var mapa = {};
+    noPer.forEach(function (i) {
+      var d = dashDataVenda(i);
+      var k = porMes ? d.slice(0, 7) : d;
+      mapa[k] = (mapa[k] || 0) + num(i.venda) * itemQtd(i);
+    });
+    var pts = [];
+    if (porMes) {
+      var a = parseISO(de), b = parseISO(ate);
+      var cur = new Date(a.getFullYear(), a.getMonth(), 1), guard = 0;
+      while (cur <= b && guard < 400) {
+        var km = isoLocal(cur).slice(0, 7);
+        pts.push({ l: String(cur.getMonth() + 1).padStart(2, '0') + '/' + String(cur.getFullYear()).slice(2), v: mapa[km] || 0 });
+        cur = new Date(cur.getFullYear(), cur.getMonth() + 1, 1);
+        guard++;
+      }
+    } else {
+      var cur2 = parseISO(de), fim = parseISO(ate), g2 = 0;
+      while (cur2 <= fim && g2 < 400) {
+        var kd = isoLocal(cur2);
+        pts.push({ l: String(cur2.getDate()).padStart(2, '0') + '/' + String(cur2.getMonth() + 1).padStart(2, '0'), v: mapa[kd] || 0 });
+        cur2 = new Date(cur2.getFullYear(), cur2.getMonth(), cur2.getDate() + 1);
+        g2++;
+      }
+    }
+    if (!pts.length) pts = [{ l: '', v: 0 }];
+    $('#dash-svg').innerHTML = dashSvg(pts);
+  }
+
+  function dashInit() {
+    var pills = $('#dash-pills');
+    if (!pills) return;
+    pills.addEventListener('click', function (e) {
+      var b = e.target && e.target.closest ? e.target.closest('.dash-pill') : null;
+      if (!b) return;
+      dashPeriodo = b.getAttribute('data-p');
+      $$('.dash-pill', pills).forEach(function (x) { x.classList.toggle('is-on', x === b); });
+      var c = $('#dash-custom');
+      if (c) c.hidden = dashPeriodo !== 'custom';
+      if (dashPeriodo === 'custom') {
+        var de = $('#dash-de'), ate = $('#dash-ate');
+        if (de && !de.value) de.value = addDias(hoje(), -29);
+        if (ate && !ate.value) ate.value = hoje();
+        dashDe = de ? de.value : ''; dashAte = ate ? ate.value : '';
+      }
+      dashRender();
+    });
+    var de = $('#dash-de'), ate = $('#dash-ate');
+    if (de) de.addEventListener('change', function () { dashDe = de.value; dashRender(); });
+    if (ate) ate.addEventListener('change', function () { dashAte = ate.value; dashRender(); });
+    var aj = $('#dash-ajustes'); if (aj) aj.addEventListener('click', function () { var t = $('#abrir-ajustes'); if (t) t.click(); });
+    var at = $('#dash-atualizar'); if (at) at.addEventListener('click', function () { var t = $('#topo-atualizar'); if (t) t.click(); });
+    var nv = $('#dash-novo'); if (nv) nv.addEventListener('click', function () { var t = $('#item-novo'); if (t) t.click(); });
+  }
+
   /* ── início ── */
   carregar();
   if (veioDoEspelho) {
@@ -9062,6 +9294,8 @@ u.rate = 0.95;
   limparItem();
   limparEmp();
   renderItens();
+  dashInit();
+  dashRender();
   renderEmp();
   renderAtraso();
   renderImei();

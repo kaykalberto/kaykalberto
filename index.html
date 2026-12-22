@@ -5,7 +5,7 @@
 <script>
 /* atualizacao automatica: confere o index.html publicado e recarrega se houver versao nova */
 (function(){
-  var BUILD='2026-12-22-2030';
+  var BUILD='2026-12-22-2145';
   try{
     var ja=null, n=0;
     try{ ja=sessionStorage.getItem('brik-build-visto'); n=Number(sessionStorage.getItem('brik-build-tent')||0); }catch(e){}
@@ -394,6 +394,7 @@ td.num, th.num { text-align: right; white-space: nowrap; }
 .tabbar.tabbar{grid-template-columns:repeat(7,minmax(0,1fr));padding:6px 2px calc(6px + env(safe-area-inset-bottom));gap:0}
 .tabbar.tabbar button{padding:4px 0;min-height:50px;gap:2px;font-size:9.5px;min-width:0}
 .tabbar.tabbar button svg{width:19px;height:19px}
+.tabbar.tabbar button svg.tab-brik-ico{width:30px;height:16px}
 .tabbar.tabbar .tab-logo{font-size:17px}
 .tabbar.tabbar .tab-emoji{font-size:18px}
 .tabbar.tabbar .tab-market{display:block;font-size:9.5px;letter-spacing:.01em;line-height:1.05;text-align:center;white-space:normal}
@@ -497,7 +498,7 @@ body{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
 .brand{display:flex;align-items:center;gap:9px;font-weight:700;font-size:15px;letter-spacing:.16em;text-transform:uppercase}
 .brand i{width:9px;height:9px;border-radius:50%;background:var(--bk-neon);box-shadow:0 0 12px var(--bk-neon);display:block}
 .brand span{font-size:10.5px;letter-spacing:.14em;color:var(--bk-muted);border:1px solid var(--bk-line);border-radius:999px;padding:3px 8px;font-weight:600}
-.brand-logo{width:62px;height:31px;display:block;overflow:visible;flex:0 0 auto} .top-gear{appearance:none;display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;padding:0;border:1px solid var(--bk-line);border-radius:999px;background:transparent;color:var(--bk-muted);cursor:pointer;flex:0 0 auto} .top-gear svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round} .top-gear:active{background:rgba(255,255,255,.06);color:var(--bk-neon)}
+.brand-logo{width:60px;height:28px;object-fit:cover;display:block;mix-blend-mode:screen} .top-gear{appearance:none;display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;padding:0;border:1px solid var(--bk-line);border-radius:999px;background:transparent;color:var(--bk-muted);cursor:pointer;flex:0 0 auto} .top-gear svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round} .top-gear:active{background:rgba(255,255,255,.06);color:var(--bk-neon)}
 .tabs{display:flex;gap:4px;background:var(--bk-surface);border:1px solid var(--bk-line);border-radius:999px;padding:4px}
 .tab{appearance:none;border:0;background:transparent;color:var(--bk-muted);font-size:13.5px;font-weight:600;padding:8px 15px;border-radius:999px;cursor:pointer;min-height:38px}
 .tab.is-on{background:var(--bk-neon);color:#0A0A0A}
@@ -768,9 +769,9 @@ textarea:focus{outline:none;border-color:var(--bk-neon)}
 .garantia .pill{margin-left:auto}
 
 .itens-topo{display:flex;justify-content:flex-end;align-items:center;gap:18px;margin:0 0 8px}
-.itens-topo .ico-btn{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;min-height:0;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;color:#fff}
+.itens-topo .ico-btn{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;min-height:0;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;color:#fff}
 .itens-topo .ico-btn:active{opacity:.55}
-.itens-topo .ico-btn svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;display:block}
+.itens-topo .ico-btn svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;display:block}
 .itens-contagem{font-size:13px;color:var(--bk-muted,#9a9a9a);margin:0 0 6px;font-weight:600}
 .itens-contagem b{color:#fff}
 .item.item-col{display:block;padding:0;overflow:hidden}
@@ -892,7 +893,7 @@ body.pin-lock{overflow:hidden}
 .share-btns>.share-ico svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;display:block}
 .share-bloco .falta{flex-basis:100%;margin-top:0}
 .itens-topo{flex-wrap:nowrap;gap:6px;font-size:11.5px}
-.itens-topo .btn{flex:1 1 0;min-width:0;padding:0 4px;font-size:inherit;min-height:38px;white-space:nowrap;letter-spacing:-.02em}
+.itens-topo .btn{flex:0 0 auto;min-width:0;padding:0 4px;font-size:inherit;min-height:38px;white-space:nowrap;letter-spacing:-.02em}
 @media (max-width:430px){.itens-topo{gap:16px}}
 /* ── compartilhar todos ── */
 .ct-modal{position:fixed;inset:0;z-index:85;background:rgba(0,0,0,.92);display:flex;align-items:flex-start;justify-content:center;padding:14px;overflow:auto}
@@ -1052,6 +1053,8 @@ body.pin-lock{overflow:hidden}
 .dash-mini{background:var(--bk-surface-2);border:1px solid var(--bk-line);border-radius:13px;padding:9px 10px}
 .dash-mini span{display:block;font-size:9.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--bk-muted);font-weight:700}
 .dash-mini b{display:block;font-size:clamp(15px,4.4vw,19px);font-weight:700;margin-top:2px;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.dash-mini-link{appearance:none;font:inherit;color:inherit;text-align:left;cursor:pointer;width:100%}
+.dash-mini-link:active{opacity:.6}
 .dash-chart{background:var(--bk-surface);border:1px solid var(--bk-line);border-radius:20px;padding:14px 12px 8px;margin-bottom:12px}
 .dash-chart-top{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:0 4px 6px}
 .dash-chart-top b{font-size:13.5px;font-weight:700}
@@ -1473,7 +1476,7 @@ window.__BRIK_DB = null;
   <div class="top-in">
     <div class="brand"><button class="top-gear" id="abrir-ajustes" type="button" aria-label="Abrir ajustes" aria-haspopup="dialog">
     <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.1"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1.03 1.56V21a2 2 0 1 1-4 0v-.09A1.7 1.7 0 0 0 8.9 19.3a1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.7 15a1.7 1.7 0 0 0-1.56-1.03H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.7 8.9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.7a1.7 1.7 0 0 0 1.03-1.56V3a2 2 0 1 1 4 0v.09A1.7 1.7 0 0 0 15 4.7a1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.3 9v.09A1.7 1.7 0 0 0 20.86 10H21a2 2 0 1 1 0 4h-.09A1.7 1.7 0 0 0 19.4 15z"/></svg>
-  </button><svg class="brand-logo" viewBox="0 0 64 32" role="img" aria-label="Brik"><defs><linearGradient id="bkLogoG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7CFF5A"/><stop offset="1" stop-color="#39FF14"/></linearGradient></defs><g fill="#0A0A0A" stroke="url(#bkLogoG)" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><g transform="rotate(-16 10.5 29)"><rect x="6" y="13" width="9" height="16" rx="2.2"/><path d="M9.2 26.2h2.6" fill="none"/></g><g><rect x="22" y="4" width="20" height="12.5" rx="2.2"/><path d="M32 16.5v2.6M28.4 19.1h7.2" fill="none"/></g><g transform="rotate(16 53.5 29)"><rect x="49" y="15" width="9" height="14" rx="2.2"/><rect x="51.4" y="10.6" width="4.2" height="4.4" rx="1"/></g></g></svg><button class="top-sair" type="button" id="topo-sair">Sair</button><button class="top-refresh" type="button" id="topo-atualizar" aria-label="Atualizar página" title="Atualizar página"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 6.3"/><path d="M20 4v7h-7"/></svg></button></div>
+  </button><img class="brand-logo" src="brik-brand.png" alt="Brik" width="60" height="28"><button class="top-sair" type="button" id="topo-sair">Sair</button><button class="top-refresh" type="button" id="topo-atualizar" aria-label="Atualizar página" title="Atualizar página"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 6.3"/><path d="M20 4v7h-7"/></svg></button></div>
     <span class="save-status" id="save-status" data-s="salvo" title="Estado do salvamento no banco do Brik">Salvo</span>
   </div>
 </header>
@@ -1492,7 +1495,7 @@ window.__BRIK_DB = null;
   <section class="view is-on" id="view-brique">
     <div class="dash" id="dash">
       <div class="dash-top">
-        <div class="dash-tit">Dashboard</div>
+        <div class="dash-tit">Dashboard <span class="dash-sep">—</span> Brik</div>
       </div>
       <div class="dash-filtro" id="dash-pills">
         <button class="dash-fbtn" type="button" id="dash-fbtn" aria-haspopup="true" aria-expanded="false">Últimos 30 dias <span class="dash-fcar">▾</span></button>
@@ -1518,7 +1521,7 @@ window.__BRIK_DB = null;
         <div class="dash-minis">
           <div class="dash-mini"><span>Vendas</span><b id="dash-nvendas">0</b></div>
           <div class="dash-mini"><span>Em estoque</span><b id="dash-est">0</b></div>
-          <div class="dash-mini"><span>A receber</span><b id="dash-receber">R$ 0,00</b></div>
+          <button class="dash-mini dash-mini-link" type="button" id="dash-receber-btn" aria-label="Ver tudo a receber"><span>A receber</span><b id="dash-receber">R$ 0,00</b></button>
         </div>
       </div>
       <div class="dash-chart">
@@ -1541,14 +1544,6 @@ window.__BRIK_DB = null;
     <div class="kpis kpis-2">
       <div class="kpi kpi-link" role="button" tabindex="0" data-av="vendidos" data-av-foco="lucro"><span class="kpi-tit">Lucro realizado</span><b id="k-lucro">R$ 0,00</b><small>todas as vendas já realizadas</small></div>
       <div class="kpi kpi-link" role="button" tabindex="0" data-av="vendidos" data-av-foco="fat"><span class="kpi-tit">Faturamento realizado</span><b id="k-fat">R$ 0,00</b><small>todas as vendas já realizadas</small></div>
-    </div>
-
-    <div class="bloco" id="bloco-receber" hidden>
-      <div class="bloco-top">
-        <h2>A receber</h2>
-        <b id="receber-total">R$ 0,00</b>
-      </div>
-      <div id="receber-lista"></div>
     </div>
 
     <div class="caixa-hero">
@@ -1892,6 +1887,24 @@ window.__BRIK_DB = null;
       <button class="btn ghost mini ico-btn" type="button" id="abrir-anunciar-todos" aria-label="Anunciar todos" title="Anunciar todos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 10.4 19.5 5v14L3.5 13.6a1.6 1.6 0 0 1 0-3.2z"/><path d="M11.4 16.4a3 3 0 1 1-5.7-1.5"/><path d="M22 9.8a3.6 3.6 0 0 1 0 4.4"/></svg></button>
     </div>
     <div id="lista-itens"></div>
+  </section>
+
+  <!-- ══ A RECEBER ══ -->
+  <section class="view" id="view-receber">
+    <div class="head">
+      <div>
+        <h1>A receber</h1>
+        <p>Quem está devendo, quanto e até quando.</p>
+      </div>
+      <button class="btn ghost mini" type="button" id="rec-voltar">Voltar</button>
+    </div>
+    <div class="bloco" id="bloco-receber">
+      <div class="bloco-top">
+        <h2>A receber</h2>
+        <b id="receber-total">R$ 0,00</b>
+      </div>
+      <div id="receber-lista"></div>
+    </div>
   </section>
 
   <!-- ══ EMPRÉSTIMOS ══ -->
@@ -2309,7 +2322,7 @@ window.__BRIK_DB = null;
 </div>
 <nav class="tabbar" role="tablist" aria-label="Seções do painel">
   <button class="tab is-on" data-view="brique" role="tab" aria-selected="true" aria-label="Brik">
-    <svg viewBox="0 0 24 24" aria-hidden="true" class="tab-prod"><rect x="3" y="2.5" width="18" height="6.5" rx="1.6"/><path d="M9.5 5.8h5"/><rect x="6.5" y="10.5" width="11" height="6" rx="1.6"/><path d="M12 13.5h.01"/><rect x="9" y="18" width="6" height="3.5" rx="1.4"/></svg>
+    <svg viewBox="0 0 64 32" aria-hidden="true" class="tab-prod tab-brik-ico"><g fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><g transform="rotate(-16 10.5 29)"><rect x="6" y="13" width="9" height="16" rx="2.2"/><path d="M9.2 26.2h2.6"/></g><g><rect x="22" y="4" width="20" height="12.5" rx="2.2"/><path d="M32 16.5v2.6M28.4 19.1h7.2"/></g><g transform="rotate(16 53.5 29)"><rect x="49" y="15" width="9" height="14" rx="2.2"/><rect x="51.4" y="10.6" width="4.2" height="4.4" rx="1"/></g></g></svg>
   </button>
   <button class="tab" data-view="emprestimos" role="tab" aria-selected="false" aria-label="Empréstimos">
     <svg viewBox="0 0 24 24" aria-hidden="true" style="stroke-width:2.2"><path d="M12 2v20"/><path d="M16.8 6.4c0-1.9-2.1-3.1-4.8-3.1S7.2 4.5 7.2 6.4c0 1.9 2.1 2.7 4.8 3.3s4.8 1.5 4.8 3.4-2.1 3.1-4.8 3.1-4.8-1.2-4.8-3.1"/></svg>
@@ -2646,6 +2659,34 @@ window.__brikStart = function () {
   var filtroGarantia = false;
 
   /* ── utilidades ── */
+  function posMenuFlutuante(fb, fm) {
+    fm.style.position = 'fixed';
+    fm.style.right = 'auto';
+    fm.style.left = '0px';
+    fm.style.top = '0px';
+    var r = fb.getBoundingClientRect();
+    var w = fm.offsetWidth, h = fm.offsetHeight;
+    var vw = window.innerWidth, vh = window.innerHeight;
+    var left = Math.min(Math.max(8, r.left), Math.max(8, vw - w - 8));
+    var top = r.bottom + 6;
+    if (top + h > vh - 8) top = Math.max(8, r.top - h - 6);
+    fm.style.left = left + 'px';
+    fm.style.top = top + 'px';
+  }
+  function toggleMenuFlutuante(fb, fm) {
+    fm.hidden = !fm.hidden;
+    fb.setAttribute('aria-expanded', fm.hidden ? 'false' : 'true');
+    if (!fm.hidden) posMenuFlutuante(fb, fm);
+  }
+  window.addEventListener('resize', function () {
+    $$('.dash-fmenu').forEach(function (m) { if (!m.hidden) { m.hidden = true; var b = m.parentNode && m.parentNode.querySelector('.dash-fbtn'); if (b) b.setAttribute('aria-expanded', 'false'); } });
+  });
+  window.addEventListener('scroll', function (ev) {
+    var tg = ev.target;
+    if (tg && tg.closest && tg.closest('.dash-fmenu')) return;
+    $$('.dash-fmenu').forEach(function (m) { if (!m.hidden) { m.hidden = true; var b = m.parentNode && m.parentNode.querySelector('.dash-fbtn'); if (b) b.setAttribute('aria-expanded', 'false'); } });
+  }, true);
+
   function brl(n) {
     return (Number(n) || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
   }
@@ -4968,11 +5009,9 @@ function abrirFormItem() {
         linhas.push({ f: f, pc: pc, idx: idx });
       });
     });
-    var bloco = $('#bloco-receber');
-    if (!linhas.length) { bloco.hidden = true; box.innerHTML = ''; return; }
-    bloco.hidden = false;
     var total = linhas.reduce(function (s, l) { return s + num(l.pc.valor); }, 0);
     $('#receber-total').textContent = brl(total);
+    if (!linhas.length) { box.innerHTML = '<div class="empty"><b>Nada a receber</b><span>Nenhuma parcela em aberto.</span></div>'; return; }
     linhas.sort(function (a, b) { return String(a.pc.vencimento).localeCompare(String(b.pc.vencimento)); });
     box.innerHTML = linhas.map(function (l) {
       var d = dias(l.pc.vencimento);
@@ -6953,6 +6992,10 @@ function abrirFormItem() {
     });
     var vol = $('#av-voltar');
     if (vol) vol.addEventListener('click', function () { irPara('brique'); });
+    var recBtn = $('#dash-receber-btn');
+    if (recBtn) recBtn.addEventListener('click', function () { irPara('receber'); });
+    var recVol = $('#rec-voltar');
+    if (recVol) recVol.addEventListener('click', function () { irPara('brique'); });
     var ab = $('#abrir-avancado');
     if (ab) ab.addEventListener('click', function () { abrirAvancado('geral'); });
     $$('.kpi-link').forEach(function (k) {
@@ -6977,6 +7020,7 @@ function abrirFormItem() {
     if (v === 'avancado') renderAvancado();
     if (v === 'anunciando') { fbRenderCards(); fbPedidos.forEach(function (p) { if (p.status !== 'ok' && p.status !== 'anunciado') fbOuvir(p.id); }); }
     if (v === 'anuncios') renderAnuncios();
+    if (v === 'receber') renderReceber();
     if (v === 'juros') { renderAtraso(); calc(); }
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
@@ -6993,6 +7037,7 @@ function abrirFormItem() {
     if (document.body.classList.contains('aj-aberto')) return;
     if (abaAtual() === 'facebook' || abaAtual() === 'anunciar-todos' || abaAtual() === 'anunciando') { if (dir < 0) irPara('brique'); return; }
     if (abaAtual() === 'avancado') { if (dir < 0) irPara('brique'); return; }
+    if (abaAtual() === 'receber') { if (dir < 0) irPara('brique'); return; }
     if (abaAtual() === 'voz') { irPara(vozVoltar || 'brique'); return; }
     var i = ORDEM_ABAS.indexOf(abaAtual());
     if (i < 0) i = 0;
@@ -7432,8 +7477,7 @@ $('#caixa-fechar').addEventListener('click', fecharCaixa);
     if (!box || !fb || !fm) return;
     fb.addEventListener('click', function (e) {
       e.stopPropagation();
-      fm.hidden = !fm.hidden;
-      fb.setAttribute('aria-expanded', fm.hidden ? 'false' : 'true');
+      toggleMenuFlutuante(fb, fm);
     });
     document.addEventListener('click', function (e) {
       if (!fm.hidden && !fm.contains(e.target) && e.target !== fb) { fm.hidden = true; fb.setAttribute('aria-expanded', 'false'); }
@@ -7594,8 +7638,7 @@ $('#caixa-fechar').addEventListener('click', fecharCaixa);
     if (!box || !fb || !fm) return;
     fb.addEventListener('click', function (e) {
       e.stopPropagation();
-      fm.hidden = !fm.hidden;
-      fb.setAttribute('aria-expanded', fm.hidden ? 'false' : 'true');
+      toggleMenuFlutuante(fb, fm);
     });
     document.addEventListener('click', function (e) {
       if (!fm.hidden && !fm.contains(e.target) && e.target !== fb) { fm.hidden = true; fb.setAttribute('aria-expanded', 'false'); }
@@ -9309,8 +9352,7 @@ u.rate = 0.95;
     if (fb0 && fm0) {
       fb0.addEventListener('click', function (e) {
         e.stopPropagation();
-        fm0.hidden = !fm0.hidden;
-        fb0.setAttribute('aria-expanded', fm0.hidden ? 'false' : 'true');
+        toggleMenuFlutuante(fb0, fm0);
       });
       document.addEventListener('click', function (e) {
         if (!fm0.hidden && !fm0.contains(e.target) && e.target !== fb0) { fm0.hidden = true; fb0.setAttribute('aria-expanded', 'false'); }
@@ -9469,8 +9511,7 @@ u.rate = 0.95;
     if (fb0 && fm0) {
       fb0.addEventListener('click', function (e) {
         e.stopPropagation();
-        fm0.hidden = !fm0.hidden;
-        fb0.setAttribute('aria-expanded', fm0.hidden ? 'false' : 'true');
+        toggleMenuFlutuante(fb0, fm0);
       });
       document.addEventListener('click', function (e) {
         if (!fm0.hidden && !fm0.contains(e.target) && e.target !== fb0) { fm0.hidden = true; fb0.setAttribute('aria-expanded', 'false'); }

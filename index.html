@@ -5,7 +5,7 @@
 <script>
 /* atualizacao automatica: confere o index.html publicado e recarrega se houver versao nova */
 (function(){
-  var BUILD='2026-12-21-2310';
+  var BUILD='2026-12-22-0045';
   try{
     var ja=null, n=0;
     try{ ja=sessionStorage.getItem('brik-build-visto'); n=Number(sessionStorage.getItem('brik-build-tent')||0); }catch(e){}
@@ -1686,7 +1686,14 @@ window.__BRIK_DB = null;
           <div class="field"><label for="item-custoadd">Custo adicional (R$)</label><input id="item-custoadd" inputmode="decimal" placeholder="0,00"></div>
           <div class="field w2"><label for="item-custoadd-desc">Descrição do custo adicional</label><input id="item-custoadd-desc" placeholder="Tela, bateria, peça, mão de obra..."></div>
           <div class="field"><label for="item-venda">Venda (R$)</label><input id="item-venda" inputmode="decimal" placeholder="0,00" required></div>
-          <div class="field"><label for="item-origem">Origem do dinheiro</label><input id="item-origem" placeholder="Caixa, empréstimo, troca..."></div>
+          <div class="field"><label for="item-origem">Origem do dinheiro</label>
+            <select id="item-origem">
+              <option value="">—</option>
+              <option value="Empréstimo">Empréstimo</option>
+              <option value="Caixa">Caixa</option>
+              <option value="Consignado">Consignado</option>
+            </select>
+          </div>
           <div class="field"><label for="item-status">Situação</label>
             <select id="item-status">
               <option value="estoque">Em estoque</option>
@@ -4449,6 +4456,15 @@ function abrirFormItem() {
     var n = $('#item-novo'); if (n) n.hidden = false;
   }
 
+  function setOrigemItem(v) {
+    var s = $('#item-origem'); if (!s) return;
+    var opts = Array.prototype.map.call(s.options, function (o) { return o.value; });
+    if (v && opts.indexOf(v) < 0) {
+      var o = document.createElement('option'); o.value = v; o.textContent = v; o.setAttribute('data-legado', '1');
+      s.appendChild(o);
+    }
+    s.value = v || '';
+  }
   function limparItem() {
     $('#item-id').value = '';
     $('#item-categoria').value = '';
@@ -4463,7 +4479,8 @@ function abrirFormItem() {
     $('#item-custoadd').value = '';
     $('#item-custoadd-desc').value = '';
     $('#item-venda').value = '';
-    $('#item-origem').value = '';
+    setOrigemItem('');
+    Array.prototype.slice.call($('#item-origem').querySelectorAll('option[data-legado]')).forEach(function (o) { o.remove(); });
     $('#item-status').value = 'estoque';
     $('#item-imei').value = '';
     $('#item-imei-sit').value = 'nao';
@@ -4512,7 +4529,7 @@ function abrirFormItem() {
     $('#item-custoadd').value = num(i.custoadd) ? String(num(i.custoadd)).replace('.', ',') : '';
     $('#item-custoadd-desc').value = i.custoaddDesc || '';
     $('#item-venda').value = String(num(i.venda)).replace('.', ',');
-    $('#item-origem').value = i.origem || '';
+    setOrigemItem(i.origem || '');
     $('#item-status').value = i.status || 'estoque';
     $('#item-imei').value = i.imei || '';
     $('#item-imei-sit').value = i.imeiSit || 'nao';
@@ -7006,17 +7023,30 @@ function abrirFormItem() {
       fotos: fotosTemp.slice(),
       fotoFrente: fotoFrenteTemp
     };
+    var antesCaixa = 0;
     if (id) {
       var i = db.itens.filter(function (x) { return x.id === id; })[0];
-      if (i) Object.assign(i, dados);
+      if (i) {
+        if (i.origem === 'Caixa') antesCaixa = itemTotal(i);
+        Object.assign(i, dados);
+      }
       toast('Produto atualizado.');
     } else {
       dados.id = uid(); dados.criado = Date.now();
       db.itens.push(dados);
       toast('Produto cadastrado.');
     }
+    var depoisCaixa = dados.origem === 'Caixa' ? itemTotal(dados) : 0;
+    var difCaixa = Math.round((depoisCaixa - antesCaixa) * 100) / 100;
+    if (difCaixa !== 0) {
+      mexerCaixaBrique(-difCaixa, 'dinheiro', (id ? 'Ajuste compra: ' : 'Compra: ') + nome + (dados.gb ? ' ' + dados.gb : ''));
+    }
     if (dados.imei) aprenderTac(dados.imei, nome);
     if (!salvar()) return;
+    if (difCaixa > 0) {
+      var cxB = num(db.cfg.caixaDinheiro) + num(db.cfg.caixaPix) + num(db.cfg.caixaCartao);
+      toast('Produto cadastrado. Saíram ' + brl(difCaixa) + ' do caixa. Caixa do brique: ' + brl(cxB) + '.');
+    }
     limparItem(); renderItens(); renderImei();
     var l = document.getElementById('lista-itens');
     if (l) l.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -7326,6 +7356,9 @@ $('#caixa-fechar').addEventListener('click', fecharCaixa);
           if (num(pg.dinheiro) > 0) mexerCaixaBrique(-num(pg.dinheiro), 'dinheiro', 'Venda apagada: ' + nm);
           if (num(pg.pix) > 0) mexerCaixaBrique(-num(pg.pix), 'pix', 'Venda apagada: ' + nm);
           if (num(pg.cartao) > 0) mexerCaixaBrique(-num(pg.cartao), 'cartao', 'Venda apagada: ' + nm);
+        }
+        if (alvo.origem === 'Caixa' && itemTotal(alvo) > 0) {
+          mexerCaixaBrique(itemTotal(alvo), 'dinheiro', 'Compra apagada: ' + alvo.nome + (alvo.gb ? ' ' + alvo.gb : ''));
         }
         if (Array.isArray(db.fiados)) db.fiados = db.fiados.filter(function (f) { return String(f.itemId) !== String(alvo.id); });
         var tirouTroca = false;

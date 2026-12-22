@@ -5,7 +5,7 @@
 <script>
 /* atualizacao automatica: confere o index.html publicado e recarrega se houver versao nova */
 (function(){
-  var BUILD='2026-12-22-2000';
+  var BUILD='2026-12-22-2030';
   try{
     var ja=null, n=0;
     try{ ja=sessionStorage.getItem('brik-build-visto'); n=Number(sessionStorage.getItem('brik-build-tent')||0); }catch(e){}
@@ -1022,6 +1022,7 @@ body.pin-lock{overflow:hidden}
 .dash-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
 .dash-tit{display:flex;align-items:center;gap:10px;font-size:20px;font-weight:700;letter-spacing:-.01em}
 .dash-tit i{width:34px;height:34px;border-radius:10px;background:var(--bk-surface-2);border:1px solid var(--bk-line);display:flex;align-items:center;justify-content:center;color:var(--bk-muted)}
+.dash-tit .dash-sep{color:var(--bk-muted);font-weight:400}
 .dash-tit i svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .dash-acts{display:flex;gap:6px}
 .dash-btn{appearance:none;width:36px;height:36px;border-radius:11px;border:1px solid var(--bk-line);background:var(--bk-surface-2);color:var(--bk-muted);display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
@@ -1895,16 +1896,9 @@ window.__BRIK_DB = null;
 
   <!-- ══ EMPRÉSTIMOS ══ -->
   <section class="view" id="view-emprestimos">
-    <div class="head">
-      <div>
-        <h1>Empréstimos</h1>
-        <p>Quem está devendo, quanto e até quando.</p>
-      </div>
-    </div>
-
     <div class="dash" id="dash-emp">
       <div class="dash-top">
-        <div class="dash-tit">Dashboard</div>
+        <div class="dash-tit">Dashboard <span class="dash-sep">—</span> Empréstimos</div>
       </div>
       <div class="dash-filtro" id="dash-emp-pills">
         <button class="dash-fbtn" type="button" id="dash-emp-fbtn" aria-haspopup="true" aria-expanded="false">Últimos 30 dias <span class="dash-fcar">▾</span></button>

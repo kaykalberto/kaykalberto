@@ -5,7 +5,7 @@
 <script>
 /* atualizacao automatica: confere o index.html publicado e recarrega se houver versao nova */
 (function(){
-  var BUILD='2026-12-22-1930';
+  var BUILD='2026-12-22-2000';
   try{
     var ja=null, n=0;
     try{ ja=sessionStorage.getItem('brik-build-visto'); n=Number(sessionStorage.getItem('brik-build-tent')||0); }catch(e){}
@@ -497,7 +497,7 @@ body{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
 .brand{display:flex;align-items:center;gap:9px;font-weight:700;font-size:15px;letter-spacing:.16em;text-transform:uppercase}
 .brand i{width:9px;height:9px;border-radius:50%;background:var(--bk-neon);box-shadow:0 0 12px var(--bk-neon);display:block}
 .brand span{font-size:10.5px;letter-spacing:.14em;color:var(--bk-muted);border:1px solid var(--bk-line);border-radius:999px;padding:3px 8px;font-weight:600}
-.brand-logo{width:60px;height:28px;object-fit:cover;display:block;mix-blend-mode:screen} .top-gear{appearance:none;display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;padding:0;border:1px solid var(--bk-line);border-radius:999px;background:transparent;color:var(--bk-muted);cursor:pointer;flex:0 0 auto} .top-gear svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round} .top-gear:active{background:rgba(255,255,255,.06);color:var(--bk-neon)}
+.brand-logo{width:62px;height:31px;display:block;overflow:visible;flex:0 0 auto} .top-gear{appearance:none;display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;padding:0;border:1px solid var(--bk-line);border-radius:999px;background:transparent;color:var(--bk-muted);cursor:pointer;flex:0 0 auto} .top-gear svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round} .top-gear:active{background:rgba(255,255,255,.06);color:var(--bk-neon)}
 .tabs{display:flex;gap:4px;background:var(--bk-surface);border:1px solid var(--bk-line);border-radius:999px;padding:4px}
 .tab{appearance:none;border:0;background:transparent;color:var(--bk-muted);font-size:13.5px;font-weight:600;padding:8px 15px;border-radius:999px;cursor:pointer;min-height:38px}
 .tab.is-on{background:var(--bk-neon);color:#0A0A0A}
@@ -1035,6 +1035,8 @@ body.pin-lock{overflow:hidden}
 .dash-fmenu[hidden]{display:none}
 .dash-fmenu .dash-pill{appearance:none;flex:none;border:0;background:transparent;color:var(--bk-text);font-size:12.5px;font-weight:600;padding:9px 10px;border-radius:9px;text-align:left;cursor:pointer;white-space:nowrap}
 .dash-fmenu .dash-pill.is-on{background:var(--bk-neon);color:#0A0A0A;font-weight:700}
+.st-filtro{margin:0}
+.st-filtro .dash-fmenu{left:auto;right:0}
 .dash-pill{appearance:none;flex:0 0 auto;border:1px solid var(--bk-line);background:var(--bk-surface);color:var(--bk-muted);font-size:11px;font-weight:600;padding:5px 9px;border-radius:999px;cursor:pointer;white-space:nowrap;line-height:1.2}
 .dash-pill.is-on{background:var(--bk-neon);border-color:var(--bk-neon);color:#0A0A0A;font-weight:700}
 .dash-custom{display:flex;gap:8px;margin-bottom:10px}
@@ -1470,7 +1472,7 @@ window.__BRIK_DB = null;
   <div class="top-in">
     <div class="brand"><button class="top-gear" id="abrir-ajustes" type="button" aria-label="Abrir ajustes" aria-haspopup="dialog">
     <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.1"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1.03 1.56V21a2 2 0 1 1-4 0v-.09A1.7 1.7 0 0 0 8.9 19.3a1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.7 15a1.7 1.7 0 0 0-1.56-1.03H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.7 8.9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.7a1.7 1.7 0 0 0 1.03-1.56V3a2 2 0 1 1 4 0v.09A1.7 1.7 0 0 0 15 4.7a1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.3 9v.09A1.7 1.7 0 0 0 20.86 10H21a2 2 0 1 1 0 4h-.09A1.7 1.7 0 0 0 19.4 15z"/></svg>
-  </button><img class="brand-logo" src="brik-brand.png" alt="Brik" width="60" height="28"><button class="top-sair" type="button" id="topo-sair">Sair</button><button class="top-refresh" type="button" id="topo-atualizar" aria-label="Atualizar página" title="Atualizar página"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 6.3"/><path d="M20 4v7h-7"/></svg></button></div>
+  </button><svg class="brand-logo" viewBox="0 0 64 32" role="img" aria-label="Brik"><defs><linearGradient id="bkLogoG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7CFF5A"/><stop offset="1" stop-color="#39FF14"/></linearGradient></defs><g fill="#0A0A0A" stroke="url(#bkLogoG)" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><g transform="rotate(-16 10.5 29)"><rect x="6" y="13" width="9" height="16" rx="2.2"/><path d="M9.2 26.2h2.6" fill="none"/></g><g><rect x="22" y="4" width="20" height="12.5" rx="2.2"/><path d="M32 16.5v2.6M28.4 19.1h7.2" fill="none"/></g><g transform="rotate(16 53.5 29)"><rect x="49" y="15" width="9" height="14" rx="2.2"/><rect x="51.4" y="10.6" width="4.2" height="4.4" rx="1"/></g></g></svg><button class="top-sair" type="button" id="topo-sair">Sair</button><button class="top-refresh" type="button" id="topo-atualizar" aria-label="Atualizar página" title="Atualizar página"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 6.3"/><path d="M20 4v7h-7"/></svg></button></div>
     <span class="save-status" id="save-status" data-s="salvo" title="Estado do salvamento no banco do Brik">Salvo</span>
   </div>
 </header>
@@ -1873,10 +1875,13 @@ window.__BRIK_DB = null;
     </div>
 
     <div class="list-head">
-      <div class="chips" id="filtro-itens">
-        <button class="chip" data-f="todos">Todos</button>
-        <button class="chip is-on" data-f="estoque">Em estoque</button>
-        <button class="chip" data-f="saiu">Vendidos e trocados</button>
+      <div class="dash-filtro st-filtro" id="filtro-itens">
+        <button class="dash-fbtn" type="button" id="filtro-itens-btn" aria-haspopup="true" aria-expanded="false">Em estoque <span class="dash-fcar">▾</span></button>
+        <div class="dash-fmenu" id="filtro-itens-menu" hidden>
+          <button class="dash-pill" type="button" data-f="todos">Todos</button>
+          <button class="dash-pill is-on" type="button" data-f="estoque">Em estoque</button>
+          <button class="dash-pill" type="button" data-f="saiu">Vendidos e trocados</button>
+        </div>
       </div>
     </div>
     <div class="itens-contagem" id="itens-contagem"></div>
@@ -2007,13 +2012,14 @@ window.__BRIK_DB = null;
 
     <div class="list-head">
       <h2>Empréstimos</h2>
-      <div class="chips" id="filtro-emp">
-        <button class="chip is-on" data-f="abertos">Em aberto</button>
-        <button class="chip" data-f="pagos">Pagos</button>
-        <button class="chip" data-f="todos">Todos</button>
-      </div>
-      <div class="chips" id="filtro-garantia">
-        <button class="chip" data-g="1">Com garantia</button>
+      <div class="dash-filtro st-filtro" id="filtro-emp">
+        <button class="dash-fbtn" type="button" id="filtro-emp-btn" aria-haspopup="true" aria-expanded="false">Em aberto <span class="dash-fcar">▾</span></button>
+        <div class="dash-fmenu" id="filtro-emp-menu" hidden>
+          <button class="dash-pill is-on" type="button" data-f="abertos">Em aberto</button>
+          <button class="dash-pill" type="button" data-f="pagos">Pagos</button>
+          <button class="dash-pill" type="button" data-f="todos">Todos</button>
+          <button class="dash-pill" type="button" data-f="garantia">Com garantia</button>
+        </div>
       </div>
     </div>
     <div class="emp-total" id="emp-total"></div>
@@ -5181,10 +5187,8 @@ function abrirFormItem() {
     var lista = todos.filter(function (e) {
       if (filtroEmp === 'abertos') return !e.pago;
       if (filtroEmp === 'pagos') return !!e.pago;
+      if (filtroEmp === 'garantia') return !!(e.garantia && e.garantia.desc);
       return true;
-    }).filter(function (e) {
-      if (!filtroGarantia) return true;
-      return !!(e.garantia && e.garantia.desc);
     }).sort(function (a, b) {
       if (!!a.pago !== !!b.pago) return a.pago ? 1 : -1;
       return String(a.vencimento).localeCompare(String(b.vencimento));
@@ -7429,12 +7433,26 @@ $('#caixa-fechar').addEventListener('click', fecharCaixa);
   $('#lightbox').addEventListener('click', function () { $('#lightbox').classList.remove('is-on'); });
   $('#lightbox-x').addEventListener('click', function () { $('#lightbox').classList.remove('is-on'); });
 
-  $('#filtro-itens').addEventListener('click', function (ev) {
-    var b = ev.target.closest('.chip'); if (!b) return;
-    filtroItens = b.getAttribute('data-f');
-    $$('.chip', $('#filtro-itens')).forEach(function (c) { c.classList.toggle('is-on', c === b); });
-    renderItens();
-  });
+  (function () {
+    var box = $('#filtro-itens'), fb = $('#filtro-itens-btn'), fm = $('#filtro-itens-menu');
+    if (!box || !fb || !fm) return;
+    fb.addEventListener('click', function (e) {
+      e.stopPropagation();
+      fm.hidden = !fm.hidden;
+      fb.setAttribute('aria-expanded', fm.hidden ? 'false' : 'true');
+    });
+    document.addEventListener('click', function (e) {
+      if (!fm.hidden && !fm.contains(e.target) && e.target !== fb) { fm.hidden = true; fb.setAttribute('aria-expanded', 'false'); }
+    });
+    box.addEventListener('click', function (ev) {
+      var b = ev.target.closest('.dash-pill'); if (!b) return;
+      filtroItens = b.getAttribute('data-f');
+      $$('.dash-pill', box).forEach(function (c) { c.classList.toggle('is-on', c === b); });
+      fb.innerHTML = b.textContent + ' <span class="dash-fcar">▾</span>';
+      fm.hidden = true; fb.setAttribute('aria-expanded', 'false');
+      renderItens();
+    });
+  })();
 
   $('#lista-itens').addEventListener('click', function (ev) {
     if (ev.target.closest('#bloco-venda')) return;
@@ -7577,19 +7595,27 @@ $('#caixa-fechar').addEventListener('click', fecharCaixa);
     dicaEmp();
   });
 
-  $('#filtro-garantia').addEventListener('click', function (ev) {
-    var b = ev.target.closest('.chip'); if (!b) return;
-    filtroGarantia = !filtroGarantia;
-    b.classList.toggle('is-on', filtroGarantia);
-    renderEmp();
-  });
-
-  $('#filtro-emp').addEventListener('click', function (ev) {
-    var b = ev.target.closest('.chip'); if (!b) return;
-    filtroEmp = b.getAttribute('data-f');
-    $$('.chip', $('#filtro-emp')).forEach(function (c) { c.classList.toggle('is-on', c === b); });
-    renderEmp();
-  });
+  (function () {
+    var box = $('#filtro-emp'), fb = $('#filtro-emp-btn'), fm = $('#filtro-emp-menu');
+    if (!box || !fb || !fm) return;
+    fb.addEventListener('click', function (e) {
+      e.stopPropagation();
+      fm.hidden = !fm.hidden;
+      fb.setAttribute('aria-expanded', fm.hidden ? 'false' : 'true');
+    });
+    document.addEventListener('click', function (e) {
+      if (!fm.hidden && !fm.contains(e.target) && e.target !== fb) { fm.hidden = true; fb.setAttribute('aria-expanded', 'false'); }
+    });
+    box.addEventListener('click', function (ev) {
+      var b = ev.target.closest('.dash-pill'); if (!b) return;
+      filtroEmp = b.getAttribute('data-f');
+      filtroGarantia = filtroEmp === 'garantia';
+      $$('.dash-pill', box).forEach(function (c) { c.classList.toggle('is-on', c === b); });
+      fb.innerHTML = b.textContent + ' <span class="dash-fcar">▾</span>';
+      fm.hidden = true; fb.setAttribute('aria-expanded', 'false');
+      renderEmp();
+    });
+  })();
 
   function acaoEmp(e, acao, botao) {
     if (acao === 'editar-emp') { editarEmp(e.id); return; }

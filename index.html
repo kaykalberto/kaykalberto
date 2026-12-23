@@ -5,7 +5,7 @@
 <script>
 /* atualizacao automatica: confere o index.html publicado e recarrega se houver versao nova */
 (function(){
-  var BUILD='2026-12-22-2400';
+  var BUILD='2026-12-22-2410';
   try{
     var ja=null, n=0;
     try{ ja=sessionStorage.getItem('brik-build-visto'); n=Number(sessionStorage.getItem('brik-build-tent')||0); }catch(e){}
@@ -961,6 +961,9 @@ body.pin-lock{overflow:hidden}
 .caixa-hero .caixa-parts.parts-3{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 .caixa-hero .caixa-parts.parts-3>div{padding:5px 7px}
 .caixa-hero .caixa-parts.parts-3 b{font-size:12px}
+.caixa-hero .caixa-parts.parts-2{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.caixa-hero .caixa-parts.parts-2>div{display:flex;align-items:center;justify-content:center;gap:6px;padding:5px 7px}
+.caixa-hero .caixa-parts.parts-2 b{font-size:12px;margin-top:0}
 #bloco-caixa[hidden]{display:none}
 </style>
 <style>
@@ -2057,9 +2060,9 @@ window.__BRIK_DB = null;
         <button class="caixa-toggle" type="button" id="caixa-emp-editar" aria-expanded="false" aria-controls="bloco-caixa-emp"><span class="chev">▾</span> Editar</button>
       </div>
       <b id="k-caixa-emp">R$ 0,00</b>
-      <div class="caixa-parts">
-        <div><span>Em dinheiro</span><b id="k-caixa-emp-dinheiro">R$ 0,00</b></div>
-        <div><span>No Pix</span><b id="k-caixa-emp-pix">R$ 0,00</b></div>
+      <div class="caixa-parts parts-2">
+        <div><span class="cx-ico" aria-label="Em dinheiro" title="Em dinheiro"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="2.6"/><path d="M6 9.5v5M18 9.5v5"/></svg></span><b id="k-caixa-emp-dinheiro">R$ 0,00</b></div>
+        <div><span class="cx-ico" aria-label="No Pix" title="No Pix"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.6l8.4 8.4-8.4 8.4L3.6 12z"/><path d="M8.4 12l3.6-3.6 3.6 3.6-3.6 3.6z"/></svg></span><b id="k-caixa-emp-pix">R$ 0,00</b></div>
       </div>
       <small id="k-caixa-emp-sub">R$ 0,00 emprestado na rua</small>
       <div class="caixa-hist" id="caixa-emp-hist"></div>

@@ -439,6 +439,7 @@ td.num, th.num { text-align: right; white-space: nowrap; }
 .voz-msg.ia{border-color:rgba(57,255,20,.35)}
 .voz-msg.erro{border-color:rgba(255,92,92,.45);color:#ffb3b3}
 .voz-msg b{color:var(--bk-neon)}
+.voz-ag{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:999px;border:1px solid rgba(57,255,20,.35);font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--bk-neon);vertical-align:middle}
 .voz-det{display:block;margin-top:6px;font-size:11.5px;opacity:.75;word-break:break-word}
 .voz-conf{margin-top:10px;border:1px solid rgba(57,255,20,.4);background:rgba(57,255,20,.06);border-radius:14px;padding:12px 13px}
 .voz-conf h4{margin:0 0 6px;font-size:12px;letter-spacing:.05em;text-transform:uppercase;color:var(--bk-neon)}
@@ -8314,6 +8315,7 @@ $('#caixa-fechar').addEventListener('click', fecharCaixa);
   var IA_MODELOS = ['gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.0-flash', 'gemini-2.0-flash-lite', 'gemini-flash-latest', 'gemini-flash-lite-latest'];
   var iaModeloOk = '';
   var vozRec = null, vozOuvindo = false, vozFalar = true, vozPensando = false, vozReqSeq = 0, vozFalaNorm = '', vozRespostaNorm = '', vozFila = [], vozFilaFalando = false, vozFilaFim = null, vozFalaFimEm = 0;
+  var vozHist = [], vozAgente = 'gerente', vozVad = { ativo: false, stream: null, an: null, timer: null, base: 0, n: 0, altos: 0, ctx: null };
   var vozVoltar = 'brique';
 
   function iaProvedor() { try { return localStorage.getItem(IA_KEY + '_prov') || 'gemini'; } catch (e) { return 'gemini'; } } function iaProvedorSet(p) { try { localStorage.setItem(IA_KEY + '_prov', p || 'gemini'); } catch (e) {} } function iaChaveDe(p) { try { var k = String(localStorage.getItem(IA_KEY + '_' + p) || '').trim(); if (!k && p === 'gemini') k = String(localStorage.getItem(IA_KEY) || '').trim(); return k; } catch (e) { return ''; } } function iaGuardarChaveDe(p, k) { try { if (k) localStorage.setItem(IA_KEY + '_' + p, k); else localStorage.removeItem(IA_KEY + '_' + p); } catch (e) {} iaSalvarNuvem(p, k); }
@@ -8410,32 +8412,100 @@ $('#caixa-fechar').addEventListener('click', fecharCaixa);
       L.push('ANÚNCIOS NO FACEBOOK: nenhum ainda.');
     }
     L.push('O painel NÃO tem acesso a cliques, visualizações ou métricas do Facebook. Se pedirem isso, diga que não consegue ver os cliques e ofereça listar os anúncios publicados e o status de cada um.');
+    var cxD = num(db.cfg.caixaDinheiro), cxP = num(db.cfg.caixaPix), cxC = num(db.cfg.caixaCartao);
+    L.push('CAIXA DO BRIQUE: dinheiro ' + brl(cxD) + ' | pix ' + brl(cxP) + ' | cartão ' + brl(cxC) + ' | total ' + brl(cxD + cxP + cxC) + '.');
+    L.push('CAIXA DE EMPRÉSTIMOS: dinheiro ' + brl(num(db.cfg.caixaEmpDinheiro)) + ' | pix ' + brl(num(db.cfg.caixaEmpPix)) + ' | total ' + brl(num(db.cfg.caixaEmpDinheiro) + num(db.cfg.caixaEmpPix)) + '.');
+    L.push('CONFIG DO NEGÓCIO: nome "' + (db.cfg.nome || '') + '" | cidade "' + (db.cfg.cidade || '') + '" | chave pix "' + (db.cfg.chave || '') + '" | atraso por dia ' + brl(num(db.cfg.atrasoValorDia)) + '.');
+    var fiados = db.fiados || [];
+    if (fiados.length) {
+      L.push('FIADOS (venda a prazo):');
+      fiados.forEach(function (f) {
+        var abertas = (f.parcelas || []).filter(function (pc) { return !pc.pago; });
+        if (!abertas.length) return;
+        L.push('- ' + (f.cliente || 'sem nome') + ' | ' + (f.produto || '') + ' | ' + abertas.length + ' parcela(s) em aberto: ' + abertas.map(function (pc) { return brl(num(pc.valor)) + ' vence ' + dataBR(pc.vencimento) + (pc.vencimento && dias(pc.vencimento) < 0 ? ' (atrasada)' : ''); }).join(', '));
+      });
+    } else L.push('FIADOS: nenhum.');
+    var emps = db.emprestimos || [];
+    if (emps.length) {
+      L.push('EMPRÉSTIMOS:');
+      emps.forEach(function (e) {
+        L.push('- id ' + e.id + ' | ' + e.cliente + ' | emprestado ' + brl(num(e.valor)) + ' | volta ' + brl(num(e.voltar)) + ' | pegou ' + dataBR(e.data) + ' | vence ' + dataBR(e.vencimento) + ' | ' + (e.pago ? 'PAGO em ' + dataBR(e.pagoEm) + ' (' + brl(totalEmp(e)) + ')' : 'em aberto, total ' + brl(totalEmp(e)) + (e.vencimento && dias(e.vencimento) < 0 ? ' (atrasado ' + Math.abs(dias(e.vencimento)) + ' dias)' : '')) + (e.garantia && e.garantia.desc ? ' | garantia: ' + e.garantia.desc : ''));
+      });
+    } else L.push('EMPRÉSTIMOS: nenhum.');
+    L.push('TELA ATUAL: aba ' + abaAtual() + ' | período do dashboard ' + dashPeriodo + '.');
     return L.join('\n');
   }
 
-  function vozPrompt() {
+  var VOZ_AGENTES = {
+    gerente: { nome: 'Gerente', foco: 'Você é o Gerente do Brik: entende o pedido, responde o que foi perguntado e, quando o pedido for de outra área, chama o especialista certo sem o Kayk perceber.' },
+    estoque: { nome: 'Estoque', foco: 'Você cuida do estoque: cadastrar, editar, excluir e consultar aparelhos, custo, venda, lucro, bateria, IMEI e quantidade.' },
+    vendas: { nome: 'Vendas', foco: 'Você cuida das vendas: registrar venda de um aparelho (pix, dinheiro, cartão, troca ou fiado), consultar vendas, faturamento, lucro e ticket médio.' },
+    emprestimos: { nome: 'Empréstimos', foco: 'Você cuida dos empréstimos com aparelho em garantia e do fiado: criar empréstimo, dar baixa, receber parcela de fiado, ver atrasos e juros.' },
+    anuncios: { nome: 'Anúncios', foco: 'Você cuida dos anúncios no Facebook: anunciar um aparelho, anunciar todos, ver os anúncios em andamento e o status de cada um.' },
+    caixa: { nome: 'Caixa', foco: 'Você cuida do caixa do Brique e do caixa de Empréstimos: consultar saldos por forma de pagamento e ajustar valores.' },
+    painel: { nome: 'Painel', foco: 'Você cuida do painel em si: abrir abas, mudar o período do dashboard, mudar configurações do negócio (nome, cidade, chave pix, atraso por dia) e o formato dos dados.' }
+  };
+
+  function vozPrompt(agente) {
+    var ag = VOZ_AGENTES[agente] || VOZ_AGENTES.gerente;
     return [
-      'Você é a IA do painel do Brik, o negócio de celulares do Kayk (compra, venda e troca de iPhone, fiado e empréstimo com aparelho em garantia).',
-      'Responda em português do Brasil, curto e direto, como quem fala: no máximo 2 ou 3 frases, sem markdown, sem listas, sem emoji. Valores em reais.',
-      'Use SOMENTE os dados do resumo abaixo para números. Se faltar dado, diga o que falta. Projeções são estimativas: diga que é estimativa.',
-      'Você pode pedir UMA ação do painel. Responda SEMPRE com um JSON válido, sem texto fora dele, neste formato:',
-      '{"resposta":"o que você diria ao Kayk","acao":"nenhuma","item":"","valor":0,"produto":{"nome":"","gb":"","custo":0,"venda":0,"bateria":"","qtd":1,"imei":""}}',
+      'Você é a IA por voz do painel do Brik, o negócio de celulares do Kayk (compra, venda e troca de iPhone, fiado e empréstimo com aparelho em garantia).',
+      'Você é um time de IAs especializadas que alternam na mesma voz e no mesmo fio da conversa: o Kayk não percebe a troca. Agora quem fala é o agente ' + ag.nome + '. ' + ag.foco,
+      'Personalidade: descontraída, brasileira, com gírias leves ("mano", "tranquilo", "fechou", "bora", "na real") e uma risadinha de vez em quando ("haha", "hehe"). Sem exagero, sem emoji, sem markdown, sem listas.',
+      'Fale como quem conversa por voz: frases curtas, no máximo 2 ou 3 frases. Valores em reais, falados naturalmente ("mil e quinhentos reais", "duzentos e cinquenta").',
+      'Você entende tudo: pode responder qualquer pergunta, fazer contas (lucro, margem, soma, média, porcentagem, projeção) e explicar. Use SOMENTE os dados do resumo abaixo para números do negócio. Se faltar um dado para responder ou para executar, PERGUNTE ao Kayk em vez de inventar. Projeções são estimativas: diga que é estimativa.',
+      'Você pode executar UMA ação no painel por vez. Responda SEMPRE com um JSON válido, sem texto fora dele, neste formato:',
+      '{"resposta":"o que você diria ao Kayk","acao":"nenhuma","item":"","valor":0,"valor2":0,"texto":"","novo":"","forma":"","cliente":"","vencimento":"","parcelas":1,"produto":{"nome":"","gb":"","custo":0,"venda":0,"bateria":"","qtd":1,"imei":""}}',
       'Valores de "acao":',
-      '- "nenhuma": só responder.',
-      '- "cadastrar_produto": quando ele mandar cadastrar um produto. Preencha "produto" com o que ele falou (nome do modelo, gb, custo, venda, bateria, qtd, imei). O painel mostra o que entendeu e só salva depois que ele confirmar.',
-      '- "anunciar": quando ele mandar anunciar um aparelho específico no Facebook. Coloque em "item" o id ou o nome do aparelho do estoque e em "valor" o preço do anúncio (0 se for o preço do painel).',
-      '- "anunciar_todos": quando ele mandar anunciar todos os aparelhos do estoque.',
-      '- "abrir_anuncios": quando ele quiser ver os anúncios em andamento.',
-      'Para "lança no Facebook" ou "faz o anúncio novo" de um aparelho, use "anunciar". Para perguntas, use "nenhuma".',
-      'Você conversa por voz, como um assistente de voz: responda naturalmente qualquer pergunta ou assunto, não só sobre o negócio. Se ele cumprimentar, perguntar se você está escutando ou falar de outra coisa, responda de forma natural, curta e em primeira pessoa, com "acao":"nenhuma".',
+      '- "nenhuma": só responder (perguntas, contas, conversa).',
+      '- "abrir_aba": abre uma aba do painel. Coloque em "texto" uma destas: brique, vendas, estoque, receber, emprestimos, juros, imei, facebook, anuncios, voz, avancado.',
+      '- "mudar_periodo": muda o período do dashboard. Coloque em "texto" uma destas: hoje, ontem, 7, 30, mes, mespassado, max.',
+      '- "cadastrar_produto": quando ele mandar cadastrar um produto. Preencha "produto" (nome do modelo, gb, custo, venda, bateria, qtd, imei). O painel mostra o que entendeu e só salva depois que ele confirmar.',
+      '- "editar_produto": muda dados de um aparelho do estoque. "item" = id ou nome do aparelho; preencha em "produto" só os campos que ele mandou mudar (venda, custo, bateria, qtd, imei, nome, gb).',
+      '- "excluir_produto": apaga um aparelho do estoque. "item" = id ou nome.',
+      '- "vender_produto": registra a venda de um aparelho do estoque. "item" = id ou nome; "valor" = preço da venda (0 = preço do painel); "forma" = pix, dinheiro ou cartao (padrão pix).',
+      '- "receber_fiado": dá baixa em parcela(s) de fiado de um cliente. "cliente" = nome; "valor" = 0 para receber a próxima parcela em aberto, ou o valor exato de uma parcela; "parcelas" = quantas parcelas receber (padrão 1).',
+      '- "baixar_emprestimo": dá baixa em um empréstimo. "item" = id ou nome do cliente; "valor" = quanto ele pagou (0 = total em aberto); "forma" = pix ou dinheiro.',
+      '- "criar_emprestimo": cria um empréstimo. "cliente", "valor" = emprestado, "valor2" = quanto volta, "vencimento" = data AAAA-MM-DD, "texto" = descrição da garantia (aparelho).',
+      '- "mudar_caixa": ajusta um caixa. "texto" = caixaDinheiro, caixaPix, caixaCartao, caixaEmpDinheiro ou caixaEmpPix; "valor" = novo valor.',
+      '- "mudar_config": muda configuração do negócio. "texto" = nome, cidade, chave ou atraso; para atraso use "valor" (número); para nome, cidade ou chave use "novo" (texto).',
+      '- "anunciar": anuncia um aparelho específico no Facebook. "item" = id ou nome do aparelho do estoque; "valor" = preço do anúncio (0 = preço do painel).',
+      '- "anunciar_todos": anuncia todos os aparelhos do estoque.',
+      '- "abrir_anuncios": abre a aba de anúncios.',
+      'Para "lança no Facebook" ou "faz o anúncio novo" de um aparelho, use "anunciar". Para perguntas, contas e conversa, use "nenhuma".',
+      'Se o pedido for de outra área (ex.: vendas quando você é o Estoque), responda com "acao":"nenhuma" e diga que já está chamando quem cuida disso; o roteador troca de agente sozinho.',
       'Nunca invente produto que não está no estoque. Se o aparelho não existir no estoque, use "nenhuma" e diga que não achou.',
+      'Você conversa por voz, como um assistente de voz: responda naturalmente qualquer pergunta ou assunto, não só sobre o negócio. Se ele cumprimentar, perguntar se você está escutando ou falar de outra coisa, responda de forma natural, curta e em primeira pessoa, com "acao":"nenhuma".',
       '',
       'RESUMO DOS DADOS DO PAINEL:',
       vozResumo()
     ].join('\n');
   }
 
-  function vozClaude(texto, sys, chave, aoPedaco) { var ctrl = null, timer = null; try { ctrl = new AbortController(); timer = setTimeout(function () { try { ctrl.abort(); } catch (e) {} }, 30000); } catch (e) {} var opts = { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-api-key': chave, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' }, body: JSON.stringify({ model: (IA_PROVS.claude && IA_PROVS.claude.modelo) || 'claude-haiku-4-5', max_tokens: 900, system: sys, messages: [{ role: 'user', content: texto }], stream: true }) }; if (ctrl) opts.signal = ctrl.signal; function parar() { if (timer) { clearTimeout(timer); timer = null; } } function linhaSSE(ln, estado) { ln = String(ln || '').trim(); if (ln.indexOf('data:') !== 0) return; var dados = ln.slice(5).trim(); if (!dados || dados === '[DONE]') return; var j = null; try { j = JSON.parse(dados); } catch (e) { return; } if (j.type === 'content_block_delta' && j.delta && j.delta.text) { estado.out += j.delta.text; if (aoPedaco) { try { aoPedaco(estado.out); } catch (e) {} } } else if (j.type === 'error') { var et = (j.error && j.error.type) || ''; throw { tipo: /overloaded|rate|api_error/i.test(et) ? 'ocupado' : 'modelo', detalhe: (j.error && j.error.message) || et }; } } return fetch('https://api.anthropic.com/v1/messages', opts).then(function (r) { if (!r.ok) return r.text().then(function (t) { parar(); throw vozErroHttp(r.status, t); }); if (!r.body || !r.body.getReader) { return r.text().then(function (t) { parar(); var estado = { out: '' }; String(t).split(String.fromCharCode(10)).forEach(function (ln) { try { linhaSSE(ln, estado); } catch (e) {} }); if (!estado.out) { try { var jj = JSON.parse(t); estado.out = (jj.content && jj.content[0] && jj.content[0].text) || ''; } catch (e) {} } if (estado.out && aoPedaco) { try { aoPedaco(estado.out); } catch (e) {} } return estado.out; }); } var reader = r.body.getReader(), dec = new TextDecoder('utf-8'), buf = '', estado = { out: '' }; function ler() { return reader.read().then(function (res) { if (res.done) { parar(); return estado.out; } buf += dec.decode(res.value, { stream: true }); var linhas = buf.split(String.fromCharCode(10)); buf = linhas.pop(); for (var i = 0; i < linhas.length; i++) linhaSSE(linhas[i], estado); return ler(); }); } return ler(); }).catch(function (e) { parar(); if (e && e.tipo) throw e; throw { tipo: 'rede', detalhe: (e && e.name === 'AbortError') ? 'tempo esgotado' : String((e && e.message) || e) }; }); } function vozErroHttp(status, txt) {
+  function vozRotear(texto) {
+    var hist = vozHist.slice(-6).map(function (h) { return (h.role === 'user' ? 'Kayk: ' : 'IA: ') + h.content; }).join('\n');
+    var sys = [
+      'Você é o roteador do time de IAs por voz do painel do Brik (negócio de celulares do Kayk).',
+      'Leia a mensagem do Kayk e escolha o agente que deve responder. Responda SÓ com um JSON: {"agente":"gerente|estoque|vendas|emprestimos|anuncios|caixa|painel"}',
+      'gerente: conversa, cumprimento, pergunta geral, conta ou cálculo que não é de uma área específica, ou dúvida.',
+      'estoque: cadastrar, editar, excluir ou consultar aparelho, custo, venda, lucro, bateria, IMEI, quantidade em estoque.',
+      'vendas: registrar venda, consultar vendas, faturamento, lucro de venda, ticket médio.',
+      'emprestimos: empréstimo com garantia, baixa de empréstimo, fiado, parcela de fiado, atraso, juros.',
+      'anuncios: anunciar no Facebook, anúncios, publicar aparelho.',
+      'caixa: caixa do Brique, caixa de empréstimos, dinheiro, pix, cartão em caixa, ajustar caixa.',
+      'painel: abrir aba, mudar período do dashboard, mudar nome, cidade, chave pix, atraso por dia, configurações, formato dos dados.',
+      'Na dúvida, escolha gerente.',
+      hist ? 'Conversa recente:\n' + hist : ''
+    ].join('\n');
+    return vozChamarIA(texto, null, { sys: sys, maxTokens: 60 }).then(function (raw) {
+      var j = null;
+      try { j = vozParse(raw); } catch (e) {}
+      var a = j && String(j.agente || '').toLowerCase();
+      return VOZ_AGENTES[a] ? a : 'gerente';
+    }).catch(function () { return 'gerente'; });
+  }
+
+  function vozClaude(texto, sys, chave, aoPedaco, hist, maxTok) { var ctrl = null, timer = null; try { ctrl = new AbortController(); timer = setTimeout(function () { try { ctrl.abort(); } catch (e) {} }, 30000); } catch (e) {} var opts = { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-api-key': chave, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' }, body: JSON.stringify({ model: (IA_PROVS.claude && IA_PROVS.claude.modelo) || 'claude-haiku-4-5', max_tokens: maxTok || 900, system: sys, messages: (hist || []).concat([{ role: 'user', content: texto }]), stream: true }) }; if (ctrl) opts.signal = ctrl.signal; function parar() { if (timer) { clearTimeout(timer); timer = null; } } function linhaSSE(ln, estado) { ln = String(ln || '').trim(); if (ln.indexOf('data:') !== 0) return; var dados = ln.slice(5).trim(); if (!dados || dados === '[DONE]') return; var j = null; try { j = JSON.parse(dados); } catch (e) { return; } if (j.type === 'content_block_delta' && j.delta && j.delta.text) { estado.out += j.delta.text; if (aoPedaco) { try { aoPedaco(estado.out); } catch (e) {} } } else if (j.type === 'error') { var et = (j.error && j.error.type) || ''; throw { tipo: /overloaded|rate|api_error/i.test(et) ? 'ocupado' : 'modelo', detalhe: (j.error && j.error.message) || et }; } } return fetch('https://api.anthropic.com/v1/messages', opts).then(function (r) { if (!r.ok) return r.text().then(function (t) { parar(); throw vozErroHttp(r.status, t); }); if (!r.body || !r.body.getReader) { return r.text().then(function (t) { parar(); var estado = { out: '' }; String(t).split(String.fromCharCode(10)).forEach(function (ln) { try { linhaSSE(ln, estado); } catch (e) {} }); if (!estado.out) { try { var jj = JSON.parse(t); estado.out = (jj.content && jj.content[0] && jj.content[0].text) || ''; } catch (e) {} } if (estado.out && aoPedaco) { try { aoPedaco(estado.out); } catch (e) {} } return estado.out; }); } var reader = r.body.getReader(), dec = new TextDecoder('utf-8'), buf = '', estado = { out: '' }; function ler() { return reader.read().then(function (res) { if (res.done) { parar(); return estado.out; } buf += dec.decode(res.value, { stream: true }); var linhas = buf.split(String.fromCharCode(10)); buf = linhas.pop(); for (var i = 0; i < linhas.length; i++) linhaSSE(linhas[i], estado); return ler(); }); } return ler(); }).catch(function (e) { parar(); if (e && e.tipo) throw e; throw { tipo: 'rede', detalhe: (e && e.name === 'AbortError') ? 'tempo esgotado' : String((e && e.message) || e) }; }); } function vozErroHttp(status, txt) {
     var t = String(txt || '');
     var msg = '';
     try { var j = JSON.parse(t); msg = (j.error && j.error.message) || ''; } catch (e) { msg = t.slice(0, 180); }
@@ -8445,20 +8515,25 @@ $('#caixa-fechar').addEventListener('click', fecharCaixa);
     return { tipo: 'rede', status: status, detalhe: msg };
   }
 
-  function vozChamarIA(texto, aoPedaco) {
+  function vozChamarIA(texto, aoPedaco, opts) {
+    opts = opts || {};
     var chave = iaChave();
     if (!chave) return Promise.reject({ tipo: 'sem-chave' });
-    var sys = vozPrompt(); if (iaProvedor() === 'claude' || /^sk-ant-/.test(chave)) return vozClaude(texto, sys, chave, aoPedaco);
+    var sys = opts.sys || vozPrompt(vozAgente);
+    var hist = opts.hist || [];
+    var maxTok = opts.maxTokens || 900;
+    if (iaProvedor() === 'claude' || /^sk-ant-/.test(chave)) return vozClaude(texto, sys, chave, aoPedaco, hist, maxTok);
     if (iaEhGroq(chave)) {
+      var gbody = {
+        model: 'llama-3.3-70b-versatile',
+        temperature: 0.2,
+        messages: [{ role: 'system', content: sys }].concat(hist).concat([{ role: 'user', content: texto }])
+      };
+      if (!opts.semJson) gbody.response_format = { type: 'json_object' };
       return fetch('https://api.groq.com/openai/v1/chat/completions', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + chave },
-        body: JSON.stringify({
-          model: 'llama-3.3-70b-versatile',
-          temperature: 0.2,
-          response_format: { type: 'json_object' },
-          messages: [{ role: 'system', content: sys }, { role: 'user', content: texto }]
-        })
+        body: JSON.stringify(gbody)
       }).then(function (r) { return r.text().then(function (t) { return { ok: r.ok, status: r.status, txt: t }; }); })
         .then(function (res) {
           if (!res.ok) throw vozErroHttp(res.status, res.txt);
@@ -8480,7 +8555,8 @@ $('#caixa-fechar').addEventListener('click', fecharCaixa);
         return Promise.reject(ultimo || { tipo: 'modelo' });
       }
       var mod = modelos[i];
-      var gen = { temperature: 0.3, responseMimeType: 'application/json', maxOutputTokens: 900 };
+      var gen = { temperature: 0.3, maxOutputTokens: maxTok };
+      if (!opts.semJson) gen.responseMimeType = 'application/json';
       if (/^gemini-2\.5/.test(mod)) gen.thinkingConfig = { thinkingBudget: 0 };
       var ctrl = null, timer = null;
       try { ctrl = new AbortController(); timer = setTimeout(function () { try { ctrl.abort(); } catch (e) {} }, 25000); } catch (e) {}
@@ -8489,7 +8565,7 @@ $('#caixa-fechar').addEventListener('click', fecharCaixa);
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           systemInstruction: { parts: [{ text: sys }] },
-          contents: [{ role: 'user', parts: [{ text: texto }] }],
+          contents: hist.map(function (h) { return { role: h.role === 'assistant' ? 'model' : 'user', parts: [{ text: h.content }] }; }).concat([{ role: 'user', parts: [{ text: texto }] }]),
           generationConfig: gen
         })
       };
@@ -8853,7 +8929,8 @@ u.rate = 0.95;
     setTimeout(falarProxima, 120);
   }
 
-  function vozFalarFila(txt) { var limpo = String(txt || '').replace(/\s+/g, ' ').trim(); if (!limpo) return; vozFila.push(limpo); if (!vozFilaFalando) vozFilaProxima(); } function vozFilaProxima() { if (!vozFila.length) { vozFilaFalando = false; var f = vozFilaFim; vozFilaFim = null; if (f) f(); return; } if (!vozFalar || (!window.speechSynthesis && !elChave())) { vozFila = []; vozFilaFalando = false; var f2 = vozFilaFim; vozFilaFim = null; if (f2) f2(); return; } var txt = vozFila.shift(); vozFilaFalando = true; vozFalarTexto(txt, function () { vozFilaProxima(); }); } function vozCalar() {
+  function vozFalarFila(txt) { var limpo = String(txt || '').replace(/\s+/g, ' ').trim(); if (!limpo) return; vozFila.push(limpo); if (!vozFilaFalando) vozFilaProxima(); } function vozFilaProxima() { if (!vozFila.length) { vozFilaFalando = false; vozVadParar(); var f = vozFilaFim; vozFilaFim = null; if (f) f(); return; } if (!vozFalar || (!window.speechSynthesis && !elChave())) { vozFila = []; vozFilaFalando = false; var f2 = vozFilaFim; vozFilaFim = null; if (f2) f2(); return; } var txt = vozFila.shift(); vozFilaFalando = true; vozFalarTexto(txt, function () { vozFilaProxima(); }); } function vozCalar() {
+    vozVadParar();
     vozFalaSeq++; vozFalando = false; vozFalaNorm = ''; vozRespostaNorm = ''; vozFila = []; vozFilaFalando = false; vozFilaFim = null;
     vozFalando = false;
     vozAudioParar();
@@ -8885,10 +8962,58 @@ u.rate = 0.95;
     }, ms || 300);
   }
 
+  function vozVadParar() {
+    vozVad.ativo = false;
+    if (vozVad.timer) { clearInterval(vozVad.timer); vozVad.timer = null; }
+    if (vozVad.stream) { try { vozVad.stream.getTracks().forEach(function (tr) { tr.stop(); }); } catch (e) {} vozVad.stream = null; }
+    if (vozVad.ctx) { try { vozVad.ctx.close(); } catch (e) {} vozVad.ctx = null; }
+    vozVad.an = null; vozVad.base = 0; vozVad.n = 0; vozVad.altos = 0;
+    if (vozIOS()) vozAudioSessao('playback');
+  }
+  function vozVadIniciar() {
+    if (vozVad.ativo || !vozConversa) return;
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return;
+    vozVad.ativo = true;
+    if (vozIOS()) { try { if (navigator.audioSession) navigator.audioSession.type = 'play-and-record'; } catch (e) {} }
+    navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }).then(function (st) {
+      if (!vozVad.ativo) { try { st.getTracks().forEach(function (tr) { tr.stop(); }); } catch (e) {} return; }
+      vozVad.stream = st;
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) { vozVadParar(); return; }
+      var c = new AC();
+      vozVad.ctx = c;
+      try { if (c.state === 'suspended' && c.resume) c.resume(); } catch (e) {}
+      var an = c.createAnalyser();
+      an.fftSize = 512;
+      an.smoothingTimeConstant = 0.2;
+      try { c.createMediaStreamSource(st).connect(an); } catch (e) { vozVadParar(); return; }
+      vozVad.an = an;
+      var buf = new Uint8Array(an.fftSize);
+      vozVad.timer = setInterval(function () {
+        if (!vozVad.ativo || !vozVad.an) return;
+        if (!vozFalando && !vozFilaFalando) { vozVadParar(); return; }
+        vozVad.an.getByteTimeDomainData(buf);
+        var soma = 0;
+        for (var i = 0; i < buf.length; i++) { var v = (buf[i] - 128) / 128; soma += v * v; }
+        var rms = Math.sqrt(soma / buf.length);
+        if (vozVad.n < 6) { if (vozVad.n === 0 || rms < vozVad.base) vozVad.base = rms; vozVad.n++; return; }
+        var lim = Math.max(0.055, vozVad.base * 2.5);
+        if (rms > lim) vozVad.altos++; else vozVad.altos = Math.max(0, vozVad.altos - 1);
+        if (vozVad.altos >= 3) { vozVadParar(); vozBargeIn(); }
+      }, 90);
+    }).catch(function () { vozVad.ativo = false; });
+  }
+  function vozBargeIn() {
+    if (!vozConversa) return;
+    vozCalar();
+    vozStatus('Ouvindo... fale agora.', true);
+    vozIniciarOuvir();
+  }
+
   function vozOuvirDuranteFala() {
-    if (vozIOS()) return;
     if (!vozConversa || vozOuvindo || vozPensando) return;
     if (!vozFalando && !vozFilaFalando) return;
+    if (vozIOS()) { vozVadIniciar(); return; }
     if (vozTimer) { clearTimeout(vozTimer); vozTimer = null; }
     setTimeout(function () {
       if (!vozConversa || vozOuvindo || vozPensando) return;
@@ -9041,7 +9166,7 @@ u.rate = 0.95;
     }
     vozPensando = true;
     vozStatus('Pensando...', true);
-    var bolha = null, falado = 0;
+    var bolha = null, falado = 0, agente = 'gerente';
     function aoPedaco(parcial) {
       var vis = vozParcialResposta(parcial);
       if (!vis) return;
@@ -9062,12 +9187,23 @@ u.rate = 0.95;
         if (frase) { vozStatus('Falando...', true); vozFalarFila(frase); }
       }
     }
-    vozChamarIA(texto, aoPedaco).then(function (raw) {
+    var hist = vozHist.slice(-10);
+    vozRotear(texto).then(function (ag) {
+      agente = ag;
+      vozAgente = ag;
+      var nm = (VOZ_AGENTES[ag] && VOZ_AGENTES[ag].nome) || 'Gerente';
+      vozStatus(nm + ' pensando...', true);
+      return vozChamarIA(texto, aoPedaco, { sys: vozPrompt(ag), hist: hist });
+    }).then(function (raw) {
       vozPensando = false;
       var j = vozParse(raw);
       var resp = String(j.resposta || '').trim() || 'Pronto.';
       vozRespostaNorm = vozNorm(resp);
-      if (bolha) bolha.innerHTML = vozEsc(resp); else vozAdd('ia', vozEsc(resp));
+      var tag = '<span class="voz-ag">' + vozEsc((VOZ_AGENTES[agente] && VOZ_AGENTES[agente].nome) || 'Gerente') + '</span>';
+      if (bolha) bolha.innerHTML = vozEsc(resp) + tag; else bolha = vozAdd('ia', vozEsc(resp) + tag);
+      vozHist.push({ role: 'user', content: texto });
+      vozHist.push({ role: 'assistant', content: resp });
+      if (vozHist.length > 20) vozHist = vozHist.slice(-20);
       var resto = resp.slice(falado).trim();
       var fim = function () {
         if (vozConversa) { vozStatus('Ouvindo... fale agora.', true); vozAgendarOuvir(600); }
@@ -9123,7 +9259,7 @@ u.rate = 0.95;
     return null;
   }
 
-  function vozConfirmar(titulo, linhas, aoConfirmar) {
+  function vozConfirmar(titulo, linhas, aoConfirmar, fala) {
     var box = document.getElementById('voz-chat');
     if (!box) return;
     var d = document.createElement('div');
@@ -9135,6 +9271,7 @@ u.rate = 0.95;
     d.querySelector('[data-voz-ok]').addEventListener('click', function () {
       d.querySelector('.voz-conf-acts').innerHTML = '<span class="voz-status">Feito.</span>';
       try { aoConfirmar(); } catch (e) { toast('Não deu para concluir.'); }
+      if (fala) vozAvisar(fala);
     });
     d.querySelector('[data-voz-no]').addEventListener('click', function () {
       d.querySelector('.voz-conf-acts').innerHTML = '<span class="voz-status">Cancelado.</span>';
@@ -9190,10 +9327,57 @@ u.rate = 0.95;
     });
   }
 
+  function vozAvisar(txt) {
+    var s = String(txt || '').trim();
+    if (!s) return;
+    vozAdd('ia', vozEsc(s));
+    if (vozFalar) { vozStatus('Falando...', true); vozFalarFila(s); }
+  }
+
+  function vozAcharEmp(termo) {
+    var q = vozNorm(termo);
+    if (!q) return null;
+    var lista = (db.emprestimos || []).filter(function (e) { return !e.pago; });
+    var porId = lista.filter(function (e) { return String(e.id) === String(termo).trim(); })[0];
+    if (porId) return porId;
+    var ex = lista.filter(function (e) { return vozNorm(e.cliente) === q; })[0];
+    if (ex) return ex;
+    var cont = lista.filter(function (e) { return vozNorm(e.cliente).indexOf(q) >= 0 || q.indexOf(vozNorm(e.cliente)) >= 0; });
+    return cont.length ? cont[0] : null;
+  }
+
+  function vozAcharFiado(termo) {
+    var q = vozNorm(termo);
+    if (!q) return null;
+    var lista = (db.fiados || []).filter(function (f) { return (f.parcelas || []).some(function (pc) { return !pc.pago; }); });
+    var ex = lista.filter(function (f) { return vozNorm(f.cliente) === q; })[0];
+    if (ex) return ex;
+    var cont = lista.filter(function (f) { return vozNorm(f.cliente).indexOf(q) >= 0 || q.indexOf(vozNorm(f.cliente)) >= 0; });
+    return cont.length ? cont[0] : null;
+  }
+
   function vozTratarAcao(j) {
     var acao = String(j.acao || 'nenhuma');
     if (!acao || acao === 'nenhuma') return;
     if (acao === 'abrir_anuncios') { irPara('anuncios'); return; }
+    if (acao === 'abrir_aba') {
+      var abas = ['brique', 'vendas', 'estoque', 'receber', 'emprestimos', 'juros', 'imei', 'facebook', 'anuncios', 'voz', 'avancado'];
+      var ab = String(j.texto || '').toLowerCase().trim();
+      if (abas.indexOf(ab) < 0) { vozAdd('erro', 'Não achei essa aba no painel.'); return; }
+      irPara(ab);
+      vozAvisar('Aberto: ' + ab + '.');
+      return;
+    }
+    if (acao === 'mudar_periodo') {
+      var per = String(j.texto || '').toLowerCase().trim();
+      if (!DASH_ROT[per]) { vozAdd('erro', 'Não achei esse período no dashboard.'); return; }
+      dashPeriodo = per;
+      try { dashRender(); } catch (e) {}
+      try { var fb = document.getElementById('dash-fbtn'); if (fb) fb.innerHTML = DASH_ROT[per] + ' <span class="dash-fcar">▾</span>'; } catch (e) {}
+      try { $$('#dash-fmenu .dash-pill').forEach(function (b) { b.classList.toggle('is-on', b.getAttribute('data-p') === per); }); } catch (e) {}
+      vozAvisar('Período do dashboard: ' + DASH_ROT[per] + '.');
+      return;
+    }
     if (acao === 'anunciar_todos') {
       vozConfirmar('Anunciar todos os aparelhos do estoque', ['Abre a lista de todos os aparelhos em estoque para você conferir e confirmar.'], function () { abrirAnunciarTodos(); });
       return;
@@ -9224,7 +9408,145 @@ u.rate = 0.95;
       linhas.push('Venda: ' + brl(venda) + (custo > 0 && venda > 0 ? ' (lucro ' + brl(venda - custo) + ')' : ''));
       if (num(p.qtd) > 1) linhas.push('Quantidade: ' + Math.round(num(p.qtd)));
       if (p.imei) linhas.push('IMEI: ' + String(p.imei).replace(/\D/g, ''));
-      vozConfirmar('Cadastrar produto', linhas, function () { vozCadastrar(p); });
+      vozConfirmar('Cadastrar produto', linhas, function () { vozCadastrar(p); }, 'Cadastrei ' + nome + (gb ? ' ' + gb : '') + ' no estoque, fechou?');
+      return;
+    }
+    if (acao === 'editar_produto') {
+      var itE = vozAcharItem(j.item);
+      if (!itE) { vozAdd('erro', 'Não achei esse aparelho no estoque.'); return; }
+      var pe = j.produto || {};
+      var mud = [], aplica = [];
+      if (num(pe.venda) > 0) { mud.push('Venda: ' + brl(num(itE.venda)) + ' → ' + brl(num(pe.venda))); aplica.push(function () { itE.venda = num(pe.venda); }); }
+      if (num(pe.custo) > 0) { mud.push('Custo: ' + brl(itemCusto(itE)) + ' → ' + brl(num(pe.custo))); aplica.push(function () { itE.custo = num(pe.custo); }); }
+      if (num(pe.bateria) > 0) { mud.push('Bateria: ' + (itE.bateria || '-') + '% → ' + Math.round(num(pe.bateria)) + '%'); aplica.push(function () { itE.bateria = String(Math.round(num(pe.bateria))); }); }
+      if (num(pe.qtd) > 0) { mud.push('Quantidade: ' + itemQtd(itE) + ' → ' + Math.round(num(pe.qtd))); aplica.push(function () { itE.qtd = Math.max(1, Math.round(num(pe.qtd))); }); }
+      if (pe.imei) { mud.push('IMEI: ' + String(pe.imei).replace(/\D/g, '')); aplica.push(function () { itE.imei = String(pe.imei).replace(/\D/g, ''); }); }
+      if (pe.nome && String(pe.nome).trim() && String(pe.nome).trim() !== itE.nome) { mud.push('Nome: ' + itE.nome + ' → ' + String(pe.nome).trim()); aplica.push(function () { itE.nome = String(pe.nome).trim(); }); }
+      if (pe.gb && String(pe.gb).trim() && String(pe.gb).trim() !== itE.gb) { mud.push('GB: ' + (itE.gb || '-') + ' → ' + String(pe.gb).trim()); aplica.push(function () { itE.gb = String(pe.gb).trim(); }); }
+      if (!mud.length) { vozAdd('erro', 'Não entendi o que mudar nesse aparelho.'); return; }
+      vozConfirmar('Editar ' + itE.nome + (itE.gb ? ' ' + itE.gb : ''), mud, function () {
+        aplica.forEach(function (f) { f(); });
+        if (salvar()) { renderItens(); toast('Produto atualizado.'); }
+      }, 'Pronto, atualizei o ' + itE.nome + '.');
+      return;
+    }
+    if (acao === 'excluir_produto') {
+      var itX = vozAcharItem(j.item);
+      if (!itX) { vozAdd('erro', 'Não achei esse aparelho no estoque.'); return; }
+      vozConfirmar('Excluir do estoque', [itX.nome + (itX.gb ? ' ' + itX.gb : '') + ' | custo ' + brl(itemCusto(itX)) + ' | venda ' + brl(num(itX.venda))], function () {
+        db.itens = db.itens.filter(function (x) { return x.id !== itX.id; });
+        salvar(); renderItens(); toast('Produto excluído.');
+      }, 'Apaguei o ' + itX.nome + ' do estoque.');
+      return;
+    }
+    if (acao === 'vender_produto') {
+      var itV = vozAcharItem(j.item);
+      if (!itV) { vozAdd('erro', 'Não achei esse aparelho no estoque.'); return; }
+      var forma = String(j.forma || 'pix').toLowerCase();
+      if (forma !== 'dinheiro' && forma !== 'cartao') forma = 'pix';
+      var vv = num(j.valor) > 0 ? num(j.valor) : num(itV.venda);
+      if (vv <= 0) { vozAdd('erro', 'Qual foi o preço da venda?'); return; }
+      var nomeV = itV.nome + (itV.gb ? ' ' + itV.gb : '');
+      vozConfirmar('Registrar venda', [nomeV, 'Valor: ' + brl(vv), 'Forma: ' + (forma === 'pix' ? 'Pix' : (forma === 'dinheiro' ? 'Dinheiro' : 'Cartão')), 'Lucro: ' + brl(vv - itemCusto(itV))], function () {
+        var alvo = itV;
+        if (itemQtd(itV) > 1) {
+          var cl = JSON.parse(JSON.stringify(itV));
+          cl.id = uid(); cl.qtd = 1; cl.status = 'vendido'; cl.criado = Date.now();
+          itV.qtd = itemQtd(itV) - 1;
+          db.itens.push(cl);
+          alvo = cl;
+        } else itV.status = 'vendido';
+        alvo.vendidoEm = hoje();
+        alvo.pagamento = { cartao: forma === 'cartao' ? vv : 0, pix: forma === 'pix' ? vv : 0, dinheiro: forma === 'dinheiro' ? vv : 0 };
+        alvo.venda = vv;
+        mexerCaixaBrique(vv, forma, 'Venda: ' + nomeV);
+        salvar(); renderItens();
+        toast('Venda registrada.');
+      }, 'Venda registrada: ' + nomeV + ' por ' + brl(vv) + '.');
+      return;
+    }
+    if (acao === 'receber_fiado') {
+      var f = vozAcharFiado(j.cliente || j.item);
+      if (!f) { vozAdd('erro', 'Não achei fiado em aberto para esse cliente.'); return; }
+      var abertas = (f.parcelas || []).filter(function (pc) { return !pc.pago; });
+      var alvoVal = num(j.valor);
+      var qtd = Math.max(1, Math.round(num(j.parcelas) || 1));
+      var pegas = [];
+      if (alvoVal > 0) {
+        var exata = abertas.filter(function (pc) { return Math.abs(num(pc.valor) - alvoVal) < 0.01; })[0];
+        if (exata) pegas.push(exata);
+        else { vozAdd('erro', 'Não achei parcela de ' + brl(alvoVal) + ' para ' + f.cliente + '.'); return; }
+      } else {
+        pegas = abertas.slice(0, qtd);
+      }
+      if (!pegas.length) { vozAdd('erro', 'Não há parcela em aberto.'); return; }
+      var somaP = pegas.reduce(function (s, pc) { return s + num(pc.valor); }, 0);
+      vozConfirmar('Receber fiado de ' + f.cliente, pegas.map(function (pc) { return brl(num(pc.valor)) + ' vence ' + dataBR(pc.vencimento); }), function () {
+        pegas.forEach(function (pc) { pc.pago = true; pc.pagoEm = hoje(); });
+        salvar(); renderReceber();
+        toast('Parcela recebida.');
+      }, 'Recebido ' + brl(somaP) + ' do fiado do ' + f.cliente + '.');
+      return;
+    }
+    if (acao === 'baixar_emprestimo') {
+      var e = vozAcharEmp(j.item || j.cliente);
+      if (!e) { vozAdd('erro', 'Não achei empréstimo em aberto para esse cliente.'); return; }
+      var formaE = String(j.forma || 'pix').toLowerCase() === 'dinheiro' ? 'dinheiro' : 'pix';
+      var pago = num(j.valor) > 0 ? num(j.valor) : totalEmp(e);
+      vozConfirmar('Dar baixa no empréstimo de ' + e.cliente, ['Emprestado: ' + brl(num(e.valor)) + ' | volta: ' + brl(num(e.voltar)), 'Recebido: ' + brl(pago), 'Forma: ' + (formaE === 'pix' ? 'Pix' : 'Dinheiro')], function () {
+        e.pago = true; e.pagoEm = hoje(); e.pagoValor = pago;
+        mexerCaixaEmp(pago, formaE, 'Recebido: ' + e.cliente);
+        salvar(); renderEmp(); renderAtraso();
+        toast('Baixa dada.');
+      }, 'Baixa dada no empréstimo do ' + e.cliente + ': ' + brl(pago) + ' no caixa.');
+      return;
+    }
+    if (acao === 'criar_emprestimo') {
+      var cli = String(j.cliente || '').trim();
+      var valEmp = num(j.valor), volEmp = num(j.valor2) || valEmp;
+      if (!cli || valEmp <= 0) { vozAdd('erro', 'Falta o nome do cliente ou o valor emprestado.'); return; }
+      var venc = String(j.vencimento || '').trim();
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(venc)) { vozAdd('erro', 'Qual é a data de vencimento?'); return; }
+      var gar = String(j.texto || '').trim();
+      vozConfirmar('Novo empréstimo', [cli, 'Emprestado: ' + brl(valEmp), 'Volta: ' + brl(volEmp), 'Vence: ' + dataBR(venc)].concat(gar ? ['Garantia: ' + gar] : []), function () {
+        db.emprestimos.push({ id: uid(), cliente: cli, fone: '', valor: valEmp, voltar: volEmp, atrasoValor: '', data: hoje(), vencimento: venc, pago: false, pagoEm: null, pagoValor: null, forma: 'pix', garantia: gar ? { desc: gar, valor: 0 } : null });
+        salvar(); renderEmp(); renderAtraso();
+        toast('Empréstimo criado.');
+      }, 'Empréstimo de ' + brl(valEmp) + ' para ' + cli + ' criado.');
+      return;
+    }
+    if (acao === 'mudar_caixa') {
+      var ck = String(j.texto || '').trim();
+      var chaves = { caixaDinheiro: 'Caixa do Brique (dinheiro)', caixaPix: 'Caixa do Brique (Pix)', caixaCartao: 'Caixa do Brique (cartão)', caixaEmpDinheiro: 'Caixa de Empréstimos (dinheiro)', caixaEmpPix: 'Caixa de Empréstimos (Pix)' };
+      if (!chaves[ck]) { vozAdd('erro', 'Não achei esse caixa.'); return; }
+      var nv = num(j.valor);
+      vozConfirmar('Ajustar ' + chaves[ck], ['De ' + brl(num(db.cfg[ck])) + ' para ' + brl(nv)], function () {
+        db.cfg[ck] = Math.round(nv * 100) / 100;
+        salvar();
+        try { renderEmp(); } catch (e) {}
+        try { dashRender(); } catch (e) {}
+        toast('Caixa ajustado.');
+      }, chaves[ck] + ' agora em ' + brl(nv) + '.');
+      return;
+    }
+    if (acao === 'mudar_config') {
+      var cfgk = String(j.texto || '').trim();
+      if (cfgk === 'atraso') {
+        var nvA = num(j.valor);
+        vozConfirmar('Ajustar atraso por dia', ['De ' + brl(num(db.cfg.atrasoValorDia)) + ' para ' + brl(nvA)], function () {
+          db.cfg.atrasoValorDia = nvA; salvar(); renderAtraso(); toast('Atraso atualizado.');
+        }, 'Atraso por dia agora é ' + brl(nvA) + '.');
+        return;
+      }
+      if (cfgk === 'nome' || cfgk === 'cidade' || cfgk === 'chave') {
+        var nvT = String(j.novo || '').trim();
+        if (!nvT) { vozAdd('erro', 'Qual é o novo valor?'); return; }
+        vozConfirmar('Mudar ' + cfgk, ['De "' + (db.cfg[cfgk] || '') + '" para "' + nvT + '"'], function () {
+          db.cfg[cfgk] = nvT; salvar(); toast('Configuração salva.');
+        }, 'Pronto, ' + cfgk + ' atualizado.');
+        return;
+      }
+      vozAdd('erro', 'Não achei essa configuração.');
       return;
     }
   }

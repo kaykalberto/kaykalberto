@@ -5,7 +5,7 @@
 <script>
 /* atualizacao automatica: confere o index.html publicado e recarrega se houver versao nova */
 (function(){
-  var BUILD='2026-12-22-2430';
+  var BUILD='2026-12-22-2450';
   try{
     var ja=null, n=0;
     try{ ja=sessionStorage.getItem('brik-build-visto'); n=Number(sessionStorage.getItem('brik-build-tent')||0); }catch(e){}
@@ -3815,7 +3815,7 @@ window.__brikStart = function () {
         var w = img.width, h = img.height;
         if (w > maxW) { h = Math.round(h * maxW / w); w = maxW; }
         var c = document.createElement('canvas');
-        c.width = w; c.height = h;
+        c.width = W * S; c.height = H * S;
         c.getContext('2d').drawImage(img, 0, 0, w, h);
         try { resolve(c.toDataURL('image/jpeg', q)); } catch (e) { resolve(s.indexOf('http') === 0 ? s : null); }
       };
@@ -3972,11 +3972,11 @@ window.__brikStart = function () {
     return c;
   }
   function storyCanvas(i, imgs, preco) {
-    var W = 1080, H = 1920, P = 72;
+    var W = 1080, H = 1920, P = 72, S = 2;
     var c = document.createElement('canvas');
-    c.width = W; c.height = H;
+    c.width = W * S; c.height = H * S;
     var x = c.getContext('2d');
-    var fonte = 'system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif';
+    x.scale(S, S); var fonte = 'system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif';
 
     x.fillStyle = '#0A0A0A'; x.fillRect(0, 0, W, H);
     var g = x.createRadialGradient(W / 2, 0, 0, W / 2, 0, 900);
@@ -4167,7 +4167,7 @@ window.__brikStart = function () {
   function abrirStoryPreco(i, acao, preco) {
     var k = storyChave(i, preco);
     if (storyCache[k]) {
-      mostrarStory(storyCache[k], i, 'Arte pronta em 1080x1920.', preco);
+      mostrarStory(storyCache[k], i, 'Arte pronta em 4K (2160x3840).', preco);
       if (acao === 'baixar') baixarStory();
       else if (acao === 'compartilhar') compartilharStory();
       return;
@@ -4175,7 +4175,7 @@ window.__brikStart = function () {
     toast('Montando a arte do story...');
     gerarStory(i, preco).then(function (blob) {
       if (!blob) { toast('Não consegui montar a arte. Confira se o produto tem foto.'); return; }
-      mostrarStory(blob, i, 'Arte pronta em 1080x1920. Toque em Compartilhar no story.', preco);
+      mostrarStory(blob, i, 'Arte pronta em 4K (2160x3840). Toque em Compartilhar no story.', preco);
     });
   }
 
@@ -4272,7 +4272,7 @@ window.__brikStart = function () {
             var w = img.width, h = img.height, maxW = 1280;
             if (w > maxW) { h = Math.round(h * maxW / w); w = maxW; }
             var c = document.createElement('canvas');
-            c.width = w; c.height = h;
+            c.width = W * S; c.height = H * S;
             c.getContext('2d').drawImage(img, 0, 0, w, h);
             var d = c.toDataURL('image/jpeg', 0.8);
             resolve(dataUrlToFile(d, nome.replace(/\.[a-z0-9]+$/i, '') + '.jpg'));
@@ -4426,7 +4426,7 @@ window.__brikStart = function () {
       return;
     }
     if (acao === 'insta') {
-      mostrarStory(x.blob, x.it, 'Arte pronta em 1080x1920. Toque em Compartilhar no story.', x.preco);
+      mostrarStory(x.blob, x.it, 'Arte pronta em 4K (2160x3840). Toque em Compartilhar no story.', x.preco);
       return;
     }
     if (acao === 'baixar') {
@@ -4637,7 +4637,7 @@ window.__brikStart = function () {
           if (w > h && w > lado) { h = Math.round(h * lado / w); w = lado; }
           else if (h >= w && h > lado) { w = Math.round(w * lado / h); h = lado; }
           var c = document.createElement('canvas');
-          c.width = w; c.height = h;
+          c.width = W * S; c.height = H * S;
           c.getContext('2d').drawImage(img, 0, 0, w, h);
           if (c.toBlob) c.toBlob(function (b) { resolve(b); }, 'image/jpeg', qualidade);
           else resolve(null);
@@ -4687,7 +4687,7 @@ window.__brikStart = function () {
             if (w > h && w > max) { h = Math.round(h * max / w); w = max; }
             else if (h >= w && h > max) { w = Math.round(w * max / h); h = max; }
             var c = document.createElement('canvas');
-            c.width = w; c.height = h;
+            c.width = W * S; c.height = H * S;
             c.getContext('2d').drawImage(img, 0, 0, w, h);
             for (var qi = 0; qi < qualidades.length; qi++) {
               try { out = c.toDataURL('image/jpeg', qualidades[qi]); } catch (e) { out = null; }
@@ -6055,7 +6055,7 @@ function abrirFormItem() {
           try {
             var c = document.createElement('canvas');
             var w = 32, h = Math.max(1, Math.round(32 * img.height / (img.width || 1)));
-            c.width = w; c.height = h;
+            c.width = W * S; c.height = H * S;
             var x = c.getContext('2d');
             x.drawImage(img, 0, 0, w, h);
             var d = x.getImageData(0, 0, w, h).data, claros = 0, cor = 0, n = 0;

@@ -3815,7 +3815,7 @@ window.__brikStart = function () {
         var w = img.width, h = img.height;
         if (w > maxW) { h = Math.round(h * maxW / w); w = maxW; }
         var c = document.createElement('canvas');
-        c.width = W * S; c.height = H * S;
+        c.width = w; c.height = h;
         c.getContext('2d').drawImage(img, 0, 0, w, h);
         try { resolve(c.toDataURL('image/jpeg', q)); } catch (e) { resolve(s.indexOf('http') === 0 ? s : null); }
       };
@@ -4272,7 +4272,7 @@ window.__brikStart = function () {
             var w = img.width, h = img.height, maxW = 1280;
             if (w > maxW) { h = Math.round(h * maxW / w); w = maxW; }
             var c = document.createElement('canvas');
-            c.width = W * S; c.height = H * S;
+            c.width = w; c.height = h;
             c.getContext('2d').drawImage(img, 0, 0, w, h);
             var d = c.toDataURL('image/jpeg', 0.8);
             resolve(dataUrlToFile(d, nome.replace(/\.[a-z0-9]+$/i, '') + '.jpg'));
@@ -4637,7 +4637,7 @@ window.__brikStart = function () {
           if (w > h && w > lado) { h = Math.round(h * lado / w); w = lado; }
           else if (h >= w && h > lado) { w = Math.round(w * lado / h); h = lado; }
           var c = document.createElement('canvas');
-          c.width = W * S; c.height = H * S;
+          c.width = w; c.height = h;
           c.getContext('2d').drawImage(img, 0, 0, w, h);
           if (c.toBlob) c.toBlob(function (b) { resolve(b); }, 'image/jpeg', qualidade);
           else resolve(null);
@@ -4687,7 +4687,7 @@ window.__brikStart = function () {
             if (w > h && w > max) { h = Math.round(h * max / w); w = max; }
             else if (h >= w && h > max) { w = Math.round(w * max / h); h = max; }
             var c = document.createElement('canvas');
-            c.width = W * S; c.height = H * S;
+            c.width = w; c.height = h;
             c.getContext('2d').drawImage(img, 0, 0, w, h);
             for (var qi = 0; qi < qualidades.length; qi++) {
               try { out = c.toDataURL('image/jpeg', qualidades[qi]); } catch (e) { out = null; }
@@ -6055,7 +6055,7 @@ function abrirFormItem() {
           try {
             var c = document.createElement('canvas');
             var w = 32, h = Math.max(1, Math.round(32 * img.height / (img.width || 1)));
-            c.width = W * S; c.height = H * S;
+            c.width = w; c.height = h;
             var x = c.getContext('2d');
             x.drawImage(img, 0, 0, w, h);
             var d = x.getImageData(0, 0, w, h).data, claros = 0, cor = 0, n = 0;

@@ -5,7 +5,7 @@
 <script>
 /* atualizacao automatica: confere o index.html publicado e recarrega se houver versao nova */
 (function(){
-  var BUILD='2026-12-22-2410';
+  var BUILD='2026-12-22-2430';
   try{
     var ja=null, n=0;
     try{ ja=sessionStorage.getItem('brik-build-visto'); n=Number(sessionStorage.getItem('brik-build-tent')||0); }catch(e){}
@@ -1077,7 +1077,7 @@ body.pin-lock{overflow:hidden}
 .dash-minis{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px}
 .dash-mini{background:var(--bk-surface-2);border:1px solid var(--bk-line);border-radius:13px;padding:9px 10px}
 .dash-mini span{display:block;font-size:9.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--bk-muted);font-weight:700}
-.dash-mini b{display:block;font-size:clamp(15px,4.4vw,19px);font-weight:700;margin-top:2px;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.dash-mini b{display:block;font-size:clamp(15px,4.4vw,19px);font-weight:700;margin-top:2px;font-variant-numeric:tabular-nums;letter-spacing:-.02em} .dash-mini small{display:block;font-size:10px;color:var(--bk-muted);margin-top:1px}
 .dash-mini-link{appearance:none;font:inherit;color:inherit;text-align:left;cursor:pointer;width:100%}
 .dash-mini-link:active{opacity:.6}
 .dash-chart{background:var(--bk-surface);border:1px solid var(--bk-line);border-radius:20px;padding:14px 12px 8px;margin-bottom:12px}
@@ -2026,25 +2026,19 @@ window.__BRIK_DB = null;
         <input type="date" id="dash-emp-ate" aria-label="Até">
       </div>
       <div class="dash-kpi">
-        <div class="dash-kpi-rot" id="dash-emp-rot">EMPRÉSTIMOS FEITOS · ÚLTIMOS 30 DIAS</div>
+        <div class="dash-kpi-rot" id="dash-emp-rot">A RECEBER</div>
         <div class="dash-kpi-val" id="dash-emp-val">R$ 0,00</div>
         <div class="dash-kpi-tk">Juros projetados <b id="dash-emp-juros">R$ 0,00</b></div>
         <div class="dash-minis">
           <div class="dash-mini"><span>Empréstimos</span><b id="dash-emp-n">0</b></div>
           <div class="dash-mini"><span>Em aberto</span><b id="dash-emp-abertos">0</b></div>
-          <div class="dash-mini"><span>A receber</span><b id="dash-emp-receber">R$ 0,00</b></div>
+          <div class="dash-mini"><span>Capital na Rua</span><b id="dash-emp-receber">R$ 0,00</b><small>Emprestado</small></div>
         </div>
       </div>
       <div class="dash-chart">
         <div class="dash-chart-top"><b>Emprestado por período</b><span id="dash-emp-chart-tot">R$ 0,00</span></div>
         <div id="dash-emp-svg"></div>
       </div>
-    </div>
-
-    <div class="estoque-hero">
-      <span>Capital na Rua</span>
-      <b id="k-capital-rua">R$ 0,00</b>
-      <small id="k-capital-rua-sub">Emprestado</small>
     </div>
 
     <div class="kpis">
@@ -5380,8 +5374,6 @@ function abrirFormItem() {
 
     var naRua = abertos.reduce(function (s, e) { return s + num(e.valor); }, 0);
     var jurosFut = aReceber - naRua;
-    $('#k-capital-rua').textContent = brl(naRua);
-    $('#k-capital-rua-sub').textContent = 'Emprestado';
     $('#k-lucro-prev').textContent = brl(jurosFut);
     $('#k-lucro-prev-sub').textContent = 'juros a receber' + (jurosAtr > 0 ? ' · ' + brl(jurosAtr) + ' de atraso' : '');
     var cxEmpDin = num(db.cfg.caixaEmpDinheiro), cxEmpPix = num(db.cfg.caixaEmpPix);
@@ -9995,12 +9987,12 @@ u.rate = 0.95;
     var atrasados = abertos.filter(function (e) { return dias(e.vencimento) < 0; });
     var atraso = atrasados.reduce(function (s, e) { return s + totalEmp(e); }, 0);
 
-    $('#dash-emp-rot').textContent = 'EMPRÉSTIMOS FEITOS · ' + (DASH_ROT[empDashPeriodo] || '');
-    $('#dash-emp-val').textContent = brl(emprestado);
+    $('#dash-emp-rot').textContent = 'A RECEBER';
+    $('#dash-emp-val').textContent = brl(aReceber);
     $('#dash-emp-juros').textContent = brl(jurosPer);
     $('#dash-emp-n').textContent = String(n);
     $('#dash-emp-abertos').textContent = String(abertos.length);
-    $('#dash-emp-receber').textContent = brl(aReceber);
+    $('#dash-emp-receber').textContent = brl(naRua);
     $('#dash-emp-chart-tot').textContent = brl(emprestado);
 
     var diasN = Math.round((parseISO(ate) - parseISO(de)) / 86400000) + 1;

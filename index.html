@@ -5,7 +5,7 @@
 <script>
 /* atualizacao automatica: confere o index.html publicado e recarrega se houver versao nova */
 (function(){
-  var BUILD='2026-12-23-1140';
+  var BUILD='2026-12-22-2450';
   try{
     var ja=null, n=0;
     try{ ja=sessionStorage.getItem('brik-build-visto'); n=Number(sessionStorage.getItem('brik-build-tent')||0); }catch(e){}
@@ -3976,7 +3976,8 @@ window.__brikStart = function () {
     var c = document.createElement('canvas');
     c.width = W * S; c.height = H * S;
     var x = c.getContext('2d');
-    x.scale(S, S); var fonte = 'system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif';
+    x.scale(S, S);
+    var fonte = 'system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif';
 
     x.fillStyle = '#0A0A0A'; x.fillRect(0, 0, W, H);
     var g = x.createRadialGradient(W / 2, 0, 0, W / 2, 0, 900);
@@ -8311,6 +8312,7 @@ $('#caixa-fechar').addEventListener('click', fecharCaixa);
   var iaModeloOk = '';
   var vozRec = null, vozOuvindo = false, vozFalar = true, vozPensando = false, vozReqSeq = 0, vozFalaNorm = '', vozRespostaNorm = '', vozFila = [], vozFilaFalando = false, vozFilaFim = null, vozFalaFimEm = 0;
   var vozHist = [], vozAgente = 'gerente', vozVad = { ativo: false, stream: null, an: null, timer: null, base: 0, n: 0, altos: 0, ctx: null };
+  var vozGrav = { ativo: false, stream: null, ctx: null, src: null, proc: null, taxa: 48000, buf: [], falou: false, silencio: 0, total: 0, base: 0, nBase: 0, vazios: 0 };
   var vozVoltar = 'brique';
 
   function iaProvedor() { try { return localStorage.getItem(IA_KEY + '_prov') || 'gemini'; } catch (e) { return 'gemini'; } } function iaProvedorSet(p) { try { localStorage.setItem(IA_KEY + '_prov', p || 'gemini'); } catch (e) {} } function iaChaveDe(p) { try { var k = String(localStorage.getItem(IA_KEY + '_' + p) || '').trim(); if (!k && p === 'gemini') k = String(localStorage.getItem(IA_KEY) || '').trim(); return k; } catch (e) { return ''; } } function iaGuardarChaveDe(p, k) { try { if (k) localStorage.setItem(IA_KEY + '_' + p, k); else localStorage.removeItem(IA_KEY + '_' + p); } catch (e) {} iaSalvarNuvem(p, k); }
@@ -9009,16 +9011,144 @@ u.rate = 0.95;
     if (!vozConversa || vozOuvindo || vozPensando) return;
     if (!vozFalando && !vozFilaFalando) return;
     if (vozIOS()) { vozVadIniciar(); return; }
-    if (vozTimer) { clearTimeout(vozTimer); vozTimer = null; }
-    setTimeout(function () {
-      if (!vozConversa || vozOuvindo || vozPensando) return;
-      if (!vozFalando && !vozFilaFalando) return;
-      vozIniciarOuvir(true);
-    }, 250);
+    return;
+  }
+
+  function vozGravSuportado() {
+    try { return !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && (window.AudioContext || window.webkitAudioContext)); } catch (e) { return false; }
+  }
+
+  function vozGravParar(transcrever) {
+    var tinha = vozGrav.ativo;
+    vozGrav.ativo = false;
+    try { if (vozGrav.proc) { vozGrav.proc.onaudioprocess = null; vozGrav.proc.disconnect(); } } catch (e) {}
+    try { if (vozGrav.src) vozGrav.src.disconnect(); } catch (e) {}
+    try { if (vozGrav.stream) vozGrav.stream.getTracks().forEach(function (tr) { tr.stop(); }); } catch (e) {}
+    try { if (vozGrav.ctx && vozGrav.ctx.close) vozGrav.ctx.close(); } catch (e) {}
+    vozGrav.proc = null; vozGrav.src = null; vozGrav.stream = null; vozGrav.ctx = null;
+    vozOuvindo = false; vozMicPintar(false);
+    if (!tinha) return;
+    var pedacos = vozGrav.buf; vozGrav.buf = [];
+    var falou = vozGrav.falou; vozGrav.falou = false;
+    if (!transcrever || !falou || !pedacos.length) {
+      if (vozConversa && !vozPensando) {
+        vozGrav.vazios++;
+        if (vozGrav.vazios >= 3) { vozGrav.vazios = 0; vozConversa = false; vozStatus('Toque no microfone para falar de novo.'); return; }
+        vozAgendarOuvir(350);
+      } else vozStatus('Toque no microfone e fale.');
+      return;
+    }
+    vozTranscreverAudio(vozWavBase64(pedacos, vozGrav.taxa));
+  }
+
+  function vozGravIniciar(manterFala) {
+    if (vozOuvindo || vozPensando) return;
+    if (!vozGravSuportado()) { vozStatus('Este navegador não deixa usar o microfone. Digite abaixo.'); return; }
+    if (!manterFala && (vozFalando || vozFilaFalando)) vozCalar();
+    vozOuvindo = true; vozMicPintar(true);
+    vozStatus('Ouvindo... fale agora.', true);
+    navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } }).then(function (st) {
+      if (!vozOuvindo) { try { st.getTracks().forEach(function (tr) { tr.stop(); }); } catch (e) {} return; }
+      var AC = window.AudioContext || window.webkitAudioContext;
+      var c = new AC();
+      vozGrav.ctx = c;
+      try { if (c.state === 'suspended' && c.resume) c.resume(); } catch (e) {}
+      vozGrav.taxa = c.sampleRate || 48000;
+      vozGrav.buf = []; vozGrav.falou = false; vozGrav.silencio = 0; vozGrav.total = 0; vozGrav.base = 0; vozGrav.nBase = 0;
+      var src = c.createMediaStreamSource(st);
+      var proc = c.createScriptProcessor(4096, 1, 1);
+      vozGrav.src = src; vozGrav.proc = proc; vozGrav.stream = st; vozGrav.ativo = true;
+      proc.onaudioprocess = function (ev) {
+        if (!vozGrav.ativo) return;
+        var inp = ev.inputBuffer.getChannelData(0);
+        var soma = 0;
+        for (var i = 0; i < inp.length; i++) soma += inp[i] * inp[i];
+        var rms = Math.sqrt(soma / inp.length);
+        if (vozGrav.nBase < 8) { vozGrav.base = vozGrav.nBase === 0 ? rms : Math.min(vozGrav.base, rms); vozGrav.nBase++; }
+        var lim = Math.max(0.018, vozGrav.base * 3);
+        var dur = inp.length / vozGrav.taxa;
+        vozGrav.total += dur;
+        if (rms > lim) { vozGrav.falou = true; vozGrav.silencio = 0; }
+        else if (vozGrav.falou) vozGrav.silencio += dur;
+        if (vozGrav.falou) vozGrav.buf.push(new Float32Array(inp));
+        if (vozGrav.falou && vozGrav.silencio > 1.1) { vozGravParar(true); return; }
+        if (vozGrav.total > 20) { vozGravParar(true); return; }
+        if (!vozGrav.falou && vozGrav.total > 9) { vozGravParar(false); return; }
+      };
+      src.connect(proc);
+      proc.connect(c.destination);
+    }).catch(function (err) {
+      vozOuvindo = false; vozMicPintar(false);
+      var nm = (err && err.name) || '';
+      if (nm === 'NotAllowedError' || nm === 'SecurityError') { vozPrecisaToque = true; vozStatus('Libere o microfone no navegador e toque no microfone para falar.'); }
+      else if (nm === 'NotFoundError' || nm === 'DevicesNotFoundError' || nm === 'OverconstrainedError') vozStatus('Não achei microfone no computador. Digite abaixo.');
+      else vozStatus('Não consegui abrir o microfone. Digite abaixo.');
+    });
+  }
+
+  function vozWavBase64(pedacos, taxa) {
+    var total = 0;
+    for (var i = 0; i < pedacos.length; i++) total += pedacos[i].length;
+    var all = new Float32Array(total), o = 0;
+    for (var i = 0; i < pedacos.length; i++) { all.set(pedacos[i], o); o += pedacos[i].length; }
+    var alvo = 16000, ratio = (taxa || 48000) / alvo;
+    var n = Math.max(1, Math.floor(all.length / ratio));
+    var pcm = new Int16Array(n);
+    for (var i = 0; i < n; i++) {
+      var ini = Math.floor(i * ratio), fim = Math.min(all.length, Math.floor((i + 1) * ratio));
+      var s = 0, k = 0;
+      for (var j = ini; j < fim; j++) { s += all[j]; k++; }
+      var v = k ? s / k : 0;
+      if (v > 1) v = 1; else if (v < -1) v = -1;
+      pcm[i] = v < 0 ? v * 32768 : v * 32767;
+    }
+    var buf = new ArrayBuffer(44 + pcm.length * 2);
+    var dv = new DataView(buf);
+    function ws(off, s) { for (var i = 0; i < s.length; i++) dv.setUint8(off + i, s.charCodeAt(i)); }
+    ws(0, 'RIFF'); dv.setUint32(4, 36 + pcm.length * 2, true); ws(8, 'WAVE'); ws(12, 'fmt ');
+    dv.setUint32(16, 16, true); dv.setUint16(20, 1, true); dv.setUint16(22, 1, true);
+    dv.setUint32(24, alvo, true); dv.setUint32(28, alvo * 2, true); dv.setUint16(32, 2, true); dv.setUint16(34, 16, true);
+    ws(36, 'data'); dv.setUint32(40, pcm.length * 2, true);
+    for (var i = 0; i < pcm.length; i++) dv.setInt16(44 + i * 2, pcm[i], true);
+    var bytes = new Uint8Array(buf), bin = '', CH = 0x8000;
+    for (var i = 0; i < bytes.length; i += CH) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + CH));
+    return btoa(bin);
+  }
+
+  function vozTranscreverAudio(b64) {
+    var chave = iaChaveDe('gemini');
+    if (!chave) { vozStatus('Para ouvir no PC preciso da chave grátis do Gemini. Abra Ajustes, Chave da IA, escolha Gemini e cole a chave.'); return; }
+    vozStatus('Transcrevendo...', true);
+    var url = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=' + encodeURIComponent(chave);
+    fetch(url, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        contents: [{ role: 'user', parts: [
+          { text: 'Transcreva o que foi dito neste áudio em português do Brasil. Responda só com a transcrição, sem comentários. Se não houver fala, responda vazio.' },
+          { inline_data: { mime_type: 'audio/wav', data: b64 } }
+        ] }],
+        generationConfig: { temperature: 0, maxOutputTokens: 300 }
+      })
+    }).then(function (r) { return r.json(); }).then(function (j) {
+      var txt = '';
+      try { txt = (j.candidates[0].content.parts || []).map(function (p) { return p.text || ''; }).join(' ').trim(); } catch (e) {}
+      txt = txt.replace(/^["'\u201c\u201d]+|["'\u201c\u201d]+$/g, '').replace(/\s+/g, ' ').trim();
+      if (!txt) {
+        vozGrav.vazios++;
+        if (vozGrav.vazios >= 3) { vozGrav.vazios = 0; vozConversa = false; vozStatus('Toque no microfone para falar de novo.'); }
+        else if (vozConversa && !vozPensando) { vozStatus('Não entendi. Fale de novo.', true); vozAgendarOuvir(400); }
+        else vozStatus('Toque no microfone e fale.');
+        return;
+      }
+      vozGrav.vazios = 0;
+      vozTransc(txt, false);
+      vozEnviar(txt);
+    }).catch(function () { vozStatus('Sem internet para transcrever. Digite abaixo.'); });
   }
 
   function vozIniciarOuvir(manterFala) {
     if (vozOuvindo || vozPensando) return;
+    if (!vozIOS() && vozGravSuportado()) { vozGravIniciar(manterFala); return; }
     var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SR) { vozStatus('Este navegador não tem reconhecimento de voz. Digite abaixo.'); return; }
     if (!manterFala && (vozFalando || vozFilaFalando)) vozCalar();
@@ -9125,6 +9255,7 @@ u.rate = 0.95;
   }
   function vozParcialResposta(s) { s = String(s || ''); var m = s.match(/"resposta"\s*:\s*"/); if (!m) return ''; var i = m.index + m[0].length, out = ''; for (; i < s.length; i++) { var c = s[i]; if (c === String.fromCharCode(92)) { var n = s[i + 1]; if (n === undefined) break; if (n === 'n') out += String.fromCharCode(10); else if (n === 't') out += String.fromCharCode(10); else if (n === 'u') { var h = s.substr(i + 2, 4); if (h.length < 4) break; out += String.fromCharCode(parseInt(h, 16)); i += 4; } else out += n; i++; } else if (c === '"') break; else out += c; } return out; } function vozPararOuvir() {
     if (vozTimer) { clearTimeout(vozTimer); vozTimer = null; }
+    vozGravParar(false);
     if (vozRec) { try { vozRec.stop(); } catch (e) {} }
     vozOuvindo = false; vozMicPintar(false);
     vozAudioSessao('playback');
@@ -9143,6 +9274,7 @@ u.rate = 0.95;
     vozConversa = false;
     vozPrecisaToque = false;
     if (vozTimer) { clearTimeout(vozTimer); vozTimer = null; }
+    vozGravParar(false);
     if (vozOuvindo && vozRec) { try { vozRec.abort(); } catch (e) {} }
     vozOuvindo = false; vozMicPintar(false);
     vozCalar();

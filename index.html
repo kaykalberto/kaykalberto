@@ -5,7 +5,7 @@
 <script>
 /* atualizacao automatica: confere o index.html publicado e recarrega se houver versao nova */
 (function(){
-  var BUILD='2026-12-24-1000';
+  var BUILD='2026-12-24-1010';
   try{
     var ja=null, n=0;
     try{ ja=sessionStorage.getItem('brik-build-visto'); n=Number(sessionStorage.getItem('brik-build-tent')||0); }catch(e){}
@@ -644,6 +644,7 @@ body.aj-aberto{overflow:hidden}
 @media (min-width:761px){#bloco-venda.venda-inline .form{grid-template-columns:repeat(4,minmax(0,1fr))}}
 .parcelas{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;grid-column:1/-1}
 .parcelas .field label{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--bk-muted)}
+.parcelas .field label .parc-valor{color:var(--bk-neon);font-weight:700;letter-spacing:0;font-variant-numeric:tabular-nums;margin-left:4px}
 .fiado-dados{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;grid-column:1/-1}
 .fiado-dados[hidden]{display:none}
 .fiado-dados .field label{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--bk-muted)}
@@ -5010,6 +5011,27 @@ function abrirFormItem() {
     else { falta.textContent = ''; falta.className = ''; }
   }
 
+  function valoresParcelas() {
+    var n = Math.max(1, Math.min(36, Math.round(num($('#venda-fiado-vezes').value) || 1)));
+    var fiadoValor = num($('#venda-fiado-valor').value);
+    var out = [];
+    if (fiadoValor <= 0) return out;
+    var base = Math.floor(fiadoValor / n * 100) / 100;
+    var resto = Math.round((fiadoValor - base * n) * 100) / 100;
+    for (var k = 0; k < n; k++) out.push(Math.round((base + (k === n - 1 ? resto : 0)) * 100) / 100);
+    return out;
+  }
+
+  function atualizarValoresParcelas() {
+    var vals = valoresParcelas();
+    var box = $('#venda-parcelas');
+    if (!box) return;
+    $$('input[data-parcela]', box).forEach(function (el, k) {
+      var sp = document.getElementById('venda-parc-valor-' + k);
+      if (sp) sp.textContent = vals.length ? brl(vals[k]) : '';
+    });
+  }
+
   function renderParcelas() {
     var n = Math.max(1, Math.min(36, Math.round(num($('#venda-fiado-vezes').value) || 1)));
     var box = $('#venda-parcelas');
@@ -5017,10 +5039,12 @@ function abrirFormItem() {
     $$('input[data-parcela]', box).forEach(function (el) { atual.push(el.value); });
     var html = '';
     for (var k = 0; k < n; k++) {
-      html += '<div class="field"><label for="venda-parc-' + k + '">' + (n === 1 ? 'Vence em' : (k + 1) + 'ª parcela vence em') + '</label>' +
+      html += '<div class="field"><label for="venda-parc-' + k + '">' + (n === 1 ? 'Vence em' : (k + 1) + 'ª parcela vence em') +
+        ' <span class="parc-valor" id="venda-parc-valor-' + k + '"></span></label>' +
         '<input type="date" id="venda-parc-' + k + '" data-parcela="' + k + '" value="' + (atual[k] || '') + '"></div>';
     }
     box.innerHTML = html;
+    atualizarValoresParcelas();
   }
 
   function salvarVenda() {
@@ -5266,6 +5290,8 @@ function abrirFormItem() {
   (function () {
     var vf = document.getElementById('venda-fiado-vezes');
     if (vf) vf.addEventListener('input', function () { renderParcelas(); vendaSoma(); });
+    var vfv = document.getElementById('venda-fiado-valor');
+    if (vfv) vfv.addEventListener('input', atualizarValoresParcelas);
     var vs = document.getElementById('venda-salvar'); if (vs) vs.addEventListener('click', salvarVenda);
     var vcs = document.getElementById('venda-conf-sim'); if (vcs) vcs.addEventListener('click', function () { vendaConfOk = true; salvarVenda(); });
     var vcn = document.getElementById('venda-conf-nao'); if (vcn) vcn.addEventListener('click', vendaConfFechar);

@@ -5,7 +5,7 @@
 <script>
 /* atualizacao automatica: confere o index.html publicado e recarrega se houver versao nova */
 (function(){
-  var BUILD='2026-12-24-1010';
+  var BUILD='2026-12-24-1850';
   try{
     var ja=null, n=0;
     try{ ja=sessionStorage.getItem('brik-build-visto'); n=Number(sessionStorage.getItem('brik-build-tent')||0); }catch(e){}
@@ -644,7 +644,10 @@ body.aj-aberto{overflow:hidden}
 @media (min-width:761px){#bloco-venda.venda-inline .form{grid-template-columns:repeat(4,minmax(0,1fr))}}
 .parcelas{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;grid-column:1/-1}
 .parcelas .field label{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--bk-muted)}
-.parcelas .field label .parc-valor{color:var(--bk-neon);font-weight:700;letter-spacing:0;font-variant-numeric:tabular-nums;margin-left:4px}
+.parcelas .field .parc-val-input{margin-top:6px;font-variant-numeric:tabular-nums}
+.parc-soma{grid-column:1/-1;font-size:12px;color:var(--bk-muted);font-variant-numeric:tabular-nums}
+.parc-soma:empty{display:none}
+.parc-soma.dif{color:#ff6b6b;font-weight:600}
 .fiado-dados{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;grid-column:1/-1}
 .fiado-dados[hidden]{display:none}
 .fiado-dados .field label{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--bk-muted)}
@@ -1908,6 +1911,7 @@ window.__BRIK_DB = null;
         <div class="field"><label for="venda-fiado-valor">Ficou fiado (R$)</label><input id="venda-fiado-valor" inputmode="decimal" placeholder="0,00"></div>
         <div class="field"><label for="venda-fiado-vezes">Em quantas vezes</label><input id="venda-fiado-vezes" inputmode="numeric" placeholder="1"></div>
         <div class="parcelas" id="venda-parcelas"></div>
+        <div class="parc-soma" id="venda-parc-soma"></div>
         <div class="fiado-dados" id="venda-fiado-dados" hidden>
           <div class="field"><label for="venda-fiado-nome">Nome de quem ficou fiado</label><input id="venda-fiado-nome" placeholder="Ex.: João Silva"></div>
           <div class="field"><label for="venda-fiado-fone">WhatsApp (com DDD)</label><input id="venda-fiado-fone" inputmode="tel" placeholder="Ex.: 94 99999-0000"></div>
@@ -4923,7 +4927,12 @@ function abrirFormItem() {
     }
     renderParcelas();
     if (vendaEditando && it.fiado && it.fiado.parcelas) {
-      it.fiado.parcelas.forEach(function (pc, k) { var el = $('#venda-parc-' + k); if (el) el.value = pc.vencimento || ''; });
+      it.fiado.parcelas.forEach(function (pc, k) {
+        var el = $('#venda-parc-' + k); if (el) el.value = pc.vencimento || '';
+        var ev = document.getElementById('venda-parc-val-' + k);
+        if (ev && num(pc.valor) > 0) { ev.value = fmtParcela(num(pc.valor)); ev.setAttribute('data-manual', '1'); }
+      });
+      atualizarSomaParcelas();
     }
     vendaSoma();
     vendaConfFechar();
@@ -5022,14 +5031,35 @@ function abrirFormItem() {
     return out;
   }
 
+  function fmtParcela(v) { return String(Math.round(v * 100) / 100).replace('.', ','); }
+
   function atualizarValoresParcelas() {
     var vals = valoresParcelas();
     var box = $('#venda-parcelas');
     if (!box) return;
-    $$('input[data-parcela]', box).forEach(function (el, k) {
-      var sp = document.getElementById('venda-parc-valor-' + k);
-      if (sp) sp.textContent = vals.length ? brl(vals[k]) : '';
+    $$('input[data-parcela-valor]', box).forEach(function (el, k) {
+      if (el.getAttribute('data-manual') === '1') return;
+      el.value = vals.length ? fmtParcela(vals[k]) : '';
     });
+    atualizarSomaParcelas();
+  }
+
+  function atualizarSomaParcelas() {
+    var box = $('#venda-parcelas');
+    var nota = document.getElementById('venda-parc-soma');
+    if (!box || !nota) return;
+    var soma = 0, qtd = 0;
+    $$('input[data-parcela-valor]', box).forEach(function (el) { soma += num(el.value); qtd++; });
+    if (!qtd) { nota.textContent = ''; nota.className = 'parc-soma'; return; }
+    var fiado = num($('#venda-fiado-valor').value);
+    soma = Math.round(soma * 100) / 100;
+    if (fiado > 0 && Math.abs(soma - fiado) > 0.01) {
+      nota.textContent = 'Soma das parcelas: ' + brl(soma) + ' (fiado ' + brl(fiado) + ')';
+      nota.className = 'parc-soma dif';
+    } else {
+      nota.textContent = 'Soma das parcelas: ' + brl(soma);
+      nota.className = 'parc-soma';
+    }
   }
 
   function renderParcelas() {
@@ -5039,9 +5069,9 @@ function abrirFormItem() {
     $$('input[data-parcela]', box).forEach(function (el) { atual.push(el.value); });
     var html = '';
     for (var k = 0; k < n; k++) {
-      html += '<div class="field"><label for="venda-parc-' + k + '">' + (n === 1 ? 'Vence em' : (k + 1) + 'ª parcela vence em') +
-        ' <span class="parc-valor" id="venda-parc-valor-' + k + '"></span></label>' +
-        '<input type="date" id="venda-parc-' + k + '" data-parcela="' + k + '" value="' + (atual[k] || '') + '"></div>';
+      html += '<div class="field"><label for="venda-parc-' + k + '">' + (n === 1 ? 'Vence em' : (k + 1) + 'ª parcela vence em') + '</label>' +
+        '<input type="date" id="venda-parc-' + k + '" data-parcela="' + k + '" value="' + (atual[k] || '') + '">' +
+        '<input type="text" inputmode="decimal" class="parc-val-input" id="venda-parc-val-' + k + '" data-parcela-valor="' + k + '" placeholder="Valor da parcela" aria-label="Valor da ' + (k + 1) + 'ª parcela"></div>';
     }
     box.innerHTML = html;
     atualizarValoresParcelas();
@@ -5068,13 +5098,15 @@ function abrirFormItem() {
     if (fiadoValor > 0 && !fiadoNome) { toast('Escreva o nome de quem ficou fiado.'); return; }
     var parcelas = [];
     if (fiadoValor > 0) {
-      var base = Math.floor(fiadoValor / vezes * 100) / 100;
-      var resto = Math.round((fiadoValor - base * vezes) * 100) / 100;
+      var autoP = valoresParcelas();
       for (var k = 0; k < vezes; k++) {
         var el = $('#venda-parc-' + k);
         var dia = el ? el.value : '';
         if (!dia) { toast('Coloque o dia de vencimento de cada parcela.'); return; }
-        parcelas.push({ n: k + 1, valor: Math.round((base + (k === vezes - 1 ? resto : 0)) * 100) / 100, vencimento: dia, pago: false });
+        var elV = document.getElementById('venda-parc-val-' + k);
+        var vParc = elV ? num(elV.value) : 0;
+        if (!(vParc > 0)) vParc = autoP[k] || 0;
+        parcelas.push({ n: k + 1, valor: Math.round(vParc * 100) / 100, vencimento: dia, pago: false });
       }
     }
     var dataVenda = ($('#venda-data') && $('#venda-data').value) ? $('#venda-data').value : hoje();
@@ -5292,6 +5324,14 @@ function abrirFormItem() {
     if (vf) vf.addEventListener('input', function () { renderParcelas(); vendaSoma(); });
     var vfv = document.getElementById('venda-fiado-valor');
     if (vfv) vfv.addEventListener('input', atualizarValoresParcelas);
+    var vpbox = document.getElementById('venda-parcelas');
+    if (vpbox) vpbox.addEventListener('input', function (ev) {
+      var t = ev.target;
+      if (t && t.getAttribute && t.getAttribute('data-parcela-valor') !== null) {
+        t.setAttribute('data-manual', '1');
+        atualizarSomaParcelas();
+      }
+    });
     var vs = document.getElementById('venda-salvar'); if (vs) vs.addEventListener('click', salvarVenda);
     var vcs = document.getElementById('venda-conf-sim'); if (vcs) vcs.addEventListener('click', function () { vendaConfOk = true; salvarVenda(); });
     var vcn = document.getElementById('venda-conf-nao'); if (vcn) vcn.addEventListener('click', vendaConfFechar);

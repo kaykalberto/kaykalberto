@@ -5,7 +5,7 @@
 <script>
 /* atualizacao automatica: confere o index.html publicado e recarrega se houver versao nova */
 (function(){
-  var BUILD='2026-12-24-1850';
+  var BUILD='2026-12-29-1800';
   try{
     var ja=null, n=0;
     try{ ja=sessionStorage.getItem('brik-build-visto'); n=Number(sessionStorage.getItem('brik-build-tent')||0); }catch(e){}
@@ -403,7 +403,7 @@ td.num, th.num { text-align: right; white-space: nowrap; }
 .tabbar.tabbar .tab-mic svg{width:22px;height:22px;stroke-width:2}
 .tabbar.tabbar .tab-mic:active i{transform:translateY(-6px) scale(.94)}
 .tabbar.tabbar .tab-mic.is-on i{box-shadow:0 0 0 4px rgba(10,10,10,.96),0 0 22px rgba(57,255,20,.85)}
-.voz-float{position:fixed;left:12px;right:12px;bottom:calc(78px + env(safe-area-inset-bottom,0px));z-index:70;display:flex;align-items:center;gap:12px;background:#0E0E0E;border:1px solid rgba(57,255,20,.4);border-radius:18px;padding:12px 14px;box-shadow:0 12px 34px rgba(0,0,0,.6)}
+.voz-float{position:fixed;left:12px;right:12px;bottom:calc(96px + env(safe-area-inset-bottom,0px));z-index:70;display:flex;align-items:center;gap:12px;background:#0E0E0E;border:1px solid rgba(57,255,20,.4);border-radius:18px;padding:12px 14px;box-shadow:0 12px 34px rgba(0,0,0,.6)}
 .voz-float[hidden]{display:none}
 .voz-float-mic{flex:0 0 auto;width:46px;height:46px;border-radius:50%;background:var(--bk-neon);color:#0A0A0A;display:flex;align-items:center;justify-content:center}
 .voz-float-mic svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
@@ -770,7 +770,7 @@ textarea:focus{outline:none;border-color:var(--bk-neon)}
 .nota{color:var(--bk-muted);font-size:12.5px;margin-top:10px;max-width:62ch}
 
 /* aviso flutuante */
-.toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,20px);background:var(--bk-neon);color:#0A0A0A;font-weight:600;font-size:13.5px;padding:11px 18px;border-radius:999px;opacity:0;pointer-events:none;transition:.25s;z-index:100;max-width:calc(100% - 32px);text-align:center}
+.toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translate(-50%,20px);background:var(--bk-neon);color:#0A0A0A;font-weight:600;font-size:13.5px;padding:11px 18px;border-radius:999px;opacity:0;pointer-events:none;transition:.25s;z-index:100;max-width:calc(100% - 32px);text-align:center}
 .toast.is-on{opacity:1;transform:translate(-50%,0)}
 
 /* garantia empenhada */
